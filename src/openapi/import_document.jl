@@ -719,7 +719,7 @@ function from_openapi(
     refs = OpenAPIRefs(base_power; store = store)
 
     # Bound for the whole component pass: a `MarketBidTimeSeriesCost`/time-series-backed
-    # `FuelCurve` reaches `convert_cost` several frames below a GENERATED per-device
+    # `EnergyInputCurve` reaches `convert_cost` several frames below a GENERATED per-device
     # `from_openapi` method (`src/generate_structs.jl`'s `expr = "convert_cost(po.$po_name)::$bare"`),
     # whose call site is fixed at one positional argument — regenerating every device
     # converter to thread a store through is out of scope here. `_with_import_store` makes
@@ -766,7 +766,7 @@ against one the store already brought — which depends on what the sidecar carr
 form wrote it. An adopted sidecar's catalog is authoritative and is checked against the document by
 `PC.validate_time_series_catalog`.
 
-Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `FuelCurve` resolves
+Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `EnergyInputCurve` resolves
 its `association_id` against the store while its owner is being built.
 """
 _load_time_series_associations!(::System, ::PC.SystemDocument, ::Nothing) = nothing

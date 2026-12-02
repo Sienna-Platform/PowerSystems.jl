@@ -4,12 +4,13 @@
           "QuadraticCurve (alias for InputOutputCurve{QuadraticFunctionData})"
 
     # Make sure there are no IS-related prefixes in the printouts
-    fc = FuelCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 4.0)
+    fc =
+        EnergyInputCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 4.0)
     @test sprint(show, "text/plain", fc) ==
           sprint(show, "text/plain", fc; context = :compact => false) ==
-          "FuelCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  fuel_cost: 4.0\n  fuel_cost_time_series: nothing\n  startup_fuel_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  power_units: NU\n  fuel_units: MMBtu"
+          "EnergyInputCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  energy_input_cost: 4.0\n  energy_input_cost_time_series: nothing\n  startup_energy_input_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  energy_input_type: EnergyInputType.FUEL = 0\n  power_units: NU\n  energy_input_units: MMBtu"
     @test sprint(show, "text/plain", fc; context = :compact => true) ==
-          "FuelCurve with power_units NU, fuel_units MMBtu, fuel_cost 4.0, fuel_cost_time_series nothing, startup_fuel_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
+          "EnergyInputCurve with power_units NU, energy_input_units MMBtu, energy_input_cost 4.0, energy_input_cost_time_series nothing, startup_energy_input_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), energy_input_type FUEL, and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
 end
 
 @testset "Test MarketBidCost direct struct creation and some scalar cost_function_timeseries interface" begin
@@ -443,9 +444,9 @@ end
     @test_throws ArgumentError get_export_variable_cost(generator, iec)
 end
 
-@testset "get_fuel_cost resolves a time-series-backed FuelCurve at start_time" begin
-    # `FuelCurve` keeps the fixed value and the time series key in separate fields, so
-    # `get_fuel_cost(::StaticInjection)` has to read whichever one is set. A fixed cost
+@testset "get_energy_input_cost resolves a time-series-backed EnergyInputCurve at start_time" begin
+    # `EnergyInputCurve` keeps the fixed value and the time series key in separate fields, so
+    # `get_energy_input_cost(::StaticInjection)` has to read whichever one is set. A fixed cost
     # ignores `start_time`; a keyed one reads the series through it.
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     generator = get_component(ThermalStandard, sys, "322_CT_6")
@@ -469,20 +470,21 @@ end
             fixed = get_fixed(old_cost),
             shut_down = get_shut_down(old_cost),
             start_up = get_start_up(old_cost),
-            variable_operation_cost = FuelCurve(; fuel_units = u"MMBtu",
+            variable_operation_cost = EnergyInputCurve(; energy_input_units = u"MMBtu",
                 value_curve = get_value_curve(old_variable),
                 power_units = get_power_units(old_variable),
-                fuel_cost_time_series = fuel_key,
+                energy_input_cost_time_series = fuel_key,
             ),
         ),
     )
 
-    resolved = get_fuel_cost(generator; start_time = _TS_RESOLVE_INITIAL_TIME, len = 3)
+    resolved =
+        get_energy_input_cost(generator; start_time = _TS_RESOLVE_INITIAL_TIME, len = 3)
     @test TimeSeries.values(resolved) == prices[1:3]
     @test TimeSeries.timestamp(resolved) == collect(timestamps)[1:3]
 end
 
-@testset "set_fuel_cost! round-trips a fixed value and a time-series key" begin
+@testset "set_energy_input_cost! round-trips a fixed value and a time-series key" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     generator = get_component(ThermalStandard, sys, "322_CT_6")
 
@@ -494,18 +496,20 @@ end
             fixed = get_fixed(old_cost),
             shut_down = get_shut_down(old_cost),
             start_up = get_start_up(old_cost),
-            variable_operation_cost = FuelCurve(; fuel_units = u"MMBtu",
+            variable_operation_cost = EnergyInputCurve(; energy_input_units = u"MMBtu",
                 value_curve = get_value_curve(old_variable),
                 power_units = get_power_units(old_variable),
-                fuel_cost = 2.0,
+                energy_input_cost = 2.0,
+                energy_input_type = EnergyInputType.HEAT,
             ),
         ),
     )
 
-    set_fuel_cost!(sys, generator, 9.5)
+    set_energy_input_cost!(sys, generator, 9.5)
     updated_variable = get_variable_operation_cost(get_operation_cost(generator))
-    @test get_fuel_cost(updated_variable) == 9.5
-    @test isnothing(get_fuel_cost_time_series(updated_variable))
+    @test get_energy_input_cost(updated_variable) == 9.5
+    @test isnothing(get_energy_input_cost_time_series(updated_variable))
+    @test get_energy_input_type(updated_variable) == EnergyInputType.HEAT
 
     timestamps = range(_TS_RESOLVE_INITIAL_TIME; step = _TS_RESOLVE_RESOLUTION, length = 24)
     prices = collect(1.0:24.0)
@@ -513,8 +517,9 @@ end
         name = "fuel_price",
         data = TimeSeries.TimeArray(collect(timestamps), prices),
     )
-    set_fuel_cost!(sys, generator, ts)
-    resolved = get_fuel_cost(generator; start_time = _TS_RESOLVE_INITIAL_TIME, len = 3)
+    set_energy_input_cost!(sys, generator, ts)
+    resolved =
+        get_energy_input_cost(generator; start_time = _TS_RESOLVE_INITIAL_TIME, len = 3)
     @test TimeSeries.values(resolved) == prices[1:3]
     @test TimeSeries.timestamp(resolved) == collect(timestamps)[1:3]
 end
@@ -663,10 +668,10 @@ end
         add_time_series!(
             sys,
             gen,
-            IS.SingleTimeSeries(; name = "fuel_cost", data = fuel_ta),
+            IS.SingleTimeSeries(; name = "energy_input_cost", data = fuel_ta),
         )
     fuel = ThermalGenerationCost(
-        FuelCurve(LinearCurve(1.0), u"MMBtu", fuel_key),
+        EnergyInputCurve(LinearCurve(1.0), u"MMBtu", fuel_key),
         0.0,
         0.0,
         0.0,

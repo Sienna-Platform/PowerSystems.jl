@@ -1890,11 +1890,15 @@ end
             [Dates.DateTime(2024, 1, 1, h) for h in 0:2], [3.0, 3.5, 4.0],
         )
         key =
-            add_time_series!(sys, gen, SingleTimeSeries(; name = "fuel_cost", data = fuel))
+            add_time_series!(
+                sys,
+                gen,
+                SingleTimeSeries(; name = "energy_input_cost", data = fuel),
+            )
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                FuelCurve(LinearCurve(1.0), u"MMBtu", key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key), 0.0, 0.0, 0.0,
             ),
         )
 
@@ -1912,7 +1916,7 @@ end
             time_series_storage_path = joinpath(bundle, PSY.TIME_SERIES_FILE),
         )
         cost = get_operation_cost(get_component(ThermalStandard, sys2, "gen1"))
-        @test get_fuel_cost_time_series(get_variable_operation_cost(cost)) == key
+        @test get_energy_input_cost_time_series(get_variable_operation_cost(cost)) == key
         @test !iszero(IS.get_num_time_series(sys2.data))
     end
 end
@@ -1934,12 +1938,16 @@ end
         add_time_series!(sys, gen, SingleTimeSeries(; name = "filler2", data = filler))
         fuel = TimeSeries.TimeArray(stamps, [3.0, 3.5, 4.0])
         original_key =
-            add_time_series!(sys, gen, SingleTimeSeries(; name = "fuel_cost", data = fuel))
+            add_time_series!(
+                sys,
+                gen,
+                SingleTimeSeries(; name = "energy_input_cost", data = fuel),
+            )
         original_id = IS.get_association_id(original_key)
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                FuelCurve(LinearCurve(1.0), u"MMBtu", original_key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", original_key), 0.0, 0.0, 0.0,
             ),
         )
 
@@ -1955,7 +1963,7 @@ end
         new_key = IS.add_time_series!(
             foreign, IS.get_id(gen), "ThermalStandard",
             IS.get_owner_category(IS.InfrastructureSystemsComponent),
-            SingleTimeSeries(; name = "fuel_cost", data = fuel),
+            SingleTimeSeries(; name = "energy_input_cost", data = fuel),
         )
         new_id = IS.get_association_id(new_key)
         @test new_id != original_id
@@ -1981,7 +1989,7 @@ end
             store_rows = store_rows, association_id_map = Dict(original_id => new_id),
         )
         gen_out = only(PSY.PC.get_components(doc, "ThermalStandard"))
-        @test gen_out.operation_cost.value.variable_operation_cost.value.fuel_cost_time_series ==
+        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost_time_series ==
               new_id
 
         # A map in force that omits an emitted id is an error, not a fall-through.

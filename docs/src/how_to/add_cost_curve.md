@@ -15,10 +15,10 @@ To begin, the user must make 2 or 3 decisions before defining the operating cost
     variable cost(s).
 
      1. If you selected [`ThermalGenerationCost`](@ref) or [`HydroGenerationCost`](@ref),
-        select either a [`FuelCurve`](@ref) or [`CostCurve`](@ref) to represent the variable
+        select either an [`EnergyInputCurve`](@ref) or [`CostCurve`](@ref) to represent the variable
         cost, based on the units of the generator's data.
 
-          * If you have data in terms of heat rate or water flow, use [`FuelCurve`](@ref).
+          * If you have data in terms of heat rate or water flow, use [`EnergyInputCurve`](@ref).
           * If you have data in units of currency, such as \$/MWh, use [`CostCurve`](@ref).
             If you selected another `OperationalCost` type, the variable cost is represented
             as a `CostCurve`.
@@ -30,8 +30,8 @@ To begin, the user must make 2 or 3 decisions before defining the operating cost
 Then, the user defines the cost by working backwards:
 
  1. Define the variable cost's `ValueCurve`
- 2. Use the `ValueCurve` to define the selected `CostCurve` or `FuelCurve`
- 3. Use the `CostCurve` or `FuelCurve` to define the `OperationalCost`
+ 2. Use the `ValueCurve` to define the selected `CostCurve` or `EnergyInputCurve`
+ 3. Use the `CostCurve` or `EnergyInputCurve` to define the `OperationalCost`
 
 Let's look at a few examples.
 
@@ -60,7 +60,7 @@ We have a thermal generating unit that has a heat input of 1400 GJ/h at 100 MW a
 Following the decision steps above:
 
  1. We select [`ThermalGenerationCost`](@ref) to represent this thermal generator.
- 2. We select [`FuelCurve`](@ref) because we have consumption in units of fuel (GJ/MWh)
+ 2. We select [`EnergyInputCurve`](@ref) because we have consumption in units of fuel (GJ/MWh)
     instead of currency.
  3. We select a [`PiecewisePointCurve`](@ref) to represent the piecewise linear heat rate
     curve.
@@ -75,8 +75,16 @@ Use the heat rate to define the fuel curve, including the cost of fuel:
 
 ```@repl costcurve
 fuel_curve =
-    FuelCurve(; value_curve = heat_rate_curve, fuel_units = u"GJ", fuel_cost = 20.0)
+    EnergyInputCurve(;
+        value_curve = heat_rate_curve,
+        energy_input_units = u"GJ",
+        energy_input_cost = 20.0,
+    )
 ```
+
+An [`EnergyInputCurve`](@ref)'s input is fuel by default. For a unit that takes in heat
+rather than fuel, such as a steam turbine fed by a heat recovery steam generator, set
+`energy_input_type = EnergyInputType.HEAT`; `energy_input_cost` is then the price of that heat.
 
 Finally, define the full operating cost:
 
@@ -106,12 +114,16 @@ heat rate directly:
 heat_rate_curve = PiecewiseIncrementalCurve(1400.0, [100.0, 200.0], [8.0])
 ```
 
-The [`FuelCurve`](@ref) and [`ThermalGenerationCost`](@ref) are specified in the same way despite the
+The [`EnergyInputCurve`](@ref) and [`ThermalGenerationCost`](@ref) are specified in the same way despite the
 differing representation of the value curve:
 
 ```@repl costcurve
 fuel_curve =
-    FuelCurve(; value_curve = heat_rate_curve, fuel_units = u"GJ", fuel_cost = 20.0)
+    EnergyInputCurve(;
+        value_curve = heat_rate_curve,
+        energy_input_units = u"GJ",
+        energy_input_cost = 20.0,
+    )
 cost = ThermalGenerationCost(;
     variable = fuel_curve,
     fixed = 6.0,
