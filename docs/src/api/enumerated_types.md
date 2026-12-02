@@ -101,6 +101,16 @@ EIA Annual Energy Review. `ThermalFuels` has the options:
 | `OTHER`                                                                                                                            | OTH           | Other type of fuel                                                                                                                  |
 | *Asterisk denotes fuel codes not directly from the current EIA 923 form but kept for compatibility with older versions of the form |               |                                                                                                                                     |
 
+## [Energy Inputs](@id energyinput_list)
+
+An [`EnergyInputCurve`](@ref) states what the device takes in through its
+`energy_input_type` field, an `EnergyInputType`:
+
+| Name   | Description                                                                                       |
+|:------ |:------------------------------------------------------------------------------------------------- |
+| `FUEL` | Fuel the device burns (the default)                                                               |
+| `HEAT` | Heat the device receives, such as a steam turbine fed by a heat recovery steam generator          |
+
 ## [Operational States](@id opstate_list)
 
 Each committable [`ThermalGen`](@ref) generator, as well as [`HydroDispatch`](@ref),
