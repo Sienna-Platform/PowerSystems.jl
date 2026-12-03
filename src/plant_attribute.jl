@@ -121,6 +121,69 @@ get_shaft_map(value::ThermalPowerPlant) = value.shaft_map
 get_reverse_shaft_map(value::ThermalPowerPlant) = _reverse_group_map(value.shaft_map)
 
 """
+Duct firing of one steam turbine (CA) of a [`CombinedCycleBlock`](@ref): the extra output the
+turbine makes from fuel burned in the duct burners of the HRSGs that feed it, and that fuel's
+cost. It is a model representation of how duct fuel reaches the steam turbine, not of how the
+HRSGs physically receive the burner heat.
+
+# Arguments
+- `active_power_limits::MinMax`: Minimum and maximum extra output of the steam turbine from
+  duct firing, in MW. Only MW is accepted.
+- `energy_input_curve::EnergyInputCurve`: Duct fuel against the extra output, on natural
+  units (MW), with the fuel price. Its `energy_input_type` must be `FUEL`.
+"""
+struct DuctFiring{T <: EnergyInputCurve}
+    active_power_limits::MinMax
+    energy_input_curve::T
+
+    function DuctFiring(
+        active_power_limits::MinMax,
+        energy_input_curve::T,
+    ) where {T <: EnergyInputCurve}
+        limits = active_power_limits
+        if !(
+            isfinite(limits.min) && isfinite(limits.max) && 0.0 <= limits.min <= limits.max
+        )
+            throw(
+                ArgumentError(
+                    "DuctFiring active_power_limits must be finite with 0 <= min <= max, in MW; got $limits",
+                ),
+            )
+        end
+        if get_energy_input_type(energy_input_curve) != EnergyInputType.FUEL
+            throw(
+                ArgumentError(
+                    "DuctFiring energy_input_curve must take FUEL; got $(get_energy_input_type(energy_input_curve))",
+                ),
+            )
+        end
+        _check_duct_firing_power_units(energy_input_curve)
+        return new{T}(active_power_limits, energy_input_curve)
+    end
+end
+
+_check_duct_firing_power_units(::EnergyInputCurve{<:ValueCurve, IS.NaturalUnit}) = nothing
+_check_duct_firing_power_units(curve::EnergyInputCurve) = throw(
+    ArgumentError(
+        "DuctFiring energy_input_curve must be on natural units (MW); got power units $(get_power_units(curve))",
+    ),
+)
+
+"""
+    DuctFiring(; active_power_limits, energy_input_curve)
+
+Construct a [`DuctFiring`](@ref). `active_power_limits` is in MW.
+"""
+function DuctFiring(; active_power_limits, energy_input_curve)
+    return DuctFiring(active_power_limits, energy_input_curve)
+end
+
+"""Get [`DuctFiring`](@ref) `active_power_limits`, in MW."""
+get_active_power_limits(value::DuctFiring) = value.active_power_limits
+"""Get [`DuctFiring`](@ref) `energy_input_curve`."""
+get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
+
+"""
 Attribute to represent combined cycle generation by block configuration that shares heat recovery converstions.
 For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 
@@ -128,17 +191,53 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: Factor for heat recovery to steam conversion
+- `hrsg_heat_loss::Float64`: Heat each HRSG of the block loses per hour for each committed CT
+  that feeds it, taken from the recovered heat. Finite and not negative, in the energy input
+  units of the block's unit curves, per hour.
 - `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
 - `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
+- `duct_firing::Dict{Int, DuctFiring}`: Steam turbine (CA) unit id to its [`DuctFiring`](@ref).
+  Empty means no duct firing.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct CombinedCycleBlock <: PowerPlant
     name::String
     configuration::CombinedCycleConfiguration.Value
     heat_recovery_to_steam_factor::Float64
+    hrsg_heat_loss::Float64
     hrsg_ct_map::Dict{Int, Vector{Int}}
     hrsg_ca_map::Dict{Int, Vector{Int}}
+    duct_firing::Dict{Int, DuctFiring}
     internal::InfrastructureSystemsInternal
+
+    function CombinedCycleBlock(
+        name,
+        configuration,
+        heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
+        hrsg_ct_map,
+        hrsg_ca_map,
+        duct_firing,
+        internal,
+    )
+        if !(isfinite(hrsg_heat_loss) && hrsg_heat_loss >= 0.0)
+            throw(
+                ArgumentError(
+                    "CombinedCycleBlock $name: hrsg_heat_loss must be finite and not negative; got $hrsg_heat_loss",
+                ),
+            )
+        end
+        return new(
+            name,
+            configuration,
+            heat_recovery_to_steam_factor,
+            hrsg_heat_loss,
+            hrsg_ct_map,
+            hrsg_ca_map,
+            duct_firing,
+            internal,
+        )
+    end
 end
 
 # Deserialization variant: converts string-keyed dicts from JSON
@@ -146,20 +245,24 @@ function CombinedCycleBlock(
     name::String,
     configuration::CombinedCycleConfiguration.Value,
     heat_recovery_to_steam_factor::Float64,
+    hrsg_heat_loss::Float64,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
+    duct_firing::Dict{Int, DuctFiring},
     internal::InfrastructureSystemsInternal,
 )
     return CombinedCycleBlock(
         name,
         configuration,
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in hrsg_ct_map
         ),
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in hrsg_ca_map
         ),
+        duct_firing,
         internal,
     )
 end
@@ -169,22 +272,26 @@ function CombinedCycleBlock(
     name::String,
     configuration::String,
     heat_recovery_to_steam_factor::Float64,
+    hrsg_heat_loss::Float64,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
+    duct_firing::Dict{Int, DuctFiring},
     internal::InfrastructureSystemsInternal,
 )
     return CombinedCycleBlock(
         name,
         IS.deserialize(CombinedCycleConfiguration, configuration),
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         hrsg_ct_map,
         hrsg_ca_map,
+        duct_firing,
         internal,
     )
 end
 
 """
-    CombinedCycleBlock(; name, configuration, heat_recovery_to_steam_factor, hrsg_ct_map, hrsg_ca_map, internal)
+    CombinedCycleBlock(; name, configuration, heat_recovery_to_steam_factor, hrsg_heat_loss, hrsg_ct_map, hrsg_ca_map, duct_firing, internal)
 
 Construct a [`CombinedCycleBlock`](@ref).
 
@@ -192,24 +299,30 @@ Construct a [`CombinedCycleBlock`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: (default: `0.0`) Factor for heat recovery to steam conversion
+- `hrsg_heat_loss::Float64`: (default: `0.0`) Heat each HRSG loses per hour for each committed CT that feeds it
 - `hrsg_ct_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
 - `hrsg_ca_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
+- `duct_firing::AbstractDict`: (default: empty dict) Steam turbine (CA) unit id to its [`DuctFiring`](@ref)
 - `internal::InfrastructureSystemsInternal`: (default: `InfrastructureSystemsInternal()`) (**Do not modify.**) PowerSystems internal reference
 """
 function CombinedCycleBlock(;
     name,
     configuration,
     heat_recovery_to_steam_factor = 0.0,
+    hrsg_heat_loss = 0.0,
     hrsg_ct_map::AbstractDict = Dict{Int, Vector{Int}}(),
     hrsg_ca_map::AbstractDict = Dict{Int, Vector{Int}}(),
+    duct_firing::AbstractDict = Dict{Int, DuctFiring}(),
     internal = InfrastructureSystemsInternal(),
 )
     return CombinedCycleBlock(
         name,
         configuration,
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         hrsg_ct_map,
         hrsg_ca_map,
+        duct_firing,
         internal,
     )
 end
@@ -221,10 +334,55 @@ get_configuration(value::CombinedCycleBlock) = value.configuration
 """Get [`CombinedCycleBlock`](@ref) `heat_recovery_to_steam_factor`."""
 get_heat_recovery_to_steam_factor(value::CombinedCycleBlock) =
     value.heat_recovery_to_steam_factor
+"""Get [`CombinedCycleBlock`](@ref) `hrsg_heat_loss`."""
+get_hrsg_heat_loss(value::CombinedCycleBlock) = value.hrsg_heat_loss
 """Get [`CombinedCycleBlock`](@ref) `hrsg_ct_map`."""
 get_hrsg_ct_map(value::CombinedCycleBlock) = value.hrsg_ct_map
 """Get [`CombinedCycleBlock`](@ref) `hrsg_ca_map`."""
 get_hrsg_ca_map(value::CombinedCycleBlock) = value.hrsg_ca_map
+"""Get [`CombinedCycleBlock`](@ref) `duct_firing`: steam turbine (CA) unit id to its
+[`DuctFiring`](@ref)."""
+get_duct_firing(value::CombinedCycleBlock) = value.duct_firing
+
+"""Whether steam turbine `ca` has a [`DuctFiring`](@ref) in `block`."""
+has_duct_firing(block::CombinedCycleBlock, ca::ThermalGen) =
+    haskey(block.duct_firing, IS.get_id(ca))
+
+"""
+The [`DuctFiring`](@ref) of steam turbine `ca` in `block`. Throws when it has none; check
+with [`has_duct_firing`](@ref).
+"""
+function get_duct_firing(block::CombinedCycleBlock, ca::ThermalGen)
+    id = IS.get_id(ca)
+    if !haskey(block.duct_firing, id)
+        throw(
+            ArgumentError(
+                "Steam turbine $(get_name(ca)) has no duct firing in block $(get_name(block))",
+            ),
+        )
+    end
+    return block.duct_firing[id]
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Set the [`DuctFiring`](@ref) of steam turbine `ca`, replacing any it had. `ca` must already be
+a steam turbine (CA) of `block`; add it with `add_supplemental_attribute!` first.
+"""
+function set_duct_firing!(block::CombinedCycleBlock, ca::ThermalGen, duct::DuctFiring)
+    id = IS.get_id(ca)
+    if !_in_group_map(block.hrsg_ca_map, id)
+        throw(
+            ArgumentError(
+                "Generator $(get_name(ca)) is not a steam turbine (CA) of block $(get_name(block))",
+            ),
+        )
+    end
+    block.duct_firing[id] = duct
+    return
+end
+
 """CT unit id -> HRSG numbers, derived from `hrsg_ct_map`. A CT can feed several HRSGs."""
 get_ct_hrsg_map(value::CombinedCycleBlock) = _reverse_multi_group_map(value.hrsg_ct_map)
 """CA unit id -> HRSG numbers, derived from `hrsg_ca_map`. A CA can receive from several
@@ -798,6 +956,7 @@ function remove_supplemental_attribute!(
     end
     _drop_from_group_map!(attribute.hrsg_ct_map, id, ct_hrsgs)
     _drop_from_group_map!(attribute.hrsg_ca_map, id, ca_hrsgs)
+    delete!(attribute.duct_firing, id)
     IS.remove_supplemental_attribute!(sys.data, component, attribute)
     return
 end

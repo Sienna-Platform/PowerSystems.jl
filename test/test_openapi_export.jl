@@ -2002,3 +2002,69 @@ end
         IS.close!(foreign)
     end
 end
+
+@testset "OpenAPI export: combined cycle duct firing and HRSG heat loss" begin
+    bus = _export_bus(; number = 1)
+    ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
+    ca = _cc_thermal_gen(bus, "CA", PrimeMovers.CA)
+    sys = System(100.0)
+    add_component!(sys, bus)
+    add_component!(sys, ct)
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+        heat_recovery_to_steam_factor = 0.6,
+        hrsg_heat_loss = 15.0,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    curve = EnergyInputCurve(;
+        value_curve = LinearCurve(8.5, 1.0),
+        energy_input_units = u"MMBtu",
+        energy_input_cost = 3.2,
+        vom_cost = LinearCurve(0.5),
+    )
+    set_duct_firing!(
+        block, ca,
+        DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+            energy_input_curve = curve),
+    )
+
+    doc = PSY.to_openapi(sys)
+    block_po =
+        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    @test block_po.hrsg_heat_loss == 15.0
+    duct_po = only(block_po.duct_firing)
+    @test duct_po.unit_id == IS.get_id(ca)
+    @test duct_po.active_power_limits.max == 40.0
+
+    function check_block(restored_sys)
+        restored = only(get_supplemental_attributes(CombinedCycleBlock, restored_sys))
+        ca2 = get_component(ThermalStandard, restored_sys, "CA")
+        @test get_hrsg_heat_loss(restored) == 15.0
+        @test get_heat_recovery_to_steam_factor(restored) == 0.6
+        duct = get_duct_firing(restored, ca2)
+        @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
+        @test get_energy_input_curve(duct) == curve
+        @test !has_duct_firing(restored, get_component(ThermalStandard, restored_sys, "CT"))
+    end
+    check_block(PSY.from_openapi(System, doc))
+    mktempdir() do dir
+        PSY.to_file(sys, dir; force = true)
+        check_block(PSY.from_file(dir))
+    end
+
+    push!(block_po.duct_firing, deepcopy(duct_po))
+    @test_throws r"more than one duct firing" PSY.from_openapi(System, doc)
+    empty!(block_po.duct_firing)
+    push!(
+        block_po.duct_firing,
+        PSY.PO.DuctFiring(;
+            unit_id = 999_999,
+            active_power_limits = duct_po.active_power_limits,
+            energy_input_curve = duct_po.energy_input_curve,
+        ),
+    )
+    @test_throws r"unresolved unit_id=999999" PSY.from_openapi(System, doc)
+end

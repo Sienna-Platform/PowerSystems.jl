@@ -90,6 +90,29 @@ function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
+        hrsg_heat_loss = get_hrsg_heat_loss(block),
+        duct_firing = [
+            _duct_firing_to_openapi(block, unit_id, duct, refs) for
+            (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)
+        ],
+    )
+end
+
+# Component document ids are their IS ids, so the key is the steam turbine's document id.
+function _duct_firing_to_openapi(
+    block::CombinedCycleBlock,
+    unit_id::Int,
+    duct::DuctFiring,
+    refs::OpenAPIRefs,
+)
+    has_ref(refs, unit_id) || error(
+        "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
+        "which is not an exported component",
+    )
+    return PO.DuctFiring(;
+        unit_id = unit_id,
+        active_power_limits = _minmax_po(get_active_power_limits(duct)),
+        energy_input_curve = convert_cost_to_openapi(get_energy_input_curve(duct)),
     )
 end
 

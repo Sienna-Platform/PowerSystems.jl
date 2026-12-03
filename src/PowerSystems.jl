@@ -35,6 +35,7 @@ export get_extra
 export PowerPlant
 export ThermalPowerPlant
 export CombinedCycleBlock
+export DuctFiring
 export CombinedCycleFractional
 export CombinedCycleConfiguration
 export Substation
@@ -51,6 +52,11 @@ export get_reverse_penstock_map
 export get_components_in_penstock
 export get_hrsg_ct_map
 export get_hrsg_ca_map
+export get_hrsg_heat_loss
+export get_duct_firing
+export has_duct_firing
+export set_duct_firing!
+export get_energy_input_curve
 export get_ct_hrsg_map
 export get_ca_hrsg_map
 export get_pcc_map

@@ -106,10 +106,10 @@ EIA Annual Energy Review. `ThermalFuels` has the options:
 An [`EnergyInputCurve`](@ref) states what the device takes in through its
 `energy_input_type` field, an `EnergyInputType`:
 
-| Name   | Description                                                                                       |
-|:------ |:------------------------------------------------------------------------------------------------- |
-| `FUEL` | Fuel the device burns (the default)                                                               |
-| `HEAT` | Heat the device receives, such as a steam turbine fed by a heat recovery steam generator          |
+| Name   | Description                                                                              |
+|:------ |:---------------------------------------------------------------------------------------- |
+| `FUEL` | Fuel the device burns (the default)                                                      |
+| `HEAT` | Heat the device receives, such as a steam turbine fed by a heat recovery steam generator |
 
 ## [Operational States](@id opstate_list)
 

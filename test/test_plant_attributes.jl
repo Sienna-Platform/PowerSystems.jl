@@ -1364,3 +1364,84 @@ const PSY = PowerSystems
         @test gen2_restored_uuid in excl_map[2]
     end
 end
+
+function _duct_curve(; kwargs...)
+    return EnergyInputCurve(;
+        value_curve = LinearCurve(8.5),
+        energy_input_units = u"MMBtu",
+        energy_input_cost = 3.2,
+        kwargs...,
+    )
+end
+
+function _duct_firing_block_system()
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    ct = ThermalStandard(nothing)
+    ct.bus = bus
+    ct.name = "ct"
+    ct.prime_mover_type = PrimeMovers.CT
+    add_component!(sys, ct)
+    ca = ThermalStandard(nothing)
+    ca.bus = bus
+    ca.name = "ca"
+    ca.prime_mover_type = PrimeMovers.CA
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    return sys, ct, ca, block
+end
+
+@testset "DuctFiring validation" begin
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
+    @test get_energy_input_type(get_energy_input_curve(duct)) == EnergyInputType.FUEL
+
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 10.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = -1.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 0.0, max = Inf), energy_input_curve = _duct_curve())
+    @test_throws r"must take FUEL" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; energy_input_type = EnergyInputType.HEAT))
+    @test_throws r"natural units \(MW\)" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; power_units = IS.SystemBaseUnit()))
+end
+
+@testset "CombinedCycleBlock hrsg_heat_loss and duct firing" begin
+    @test get_hrsg_heat_loss(
+        CombinedCycleBlock(; name = "b", configuration = CombinedCycleConfiguration.Other),
+    ) == 0.0
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+
+    sys, ct, ca, block = _duct_firing_block_system()
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test !has_duct_firing(block, ca)
+    @test_throws r"has no duct firing" get_duct_firing(block, ca)
+    @test_throws r"is not a steam turbine \(CA\)" set_duct_firing!(block, ct, duct)
+
+    set_duct_firing!(block, ca, duct)
+    @test has_duct_firing(block, ca)
+    @test get_duct_firing(block, ca) === duct
+    @test collect(keys(get_duct_firing(block))) == [IS.get_id(ca)]
+
+    remove_supplemental_attribute!(sys, ca, block)
+    @test !has_duct_firing(block, ca)
+    @test isempty(get_duct_firing(block))
+end

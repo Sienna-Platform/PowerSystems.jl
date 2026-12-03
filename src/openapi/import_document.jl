@@ -452,12 +452,44 @@ from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs) =
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
-function from_openapi(po::PO.CombinedCycleBlock, ::OpenAPIRefs)
+function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
         name = po.name,
         configuration = CombinedCycleConfiguration.Value(po.configuration.value),
         heat_recovery_to_steam_factor = po.heat_recovery_to_steam_factor,
+        hrsg_heat_loss = _hrsg_heat_loss_from_wire(po.hrsg_heat_loss),
+        duct_firing = _duct_firing_from_openapi(po.name, po.duct_firing, refs),
     )
+end
+
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = 0.0
+_hrsg_heat_loss_from_wire(value::Real) = Float64(value)
+
+_duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
+    Dict{Int, DuctFiring}()
+
+# Components are imported under their document ids, so `unit_id` is the steam turbine's IS id.
+function _duct_firing_from_openapi(
+    block_name::String,
+    rows::Vector{PO.DuctFiring},
+    refs::OpenAPIRefs,
+)
+    duct_firing = Dict{Int, DuctFiring}()
+    for row in rows
+        unit_id = Int(row.unit_id)
+        has_ref(refs, unit_id) || error(
+            "from_openapi: duct firing of block $block_name names unresolved unit_id=$unit_id",
+        )
+        haskey(duct_firing, unit_id) && error(
+            "from_openapi: block $block_name has more than one duct firing for unit_id=$unit_id",
+        )
+        limits = row.active_power_limits
+        duct_firing[unit_id] = DuctFiring(;
+            active_power_limits = (min = Float64(limits.min), max = Float64(limits.max)),
+            energy_input_curve = convert_cost(row.energy_input_curve),
+        )
+    end
+    return duct_firing
 end
 
 function from_openapi(po::PO.CombinedCycleFractional, ::OpenAPIRefs)
