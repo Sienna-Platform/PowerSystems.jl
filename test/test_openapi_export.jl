@@ -1729,7 +1729,7 @@ _cc_thermal_gen(bus, name, prime_mover) = ThermalStandard(;
 )
 
 """The issue's MWE: a CT and a CA on the same bus, both members of one `CombinedCycleBlock`,
-with the CT feeding two HRSGs (`hrsg_number = 1` and `hrsg_number = 2`)."""
+with the CA fed by two HRSGs (`hrsg_number = 1` and `hrsg_number = 2`)."""
 function _build_combined_cycle_system()
     bus = _export_bus(; number = 1)
     ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
@@ -1743,7 +1743,7 @@ function _build_combined_cycle_system()
         configuration = CombinedCycleConfiguration.DoubleCombustionOneSteam,
     )
     add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
-    add_supplemental_attribute!(sys, ct, block; hrsg_number = 2)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
     add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
     return sys, ct, ca, block
 end
@@ -1762,13 +1762,13 @@ end
     ca_rows = filter(
         row -> row.entity_id == ca_id, doc.combined_cycle_associations,
     )
-    @test length(ct_rows) == 2
-    @test all(row -> row.plant_id == block_id && row.role.value == "CT", ct_rows)
-    @test sort([row.hrsg_index for row in ct_rows]) == [1, 2]
-    @test length(ca_rows) == 1
-    @test only(ca_rows).plant_id == block_id
-    @test only(ca_rows).role.value == "CA"
-    @test only(ca_rows).hrsg_index == 2
+    @test length(ca_rows) == 2
+    @test all(row -> row.plant_id == block_id && row.role.value == "CA", ca_rows)
+    @test sort([row.hrsg_index for row in ca_rows]) == [1, 2]
+    @test length(ct_rows) == 1
+    @test only(ct_rows).plant_id == block_id
+    @test only(ct_rows).role.value == "CT"
+    @test only(ct_rows).hrsg_index == 1
 
     sys2 = PSY.from_openapi(System, doc)
     block2 = only(get_supplemental_attributes(CombinedCycleBlock, sys2))
@@ -1782,6 +1782,19 @@ end
         @test get_hrsg_ct_map(block3) == get_hrsg_ct_map(block)
         @test get_hrsg_ca_map(block3) == get_hrsg_ca_map(block)
     end
+
+    # A document that maps the CT to a second HRSG is refused on import.
+    doc_two_hrsgs = deepcopy(doc)
+    push!(
+        doc_two_hrsgs.combined_cycle_associations,
+        PSY.PO.CombinedCycleAssociation(;
+            plant_id = block_id,
+            entity_id = ct_id,
+            role = PSY.PO.CombinedCycleAssociationRole("CT"),
+            hrsg_index = 2,
+        ),
+    )
+    @test_throws r"each CT feeds a single HRSG" PSY.from_openapi(System, doc_two_hrsgs)
 
     duplicate_row = deepcopy(first(ct_rows))
     push!(doc.combined_cycle_associations, duplicate_row)

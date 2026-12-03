@@ -63,6 +63,9 @@ combustion turbines (CTs) and steam turbines through the Heat Recovery Steam Gen
 | `ct_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CT to HRSG mapping                   |
 | `ca_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CA to HRSG mapping                   |
 
+Each CT exhausts into a single HRSG, so a CT can be added to only one HRSG of a block.
+A steam turbine (CA) can receive steam from several HRSGs, as in a 2x1 block where two HRSGs feed one steam turbine.
+
 The `CombinedCycleConfiguration` enum describes the plant layout. Combined cycle plants are
 typically described using a "CTs x STs" notation (e.g., 2x1 means two combustion turbines
 feeding one steam turbine through a Heat Recovery Steam Generator). However, the EIA

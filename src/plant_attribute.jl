@@ -183,6 +183,25 @@ get_active_power_limits(value::DuctFiring) = value.active_power_limits
 """Get [`DuctFiring`](@ref) `energy_input_curve`."""
 get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
 
+# A CT exhausts into one HRSG; listing it under two would count its exhaust twice.
+function _check_one_hrsg_per_ct(name, hrsg_ct_map)
+    hrsgs_of = Dict{Int, Vector{Int}}()
+    for (hrsg, ids) in hrsg_ct_map, id in ids
+        push!(get!(() -> Int[], hrsgs_of, id), hrsg)
+    end
+    for (id, hrsgs) in hrsgs_of
+        if length(hrsgs) > 1
+            throw(
+                ArgumentError(
+                    "CombinedCycleBlock $name: CT unit id $id is mapped to HRSGs " *
+                    "$(sort(hrsgs)); each CT feeds a single HRSG",
+                ),
+            )
+        end
+    end
+    return
+end
+
 """
 Attribute to represent combined cycle generation by block configuration that shares heat recovery converstions.
 For aggregate representations consider using [`CombinedCycleFractional`](@ref).
@@ -194,8 +213,10 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 - `hrsg_heat_loss::Float64`: Heat each HRSG of the block loses per hour for each committed CT
   that feeds it, taken from the recovered heat. Finite and not negative, in the energy input
   units of the block's unit curves, per hour.
-- `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
-- `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
+- `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs).
+  Each CT exhausts into a single HRSG, so a CT id appears under one HRSG number only.
+- `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs).
+  A CA can receive steam from several HRSGs.
 - `duct_firing::Dict{Int, DuctFiring}`: Steam turbine (CA) unit id to its [`DuctFiring`](@ref).
   Empty means no duct firing.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
@@ -227,6 +248,7 @@ struct CombinedCycleBlock <: PowerPlant
                 ),
             )
         end
+        _check_one_hrsg_per_ct(name, hrsg_ct_map)
         return new(
             name,
             configuration,
@@ -383,7 +405,7 @@ function set_duct_firing!(block::CombinedCycleBlock, ca::ThermalGen, duct::DuctF
     return
 end
 
-"""CT unit id -> HRSG numbers, derived from `hrsg_ct_map`. A CT can feed several HRSGs."""
+"""CT unit id -> HRSG numbers, derived from `hrsg_ct_map`. Each CT feeds a single HRSG."""
 get_ct_hrsg_map(value::CombinedCycleBlock) = _reverse_multi_group_map(value.hrsg_ct_map)
 """CA unit id -> HRSG numbers, derived from `hrsg_ca_map`. A CA can receive from several
 HRSGs."""
@@ -731,6 +753,15 @@ function _push_group_index!(
     id = IS.get_id(component)
     prime_mover = get_prime_mover_type(component)
     if prime_mover == PrimeMovers.CT
+        hrsgs = _group_indices(attribute.hrsg_ct_map, id)
+        if !isempty(hrsgs)
+            throw(
+                IS.ArgumentError(
+                    "CT $(get_name(component)) already feeds HRSG $(only(hrsgs)) of block " *
+                    "$(get_name(attribute)); each CT feeds a single HRSG",
+                ),
+            )
+        end
         _push_to_group_map!(attribute.hrsg_ct_map, id, group_index)
     elseif prime_mover == PrimeMovers.CA
         _push_to_group_map!(attribute.hrsg_ca_map, id, group_index)
@@ -892,7 +923,8 @@ remove_supplemental_attribute!(
 
 Add a thermal generator to a [`CombinedCycleBlock`](@ref) by associating it with an HRSG number.
 Only generators with CT (combustion turbine as HRSG input) or CA (combined cycle steam part as HRSG output)
-prime mover types can be added.
+prime mover types can be added. A CT feeds a single HRSG, so adding it to a second HRSG of the
+same block throws; a CA can be added to several HRSGs.
 
 # Arguments
 - `sys::System`: The system containing the generator

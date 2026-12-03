@@ -861,15 +861,15 @@ const PSY = PowerSystems
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
-        add_supplemental_attribute!(
+        # A CT feeds a single HRSG, so a second HRSG throws
+        @test_throws r"each CT feeds a single HRSG" add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 2,
         )
         # Adding the same CA again should throw
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
+        # A CA can receive from a second HRSG
         add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 2,
         )
@@ -879,11 +879,11 @@ const PSY = PowerSystems
         hrsg_ca_map = get_hrsg_ca_map(cc_block)
         ct_hrsg_map = get_ct_hrsg_map(cc_block)
         ca_hrsg_map = get_ca_hrsg_map(cc_block)
-        @test length(hrsg_ct_map) == 2
+        @test length(hrsg_ct_map) == 1
         @test length(hrsg_ct_map[1]) == 1
         @test length(hrsg_ca_map) == 2
         @test length(hrsg_ca_map[1]) == 1
-        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1, 2]
+        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1]
         @test ca_hrsg_map[IS.get_id(ca_gen)] == [1, 2]
     end
 
@@ -1428,6 +1428,9 @@ end
         name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
     @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
         name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+    @test_throws r"CT unit id 7 is mapped to HRSGs \[1, 2\]" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other,
+        hrsg_ct_map = Dict(1 => [7], 2 => [7, 8]))
 
     sys, ct, ca, block = _duct_firing_block_system()
     duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
