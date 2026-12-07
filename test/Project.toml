@@ -42,6 +42,3 @@ PowerTableDataParser = {url = "https://github.com/QXT-Energy/PowerTableDataParse
 InfrastructureSystems = "3"
 JSON = "^1.5"
 julia = "^1.10"
-
-[extras]
-InfraStore = "6aee0376-896a-4a59-96ff-12f221c99746"
