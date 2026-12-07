@@ -5522,19 +5522,19 @@
                 },
                 {
                     "name": "spillage_limits",
-                    "comment": "Amount of water allowed to be spilled from the reservoir. If nothing, infinite spillage is allowed.",
+                    "comment": "Amount of water allowed to be spilled from the reservoir in m^3/s or MW (if `level_data_type` is [`ReservoirDataType`](@ref hydroreservoir_list)`.ENERGY`). If nothing, infinite spillage is allowed.",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, MinMax}"
                 },
                 {
                     "name": "inflow",
-                    "comment": "Amount of water refilling the reservoir in m^3/h or MW (if `level_data_type` is [`ReservoirDataType`](@ref hydroreservoir_list)`.ENERGY`).",
+                    "comment": "Amount of water refilling the reservoir in m^3/s or MW (if `level_data_type` is [`ReservoirDataType`](@ref hydroreservoir_list)`.ENERGY`).",
                     "null_value": "0.0",
                     "data_type": "Float64"
                 },
                 {
                     "name": "outflow",
-                    "comment": "Amount of water naturally going out of the reservoir in m^3/h or MW (if `level_data_type` is [`ReservoirDataType`](@ref hydroreservoir_list)`.ENERGY`).",
+                    "comment": "Amount of water naturally going out of the reservoir in m^3/s or MW (if `level_data_type` is [`ReservoirDataType`](@ref hydroreservoir_list)`.ENERGY`).",
                     "null_value": "0.0",
                     "data_type": "Float64"
                 },
