@@ -32,7 +32,12 @@ end
 
 @testset "test_resolve_axis_unresolved_labels" begin
     sys = PSB.build_system(PSITestSystems, "c_sys5")
-    @test_throws ArgumentError IS.resolve_component_axis(sys, ThermalStandard, ["nope"])
+    thermal = first(get_components(ThermalStandard, sys))
+    @test IS.resolve_component_axis(
+        sys,
+        ThermalStandard,
+        [get_name(thermal), "1_2_double_circuit"],
+    ) == (Int[], [get_name(thermal), "1_2_double_circuit"])
     @test_throws ArgumentError IS.resolve_component_axis(sys, ACBus, ["no_such_bus"])
 end
 
