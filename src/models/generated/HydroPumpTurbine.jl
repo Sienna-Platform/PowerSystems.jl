@@ -61,7 +61,7 @@ A hydropower pumped turbine that needs to have two [`HydroReservoir`](@ref)s att
 - `time_at_status::Float64`: (default: `INFINITE_TIME`) Time (e.g., `Minutes(360)`) the generator has been in its current `status`
 - `operation_cost::OperationalCost`: (default: `HydroGenerationCost(nothing)`) [`OperationalCost`](@ref) of generation
 - `active_power_pump::Float64`: (default: `0.0`) Initial active power set point of the pump unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used
-- `efficiency::TurbinePump`: (default: `(turbine = 1.0, pump = 1.0)`) Turbine/Pump efficiency [0, 1.0]
+- `efficiency::TurbinePump`: (default: `(turbine = 1.0, pump = 1.0)`) Turbine/Pump efficiency (0, 1.0]. Both must be greater than zero, validation range: `(0, 1)`
 - `transition_time::TurbinePump`: (default: `(turbine = 0.0, pump = 0.0)`) Transition time in minutes to switch into the specific mode.
 - `minimum_time::TurbinePump`: (default: `(turbine = 0.0, pump = 0.0)`) Minimum operating time in minutes for the specific mode.
 - `travel_time::Union{Nothing, Float64}`: (default: `nothing`) Downstream (from reservoir into turbine) travel time in minutes.
@@ -114,7 +114,7 @@ mutable struct HydroPumpTurbine <: HydroUnit
     operation_cost::OperationalCost
     "Initial active power set point of the pump unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
     active_power_pump::Float64
-    "Turbine/Pump efficiency [0, 1.0]"
+    "Turbine/Pump efficiency (0, 1.0]. Both must be greater than zero"
     efficiency::TurbinePump
     "Transition time in minutes to switch into the specific mode."
     transition_time::TurbinePump
