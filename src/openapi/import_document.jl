@@ -712,7 +712,33 @@ function from_openapi(
     _check_no_unconverted_component_types(doc.components)
 
     sys = _system_with_sidecar(base_power, doc, time_series_storage_path; system_kwargs...)
-    _apply_document_metadata!(sys, doc, keys(system_kwargs))
+    # The store holds an open file handle; a failed import must close it, or the next open of
+    # the same file is refused.
+    try
+        _import_document!(
+            sys,
+            doc,
+            base_power,
+            time_series_storage_path,
+            keys(system_kwargs),
+        )
+    catch
+        IS.close!(IS.get_data_store(sys.data))
+        rethrow()
+    end
+    return sys
+end
+
+"""Fill `sys` from `doc`: the document metadata, the time series rows, the components, and
+the associations."""
+function _import_document!(
+    sys::System,
+    doc::PC.SystemDocument,
+    base_power::Float64,
+    time_series_storage_path,
+    caller_keys,
+)
+    _apply_document_metadata!(sys, doc, caller_keys)
 
     store = _import_store(sys, doc, time_series_storage_path)
     _load_time_series_associations!(sys, doc, store)
@@ -756,8 +782,7 @@ function from_openapi(
 
     load_supplemental_attribute_associations!(sys, refs, doc)
     _check_all_time_series_labels(sys)
-
-    return sys
+    return
 end
 
 """
@@ -832,6 +857,15 @@ function _system_with_sidecar(
     store = IS.open_deserialized_infrastore_store(
         String(time_series_storage_path), directory, read_only,
     )
+    try
+        return _system_on_store(store, read_only, base_power; kwargs...)
+    catch
+        IS.close!(store)
+        rethrow()
+    end
+end
+
+function _system_on_store(store, read_only::Bool, base_power; kwargs...)
     attribute_manager = IS.SupplementalAttributeManager(store)
     # Positional: IS's keyword `SystemData` constructor opens its own store and cannot adopt
     # one. `1` is `next_id`; every id in the document is set explicitly, and `assign_id!`

@@ -387,6 +387,8 @@ end
         PSY.PC.write_document(doc, joinpath(bundle, PSY.SYSTEM_DOCUMENT_FILE))
 
         @test_throws IS.DataFormatError from_file(bundle; time_series_read_only = true)
+        # The failed load closed its store, so a second open of the same file is allowed.
+        @test_throws r"not in the read-only" from_file(bundle; time_series_read_only = true)
 
         sys2 = from_file(bundle)
         gen2 = get_component(ThermalStandard, sys2, "g1")
