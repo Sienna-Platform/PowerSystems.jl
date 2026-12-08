@@ -31,8 +31,8 @@ end
 """
 Resolve the labels of one output axis to component ids and component names. The labels are
 component names. All or none: if a label matches no component of type `U`, return no ids and
-the labels, so the axis is label-only. A reduced network has equivalent branches with no
-System component, so a label-only axis is valid.
+the labels, so the axis is label-only, and warn with the unmatched labels. A reduced network
+has equivalent branches with no System component, so a label-only axis is valid.
 """
 function IS.resolve_component_axis(
     sys::System,
@@ -48,6 +48,7 @@ function IS.resolve_component_axis(
         end
     end
     if !isempty(unresolved)
+        @warn "Output axis $U is label-only: labels match no component name" unresolved
         return (Int[], labels)
     end
     resolved = Vector{Int}(undef, length(labels))
