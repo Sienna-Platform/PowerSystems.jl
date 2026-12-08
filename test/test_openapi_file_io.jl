@@ -372,6 +372,29 @@ end
     end
 end
 
+@testset "from_file: a read-only catalog without the attribute rows is a data error" begin
+    sys = _file_io_fixture(; with_time_series = false)
+    mktempdir() do dir
+        bundle = joinpath(dir, "case")
+        mkpath(bundle)
+        sidecar = joinpath(bundle, PSY.TIME_SERIES_FILE)
+        empty_store = IS.Store(; in_memory = true)
+        IS.serialize(empty_store, sidecar)
+        IS.close!(empty_store)
+        doc = PSY.to_openapi(
+            sys; time_series_storage_path = sidecar, write_time_series_data = false,
+        )
+        PSY.PC.write_document(doc, joinpath(bundle, PSY.SYSTEM_DOCUMENT_FILE))
+
+        @test_throws IS.DataFormatError from_file(bundle; time_series_read_only = true)
+
+        sys2 = from_file(bundle)
+        gen2 = get_component(ThermalStandard, sys2, "g1")
+        @test length(PSY.get_supplemental_attributes(EmissionsData, gen2)) == 1
+        _close_sidecar_store!(sys2)
+    end
+end
+
 @testset "to_file: a system with no time series gets no sidecar" begin
     sys = _file_io_fixture(; with_time_series = false)
     mktempdir() do dir
