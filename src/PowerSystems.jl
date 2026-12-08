@@ -1138,6 +1138,7 @@ include("subsystems.jl")
 include("component_selector.jl")
 include("get_components_interface.jl")
 include("component_selector_interface.jl")
+include("outputs_axes.jl")
 
 #Data Checks
 include("utils/IO/system_checks.jl")
