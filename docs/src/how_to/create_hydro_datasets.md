@@ -59,7 +59,7 @@ turbine = HydroTurbine(;
     efficiency = 0.9,
     conversion_factor = 1.0,
     outflow_limits = (min = 0.0, max = 1000.0),  # m³/s
-    travel_time = 0.5,  # hours,
+    travel_time = 30.0,  # minutes
     input_basis = u"CU",
 )
 add_component!(sys, turbine)
@@ -70,9 +70,9 @@ reservoir = HydroReservoir(;
     available = true,
     storage_level_limits = (min = 1000.0, max = 10000.0),  # m³
     initial_level = 0.8,  # 80% of max
-    spillage_limits = (min = 0.0, max = 500.0),
-    inflow = 100.0,  # m³/h
-    outflow = 50.0,  # m³/h
+    spillage_limits = (min = 0.0, max = 500.0),  # m³/s
+    inflow = 100.0,  # m³/s
+    outflow = 50.0,  # m³/s
     level_targets = 0.7,
     intake_elevation = 600.0,  # meters above sea level
     head_to_volume_factor = LinearFunctionData(1.0),
@@ -233,11 +233,11 @@ set_upstream_turbine!(tail_reservoir, pump_turbine)
 Key fields for [`HydroTurbine`](@ref):
 
   - `powerhouse_elevation::Float64`: Height in meters above sea level of the powerhouse
-  - `efficiency::Float64`: Turbine efficiency [0, 1.0]
+  - `efficiency::Float64`: Turbine efficiency (0, 1.0]. Must be greater than zero
   - `turbine_type::HydroTurbineType`: Type of turbine (e.g., `HydroTurbineType.UNKNOWN`, `HydroTurbineType.FRANCIS`, `HydroTurbineType.PELTON`, `HydroTurbineType.KAPLAN`)
   - `conversion_factor::Float64`: Conversion factor from flow/volume to energy (m³ -> p.u-hr)
   - `outflow_limits::Union{Nothing, MinMax}`: Turbine outflow limits in m³/s
-  - `travel_time::Union{Nothing, Float64}`: Downstream travel time in hours from reservoir to turbine
+  - `travel_time::Union{Nothing, Float64}`: Downstream travel time in minutes from reservoir to turbine
 
 ### HydroReservoir
 
@@ -245,9 +245,9 @@ Key fields for [`HydroReservoir`](@ref):
 
   - `storage_level_limits::MinMax`: Storage level limits (in m³, m, or MWh based on `level_data_type`)
   - `initial_level::Float64`: Initial level as fraction of `storage_level_limits.max`
-  - `inflow::Float64`: Water refilling the reservoir (m³/h or MW)
-  - `outflow::Float64`: Water naturally leaving the reservoir (m³/h or MW)
-  - `spillage_limits::Union{Nothing, MinMax}`: Water spillage limits
+  - `inflow::Float64`: Water refilling the reservoir (m³/s or MW)
+  - `outflow::Float64`: Water naturally leaving the reservoir (m³/s or MW)
+  - `spillage_limits::Union{Nothing, MinMax}`: Water spillage limits (m³/s or MW)
   - `level_targets::Union{Nothing, Float64}`: Target level at simulation end as fraction of max
   - `intake_elevation::Float64`: Height of intake in meters above sea level
   - `head_to_volume_factor::FunctionData`: Head to volume relationship
@@ -264,7 +264,7 @@ Key fields specific to [`HydroPumpTurbine`](@ref):
   - `active_power_limits_pump::MinMax`: Power limits for pump mode
   - `operating_mode::HydroPumpTurbineStatus`: Which mode the unit is in (`HydroPumpTurbineStatus.OFF`, `HydroPumpTurbineStatus.PUMP`, `HydroPumpTurbineStatus.GEN`), listed [here](@ref pumpturbine_list)
   - `status::OperationalStates`: On/off lifecycle state, listed [here](@ref opstate_list)
-  - `efficiency::TurbinePump`: Separate efficiencies for turbine and pump modes `(turbine = 0.9, pump = 0.85)`
+  - `efficiency::TurbinePump`: Separate efficiencies for turbine and pump modes `(turbine = 0.9, pump = 0.85)`, each in (0, 1.0]. Both must be greater than zero
   - `transition_time::TurbinePump`: Time to switch modes `(turbine = 0.25, pump = 0.25)`
   - `minimum_time::TurbinePump`: Minimum operating time in each mode `(turbine = 1.0, pump = 1.0)`
 

@@ -104,12 +104,12 @@ const _RESERVOIR_QUANTITIES = Dict(
 _reservoir_quantities(r::HydroReservoir) = _RESERVOIR_QUANTITIES[get_level_data_type(r)]
 
 """
-Whether `owner` may carry a series of quantity `q` at all. Power belongs to generators and
-fluids to reservoirs: a hydro generator takes power quantities only, and a reservoir only
-the level and flow quantities of its `level_data_type`.
+Whether `owner` may carry a series of quantity `q` at all. Water belongs to reservoirs: a
+hydro generator takes power and energy (an energy budget), and a reservoir only the level
+and flow quantities of its `level_data_type`.
 """
 _accepts_quantity(::Component, ::Symbol) = true
-_accepts_quantity(::HydroGen, q::Symbol) = _is_power(q)
+_accepts_quantity(::HydroGen, q::Symbol) = _is_power(q) || q === :Energy
 _accepts_quantity(r::HydroReservoir, q::Symbol) = q in _reservoir_quantities(r)
 
 """

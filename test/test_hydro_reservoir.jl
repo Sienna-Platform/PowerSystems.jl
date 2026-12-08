@@ -145,3 +145,81 @@ end
     @test length(get_connected_head_reservoirs(sys, turbine)) == 2
     @test isempty(get_connected_tail_reservoirs(sys, turbine))
 end
+
+@testset "Test hydro units reject a zero or out-of-range efficiency" begin
+    sys = System(100.0)
+    bus = nodes5()[4]
+    add_component!(sys, bus)
+
+    turbine = HydroTurbine(nothing)
+    set_name!(turbine, "zero_efficiency_turbine")
+    set_bus!(turbine, bus)
+    set_efficiency!(turbine, 0.0)
+    @test_logs(
+        (:error, r"efficiency of 0.0"),
+        match_mode = :any,
+        @test_throws IS.InvalidValue add_component!(sys, turbine)
+    )
+    set_efficiency!(turbine, 0.9)
+    add_component!(sys, turbine)
+    @test get_efficiency(get_component(HydroTurbine, sys, "zero_efficiency_turbine")) == 0.9
+
+    # A value zeroed after the addition is caught by the system-level check.
+    set_efficiency!(turbine, 0.0)
+    @test_logs(
+        (:error, r"efficiency of 0.0"),
+        match_mode = :any,
+        @test_throws IS.InvalidValue PowerSystems.check_component(sys, turbine)
+    )
+
+    for (efficiency, label) in (
+        ((turbine = 0.0, pump = 0.85), r"turbine efficiency of 0.0"),
+        ((turbine = 0.9, pump = 0.0), r"pump efficiency of 0.0"),
+    )
+        pump_turbine = HydroPumpTurbine(nothing)
+        set_name!(pump_turbine, "zero_efficiency_pump_turbine")
+        set_bus!(pump_turbine, bus)
+        set_efficiency!(pump_turbine, efficiency)
+        @test_logs(
+            (:error, label),
+            match_mode = :any,
+            @test_throws IS.InvalidValue add_component!(sys, pump_turbine)
+        )
+    end
+    pump_turbine = HydroPumpTurbine(nothing)
+    set_name!(pump_turbine, "pump_turbine")
+    set_bus!(pump_turbine, bus)
+    set_efficiency!(pump_turbine, (turbine = 0.9, pump = 0.85))
+    @test_logs min_level = Logging.Warn add_component!(sys, pump_turbine)
+    @test length(get_components(HydroPumpTurbine, sys)) == 1
+
+    # Each mode is checked against the descriptor's [0, 1] range.
+    for efficiency in (
+        (turbine = 1.2, pump = 0.85),
+        (turbine = 0.9, pump = 1.2),
+        (turbine = -0.5, pump = 0.85),
+        (turbine = 0.9, pump = -0.5),
+    )
+        out_of_range = HydroPumpTurbine(nothing)
+        set_name!(out_of_range, "out_of_range_pump_turbine")
+        set_bus!(out_of_range, bus)
+        set_efficiency!(out_of_range, efficiency)
+        @test_logs(
+            (:error, r"Invalid range"),
+            match_mode = :any,
+            @test_throws IS.InvalidValue add_component!(sys, out_of_range)
+        )
+    end
+
+    for efficiency in (1.2, -0.5)
+        out_of_range = HydroTurbine(nothing)
+        set_name!(out_of_range, "out_of_range_turbine")
+        set_bus!(out_of_range, bus)
+        set_efficiency!(out_of_range, efficiency)
+        @test_logs(
+            (:error, r"Invalid range"),
+            match_mode = :any,
+            @test_throws IS.InvalidValue add_component!(sys, out_of_range)
+        )
+    end
+end
