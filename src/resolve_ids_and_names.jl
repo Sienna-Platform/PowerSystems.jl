@@ -1,5 +1,5 @@
 # Two concrete types under an abstract `U` can share a name. Only a label with that name is
-# ambiguous, so the error happens only when an axis asks for it.
+# ambiguous, so the error happens only when the labels ask for it.
 function _component_ids_by_name(sys::System, ::Type{U}) where {U <: Component}
     ids = Dict{String, Int}()
     duplicates = Set{String}()
@@ -22,19 +22,18 @@ function _check_unambiguous(::Type{U}, labels::Vector{String}, duplicates) where
     end
     if !isempty(ambiguous)
         error(
-            "Output axis $U: component names $ambiguous belong to more than one component type under $U",
+            "$U: component names $ambiguous belong to more than one component type under $U",
         )
     end
     return
 end
 
 """
-Resolve the labels of one output axis to component ids and component names. The labels are
-component names. All or none: if a label matches no component of type `U`, return no ids and
-the labels, so the axis is label-only, and warn with the unmatched labels. A reduced network
-has equivalent branches with no System component, so a label-only axis is valid.
+Resolve component names to component ids and component names. All or none: if a label
+matches no component of type `U`, return no ids and the labels, and warn with the unmatched
+labels.
 """
-function IS.resolve_component_axis(
+function IS.resolve_ids_and_names(
     sys::System,
     ::Type{U},
     labels::Vector{String},
@@ -48,7 +47,7 @@ function IS.resolve_component_axis(
         end
     end
     if !isempty(unresolved)
-        @warn "Output axis $U is label-only: labels match no component name" unresolved
+        @warn "$U: labels match no component name; returning no ids" unresolved
         return (Int[], labels)
     end
     resolved = Vector{Int}(undef, length(labels))
@@ -59,11 +58,10 @@ function IS.resolve_component_axis(
 end
 
 """
-Resolve the labels of one output axis to bus ids and bus names. A bus label can be a bus
-number or a bus name. The method returns bus names. Throw an `ArgumentError` if a label
+Resolve bus labels to bus ids and bus names. A bus label can be a bus number or a bus name. The method returns bus names. Throw an `ArgumentError` if a label
 matches no bus of type `U`. Throw an error if a bus number or a bus name is not unique.
 """
-function IS.resolve_component_axis(
+function IS.resolve_ids_and_names(
     sys::System,
     ::Type{U},
     labels::Vector{String},
@@ -102,7 +100,7 @@ function IS.resolve_component_axis(
     if !isempty(unresolved)
         throw(
             ArgumentError(
-                "Output axis $U: bus labels $unresolved match no bus number or bus name",
+                "$U: bus labels $unresolved match no bus number or bus name",
             ),
         )
     end
@@ -121,9 +119,9 @@ function IS.resolve_component_axis(
 end
 
 """
-Return no ids and the labels. A service axis is label-only.
+Return no ids and the labels: service labels do not resolve to ids.
 """
-function IS.resolve_component_axis(
+function IS.resolve_ids_and_names(
     ::System,
     ::Type{<:Service},
     labels::Vector{String},
@@ -132,9 +130,9 @@ function IS.resolve_component_axis(
 end
 
 """
-Return no ids and the labels. A system axis is label-only.
+Return no ids and the labels: system labels do not resolve to ids.
 """
-function IS.resolve_component_axis(
+function IS.resolve_ids_and_names(
     ::System,
     ::Type{System},
     labels::Vector{String},
