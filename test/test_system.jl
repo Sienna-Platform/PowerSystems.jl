@@ -372,6 +372,47 @@ end
     @test get_forecast_window(reader, 2) == get_forecast_window(reader, 1)
 end
 
+@testset "Test forecast reader with forecasts at two intervals" begin
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    gen = ThermalStandard(nothing)
+    gen.bus = bus
+    add_component!(sys, gen)
+
+    # One SingleTimeSeries transformed at two intervals, as PSI's auto-transform does
+    # when the model interval differs from the system's existing forecasts.
+    initial_time = Dates.DateTime("2020-01-01T00:00:00")
+    resolution = Dates.Hour(1)
+    horizon = Dates.Hour(4)
+    values = collect(1.0:24.0)
+    add_time_series!(sys, gen,
+        SingleTimeSeries("max_active_power",
+            TimeSeries.TimeArray(
+                range(initial_time; length = 24, step = resolution),
+                values,
+            )))
+    transform_single_time_series!(sys, horizon, Dates.Hour(1))
+    transform_single_time_series!(sys, horizon, Dates.Hour(2); delete_existing = false)
+
+    @test_throws Exception build_forecast_reader(
+        sys,
+        Deterministic;
+        resolution = resolution,
+    )
+    for (interval, count) in ((Dates.Hour(1), 21), (Dates.Hour(2), 11))
+        reader =
+            build_forecast_reader(sys, Deterministic; resolution = resolution,
+                interval = interval)
+        timeline = get_forecast_reader_timeline(reader)
+        @test timeline.interval == interval
+        @test timeline.count == count
+        read_forecast_window!(reader, initial_time + Dates.Hour(2))
+        @test get_forecast_window(reader, 1) == values[3:6]
+    end
+end
+
 @testset "Test static time series reader" begin
     sys = System(100.0)
     bus = ACBus(nothing)

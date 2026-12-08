@@ -224,7 +224,7 @@ end
     read_ts(owner, name, units) =
         get_time_series_values(SingleTimeSeries, owner, name, units)
 
-    # A hydro generator takes power only.
+    # A hydro generator takes no water quantity.
     inflow = series("inflow"; units = "m^3/s", quantity_kind = "VolumeFlowRate")
     @test_throws ArgumentError add_time_series!(sys, hydro, inflow)
     add_time_series!(
@@ -233,6 +233,34 @@ end
         series("max_active_power"; quantity_kind = "active_power",
             per_unit_of = "base_power"),
     )
+    # A hydro generator takes energy too (an energy budget), in natural units only.
+    add_time_series!(sys, hydro,
+        series("hydro_budget"; units = "MW*hr", quantity_kind = "energy"))
+    @test read_ts(hydro, "hydro_budget", u"MW*hr") ≈ [0.2, 0.4, 0.8]
+    @test read_ts(hydro, "hydro_budget", u"NU") ≈ [0.2, 0.4, 0.8]
+    # On the 100 MVA system base, the unit an operations model reads energy in.
+    @test read_ts(hydro, "hydro_budget", u"SU*hr") ≈ [0.2, 0.4, 0.8] ./ 100
+    # A generator has no energy capacity: no CU, stored or read, and energy is not power.
+    @test_throws ArgumentError read_ts(hydro, "hydro_budget", u"CU")
+    @test_throws ArgumentError add_time_series!(sys, hydro,
+        series("cu_budget"; quantity_kind = "energy", per_unit_of = "base_power"))
+    @test_throws Unitful.DimensionError read_ts(hydro, "hydro_budget", u"MW")
+    # The read an operations model makes: it names the quantity, so a wrong label fails.
+    budget_md = get_time_series_metadata(SingleTimeSeries, hydro, "hydro_budget")
+    @test get_time_series_conversion_factor(hydro, budget_md, u"SU*hr";
+        quantity = :Energy) ≈ 0.01
+    @test_throws ArgumentError get_time_series_conversion_factor(hydro, budget_md, u"SU";
+        quantity = :ActivePower)
+    # The check a system read back from a file runs accepts it too.
+    @test isnothing(PSY._check_all_time_series_labels(sys))
+    # Every HydroGen follows the rule, and water stays on reservoirs.
+    for gen in (HydroDispatch(nothing), HydroTurbine(nothing), HydroPumpTurbine(nothing))
+        @test PSY._accepts_quantity(gen, :Energy)
+        @test PSY._accepts_quantity(gen, :ActivePower)
+        @test !PSY._accepts_quantity(gen, :VolumeFlowRate)
+        @test !PSY._accepts_quantity(gen, :Volume)
+        @test !PSY._accepts_quantity(gen, :Head)
+    end
 
     # A reservoir is natural units only, levels and flows alike, whatever it accounts in.
     for (owner, quantity) in
