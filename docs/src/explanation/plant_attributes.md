@@ -108,13 +108,13 @@ Represents hydroelectric plants where multiple turbines may share a common **pen
 (the pipe that delivers water to the turbines). Shared penstocks create operational
 dependencies between units.
 
-| Field                    | Type                      | Description                                                  |
-|:------------------------ |:------------------------- |:------------------------------------------------------------ |
-| `name`                   | `String`                  | Name of the hydro power plant                                |
-| `penstock_map`           | `Dict{Int, Vector{UUID}}` | Mapping of penstock numbers to unit UUIDs                    |
-| `reverse_penstock_map`   | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to penstock number            |
-| `unit_group_map`         | `Dict{Int, Vector{Int}}`  | Mapping of unit group numbers to unit ids, in priority order |
-| `reverse_unit_group_map` | `Dict{Int, Int}`          | Reverse mapping from unit id to unit group number            |
+| Field                    | Type                     | Description                                                                               |
+|:------------------------ |:------------------------ |:----------------------------------------------------------------------------------------- |
+| `name`                   | `String`                 | Name of the hydro power plant                                                             |
+| `penstock_map`           | `Dict{Int, Vector{Int}}` | Mapping of penstock numbers to unit ids                                                   |
+| `reverse_penstock_map`   | `Dict{Int, Int}`         | Reverse mapping from unit id to penstock number                                           |
+| `unit_group_map`         | `Dict{Int, Vector{Int}}` | Mapping of unit group numbers to the ids of identical units, in commitment priority order |
+| `reverse_unit_group_map` | `Dict{Int, Int}`         | Reverse mapping from unit id to unit group number                                         |
 
 ### RenewablePowerPlant
 
@@ -183,8 +183,11 @@ add_supplemental_attribute!(sys, cc_config3, cc_fractional; exclusion_group = 2)
 
 Hydro turbines already attached to a plant can also be placed in a unit group with
 [`set_unit_group!`](@ref).
+A unit group is a set of identical turbines that share their reservoirs.
+PowerSystems does not check either condition; an operations formulation that uses the groups does.
 A turbine belongs to at most one unit group.
 Call order is priority order: the first turbine set on a group has the highest priority.
+The priority is the commitment priority, used only when the formulation enforces a commitment order.
 
 ```julia
 set_unit_group!(sys, turbine1, hydro_plant, 1)  # Highest priority in group 1

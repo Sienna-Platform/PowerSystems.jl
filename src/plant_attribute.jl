@@ -322,7 +322,7 @@ Attribute to represent hydro power plants with shared penstocks.
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: Mapping of penstock numbers to unit ids (multiple units can share a penstock)
-- `unit_group_map::Dict{Int, Vector{Int}}`: Mapping of unit groups to unit ids (multiple units can share a unit group)
+- `unit_group_map::Dict{Int, Vector{Int}}`: Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct HydroPowerPlant <: PowerPlant
@@ -359,7 +359,7 @@ Construct a [`HydroPowerPlant`](@ref).
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of penstock numbers to unit ids
-- `unit_group_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of unit groups to unit ids
+- `unit_group_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (default: `InfrastructureSystemsInternal()`) (**Do not modify.**) PowerSystems internal reference
 """
 function HydroPowerPlant(;
@@ -556,6 +556,8 @@ get_components_in_penstock(sys::System, plant::HydroPowerPlant, penstock_number:
 
 Get all hydro turbines in a specific unit group of a [`HydroPowerPlant`](@ref), in
 priority order (the order they were added with [`set_unit_group!`](@ref)).
+
+A unit group is a set of identical units that share their reservoirs.
 
 # Arguments
 - `sys::System`: The system containing the components
@@ -776,11 +778,16 @@ remove_supplemental_attribute!(
 
 Add a [`HydroTurbine`](@ref) to a unit group of a [`HydroPowerPlant`](@ref).
 
+A unit group is a set of identical units that share their reservoirs. PowerSystems does
+not check either condition; an operations formulation that uses the groups does.
+
 The turbine must already be attached to the plant on a penstock, and a turbine belongs to
 at most one unit group.
 
 Units are appended to the group, so **call order is priority order**: the first turbine
 set on a group has the highest priority, the next one the second highest, and so on.
+The priority is the commitment priority, used only when the formulation enforces a
+commitment order.
 
 # Arguments
 - `sys::System`: The system containing the turbine
