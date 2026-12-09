@@ -504,6 +504,17 @@ function _detach_from_group!(sys::System, component, plant::PowerPlant)
     return
 end
 
+"""
+Detach `component` from every plant it belongs to. Component removal calls this first:
+IS drops the associations on its own, which would leave the id behind in the plant maps.
+"""
+function _detach_from_plants!(sys::System, component::Component)
+    for plant in collect(get_supplemental_attributes(PowerPlant, component))
+        remove_supplemental_attribute!(sys, component, plant)
+    end
+    return
+end
+
 """Only a `HydroPowerPlant` carries unit groups."""
 _drop_unit_group!(::PowerPlant, ::Int) = nothing
 
@@ -569,6 +580,7 @@ A unit group is a set of identical units that share their reservoirs.
 
 # Throws
 - `ArgumentError`: If the unit group number does not exist in the plant
+- `ArgumentError`: If the unit group lists an id that is not a hydro turbine of the plant
 """
 function get_components_in_unit_group(
     sys::System,
@@ -587,7 +599,17 @@ function get_components_in_unit_group(
         IS.get_id(c) => c for
         c in get_associated_components(sys, plant; component_type = HydroTurbine)
     )
-    return [members[id] for id in unit_group_map[group_number]]
+    ids = unit_group_map[group_number]
+    for id in ids
+        if !haskey(members, id)
+            throw(
+                IS.ArgumentError(
+                    "Unit group $group_number of plant $(get_name(plant)) lists unit id $id, which is not a HydroTurbine attached to that plant",
+                ),
+            )
+        end
+    end
+    return [members[id] for id in ids]
 end
 
 """
