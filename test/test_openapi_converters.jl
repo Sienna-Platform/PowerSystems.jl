@@ -349,6 +349,39 @@ end
     end
 end
 
+@testset "OpenAPI converters: GenericArcImpedance" begin
+    refs = _refs_with_area_bus()
+    refs[10] = PSY.from_openapi(PSY.PO.Arc(; id = 10, from_id = 3, to_id = 4), refs, NU)
+    po = PSY.PO.GenericArcImpedance(;
+        id = 20, name = "gai1", available = true,
+        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        r = 0.01, x = 0.1, base_power = 100.0,
+        power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
+    )
+    sys = System(100.0)
+    for id in 1:4
+        add_component!(sys, refs[id])
+    end
+    add_component!(sys, refs[10])
+    branch = PSY.from_openapi(po, refs, NU)
+    add_component!(sys, branch)
+    @test get_active_power_flow(branch, u"SU") == 0.1
+    @test get_r(branch, u"SU") == 0.01
+    @test get_x(branch, u"SU") == 0.1
+    refs[20] = branch
+    for val in (CU, NU)
+        exported = PSY.to_openapi(branch, refs, val)
+        @test !hasfield(PSY.PO.GenericArcImpedance, :parameter_units)
+        round_tripped = PSY.from_openapi(exported, refs, val)
+        round_tripped.name = "gai_$(val)"
+        add_component!(sys, round_tripped)
+        @test get_r(round_tripped, u"SU") == 0.01
+        @test get_x(round_tripped, u"SU") == 0.1
+        @test get_active_power_flow(round_tripped, u"SU") ≈ 0.1
+        @test get_arc(round_tripped) === get_arc(branch)
+    end
+end
+
 @testset "OpenAPI converters: TransformerCircuit / TwoWindingTransformer" begin
     refs = _refs_with_area_bus()
     arc_po = PSY.PO.Arc(; id = 10, from_id = 3, to_id = 4)
