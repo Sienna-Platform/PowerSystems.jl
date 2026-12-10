@@ -326,25 +326,9 @@ function from_openapi(po::PO.Line, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── GenericArcImpedance ─────────────────────────────────────────────────────────
-# `r`/`x` pass through for the same reason as `Line`'s: the descriptor tags them `:ohm` for
-# the general getter/setter machinery, but the type carries no `base_voltage` to build Zbase
-# from. Unlike `Line`, this type states the basis it was written in rather than leaving it
-# implicit, so the discriminator is checked instead of assumed — "COMPONENT_BASE" is the only
-# basis with arithmetic here, and any other value errors rather than being silently treated
-# as pu.
-
-const GENERIC_ARC_PARAM_UNITS_IMPLEMENTED = Set(["COMPONENT_BASE"])
-
-_check_generic_arc_param_units(po) = _check_unit_basis(
-    po.parameter_units,
-    GENERIC_ARC_PARAM_UNITS_IMPLEMENTED,
-    "GenericArcImpedance.parameter_units",
-    " for $(po.name)",
-    "COMPONENT_BASE",
-)
+# `r`/`x` are per-unit on `base_power` (the schema fixes the basis), so they pass through.
 
 function from_openapi(po::PO.GenericArcImpedance, refs::OpenAPIRefs, ::ComponentBaseUnit)
-    _check_generic_arc_param_units(po)
     return GenericArcImpedance(;
         name = po.name,
         available = po.available,
@@ -360,7 +344,6 @@ function from_openapi(po::PO.GenericArcImpedance, refs::OpenAPIRefs, ::Component
 end
 
 function from_openapi(po::PO.GenericArcImpedance, refs::OpenAPIRefs, ::NaturalUnit)
-    _check_generic_arc_param_units(po)
     sbp = _require_base_power("GenericArcImpedance", po.id, po.base_power)
     return GenericArcImpedance(;
         name = po.name,

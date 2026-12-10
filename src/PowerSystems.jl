@@ -1143,6 +1143,7 @@ include("resolve_ids_and_names.jl")
 #Data Checks
 include("utils/IO/system_checks.jl")
 include("utils/IO/branchdata_checks.jl")
+include("utils/IO/hydrodata_checks.jl")
 
 # cost function TimeSeries convertion
 include("models/cost_function_timeseries.jl")

@@ -233,7 +233,7 @@ set_upstream_turbine!(tail_reservoir, pump_turbine)
 Key fields for [`HydroTurbine`](@ref):
 
   - `powerhouse_elevation::Float64`: Height in meters above sea level of the powerhouse
-  - `efficiency::Float64`: Turbine efficiency [0, 1.0]
+  - `efficiency::Float64`: Turbine efficiency (0, 1.0]. Must be greater than zero
   - `turbine_type::HydroTurbineType`: Type of turbine (e.g., `HydroTurbineType.UNKNOWN`, `HydroTurbineType.FRANCIS`, `HydroTurbineType.PELTON`, `HydroTurbineType.KAPLAN`)
   - `conversion_factor::Float64`: Conversion factor from flow/volume to energy (m³ -> p.u-hr)
   - `outflow_limits::Union{Nothing, MinMax}`: Turbine outflow limits in m³/s
@@ -264,7 +264,7 @@ Key fields specific to [`HydroPumpTurbine`](@ref):
   - `active_power_limits_pump::MinMax`: Power limits for pump mode
   - `operating_mode::HydroPumpTurbineStatus`: Which mode the unit is in (`HydroPumpTurbineStatus.OFF`, `HydroPumpTurbineStatus.PUMP`, `HydroPumpTurbineStatus.GEN`), listed [here](@ref pumpturbine_list)
   - `status::OperationalStates`: On/off lifecycle state, listed [here](@ref opstate_list)
-  - `efficiency::TurbinePump`: Separate efficiencies for turbine and pump modes `(turbine = 0.9, pump = 0.85)`
+  - `efficiency::TurbinePump`: Separate efficiencies for turbine and pump modes `(turbine = 0.9, pump = 0.85)`, each in (0, 1.0]. Both must be greater than zero
   - `transition_time::TurbinePump`: Time to switch modes `(turbine = 0.25, pump = 0.25)`
   - `minimum_time::TurbinePump`: Minimum operating time in each mode `(turbine = 1.0, pump = 1.0)`
 

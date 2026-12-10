@@ -5140,7 +5140,7 @@
                 },
                 {
                     "name": "efficiency",
-                    "comment": "Turbine efficiency [0, 1.0]",
+                    "comment": "Turbine efficiency (0, 1.0]. Must be greater than zero",
                     "null_value": "1.0",
                     "default": "1.0",
                     "data_type": "Float64",
@@ -5148,7 +5148,7 @@
                         "min": 0,
                         "max": 1
                     },
-                    "validation_action": "warn"
+                    "validation_action": "error"
                 },
                 {
                     "name": "turbine_type",
@@ -5405,10 +5405,15 @@
                 },
                 {
                     "name": "efficiency",
-                    "comment": "Turbine/Pump efficiency [0, 1.0]",
+                    "comment": "Turbine/Pump efficiency (0, 1.0]. Both must be greater than zero",
                     "null_value": "(turbine = 1.0, pump = 1.0)",
                     "default": "(turbine = 1.0, pump = 1.0)",
-                    "data_type": "TurbinePump"
+                    "data_type": "TurbinePump",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "validation_action": "error"
                 },
                 {
                     "name": "transition_time",
