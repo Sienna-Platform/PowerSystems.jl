@@ -28,10 +28,20 @@ function _check_unambiguous(::Type{U}, labels::Vector{String}, duplicates) where
     return
 end
 
+const _MAX_LISTED_LABELS = 10
+
+function _label_list(labels::Vector{String})
+    shown = join(repr.(first(labels, _MAX_LISTED_LABELS)), ", ")
+    if length(labels) > _MAX_LISTED_LABELS
+        return "$shown, and $(length(labels) - _MAX_LISTED_LABELS) more"
+    end
+    return shown
+end
+
 """
-Resolve component names to component ids and component names. All or none: if a label
-matches no component of type `U`, return no ids and the labels, and warn with the unmatched
-labels.
+Resolve component names to component ids and component names. Throw an `ArgumentError` that
+lists the unmatched labels if a label matches no component of type `U`. A type whose labels
+are not component names needs its own method that returns no ids.
 """
 function IS.resolve_ids_and_names(
     sys::System,
@@ -47,8 +57,11 @@ function IS.resolve_ids_and_names(
         end
     end
     if !isempty(unresolved)
-        @warn "$U: labels match no component name; returning no ids" unresolved
-        return (Int[], labels)
+        throw(
+            ArgumentError(
+                "$U: labels match no component name: $(_label_list(unresolved))",
+            ),
+        )
     end
     resolved = Vector{Int}(undef, length(labels))
     for (i, label) in enumerate(labels)
@@ -135,6 +148,18 @@ Return no ids and the labels: system labels do not resolve to ids.
 function IS.resolve_ids_and_names(
     ::System,
     ::Type{System},
+    labels::Vector{String},
+)
+    return (Int[], labels)
+end
+
+"""
+Return no ids and the labels: the labels of a three-winding transformer axis name windings
+(`<name>_winding_<n>`) or parallel groups, not components.
+"""
+function IS.resolve_ids_and_names(
+    ::System,
+    ::Type{<:ThreeWindingTransformer},
     labels::Vector{String},
 )
     return (Int[], labels)

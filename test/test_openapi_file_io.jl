@@ -372,6 +372,20 @@ end
     end
 end
 
+@testset "from_file: a System build failure closes the read-only sidecar" begin
+    sys = _file_io_fixture()
+    mktempdir() do dir
+        bundle = joinpath(dir, "case")
+        to_file(sys, bundle)
+        @test_throws r"Unsupported kwargs" from_file(
+            bundle; time_series_read_only = true, bogus = 1,
+        )
+        sys2 = from_file(bundle; time_series_read_only = true)
+        @test !isnothing(get_component(ThermalStandard, sys2, "g1"))
+        _close_sidecar_store!(sys2)
+    end
+end
+
 @testset "from_file: a read-only catalog without the attribute rows is a data error" begin
     sys = _file_io_fixture(; with_time_series = false)
     mktempdir() do dir

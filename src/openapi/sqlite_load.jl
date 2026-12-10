@@ -61,8 +61,7 @@ function _check_resolved_type_matches(resolved, declared_type, id)
     return nothing
 end
 
-_store_is_read_only(sys::System) =
-    IS.InfraStore.read_only(IS.get_data_store(sys.data).inner)
+_store_is_read_only(sys::System) = IS.is_read_only(IS.get_data_store(sys.data))
 
 """
 A read-only store cannot take the rows that the document lists and the catalog lacks, so

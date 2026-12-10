@@ -33,11 +33,28 @@ end
 @testset "test_resolve_ids_and_names_unresolved_labels" begin
     sys = PSB.build_system(PSITestSystems, "c_sys5")
     thermal = first(get_components(ThermalStandard, sys))
-    @test (@test_logs (:warn, r"returning no ids") IS.resolve_ids_and_names(
-        sys,
-        ThermalStandard,
-        [get_name(thermal), "1_2_double_circuit"],
-    )) == (Int[], [get_name(thermal), "1_2_double_circuit"])
+    err = try
+        IS.resolve_ids_and_names(
+            sys, ThermalStandard, [get_name(thermal), "1_2_double_circuit"],
+        )
+    catch e
+        e
+    end
+    @test err isa ArgumentError
+    @test occursin("1_2_double_circuit", err.msg)
+    @test occursin("ThermalStandard", err.msg)
+    @test !occursin(get_name(thermal), err.msg)
+    many = ["missing_$i" for i in 1:30]
+    err = try
+        IS.resolve_ids_and_names(sys, ThermalStandard, many)
+    catch e
+        e
+    end
+    @test occursin("missing_10", err.msg)
+    @test !occursin("missing_11", err.msg)
+    @test occursin("and 20 more", err.msg)
+    @test IS.resolve_ids_and_names(sys, ThreeWindingTransformer, ["t_winding_1"]) ==
+          (Int[], ["t_winding_1"])
     @test_throws ArgumentError IS.resolve_ids_and_names(sys, ACBus, ["no_such_bus"])
 end
 
