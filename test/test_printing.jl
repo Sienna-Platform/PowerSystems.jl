@@ -214,9 +214,9 @@ end
 end
 
 @testset "display_units_arg resolves for parametric struct types" begin
-    @test IS.display_units_arg(get_requirement, OnlineReserve{ReserveUp}) == u"SU"
+    @test IS.display_units_arg(get_requirement, OnlineReserve{ReserveUp}) == u"MW"
     @test IS.display_units_arg(get_requirement_unitful, OnlineReserve{ReserveUp}) ==
-          u"SU"
+          u"MW"
 end
 
 @testset "rating fields default to component-base display, unlike other converted fields" begin
@@ -400,7 +400,7 @@ end
     @test occursin("p.u. on the parent device's base power", machine_out)
 
     dyn = DynamicGenerator(
-        "dyn", 1.0, BaseMachine(nothing), FiveMassShaft(nothing),
+        "dyn", 60.0, BaseMachine(nothing), FiveMassShaft(nothing),
         AVRFixed(nothing), TGFixed(nothing), PSSFixed(nothing),
     )
     dyn_out = sprint(show_component, dyn)
