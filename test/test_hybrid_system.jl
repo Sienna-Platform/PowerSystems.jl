@@ -158,14 +158,15 @@ end
     ) isa Deterministic
 end
 
-@testset "get_fuel_cost for HybridSystem delegates to thermal subunit" begin
-    # Hybrid with thermal: get_fuel_cost delegates to thermal subunit
+@testset "get_energy_input_cost for HybridSystem delegates to thermal subunit" begin
+    # Hybrid with thermal: get_energy_input_cost delegates to thermal subunit
     sys = PSB.build_system(PSB.PSITestSystems, "c_sys5_uc"; add_forecasts = false)
     thermal = first(get_components(ThermalStandard, sys))
-    # Ensure thermal has ThermalGenerationCost with FuelCurve
-    fc = FuelCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 2.5)
+    # Ensure thermal has ThermalGenerationCost with EnergyInputCurve
+    fc =
+        EnergyInputCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 2.5)
     set_operation_cost!(thermal, ThermalGenerationCost(fc, 0.0, 0.0, 0.0))
-    expected_fuel_cost = get_fuel_cost(thermal)
+    expected_energy_input_cost = get_energy_input_cost(thermal)
 
     bus = get_bus(thermal)
     remove_component!(sys, thermal)
@@ -185,10 +186,10 @@ end
         input_basis = u"CU",
     )
     add_component!(sys, h_sys)
-    @test get_fuel_cost(h_sys) == expected_fuel_cost
+    @test get_energy_input_cost(h_sys) == expected_energy_input_cost
 end
 
-@testset "get_fuel_cost for HybridSystem without thermal throws" begin
+@testset "get_energy_input_cost for HybridSystem without thermal throws" begin
     sys = PSB.build_system(PSB.PSITestSystems, "c_sys14"; add_forecasts = false)
     bus = get_component(ACBus, sys, "Bus 1")
     h_sys = HybridSystem(;
@@ -207,5 +208,5 @@ end
         input_basis = u"CU",
     )
     add_component!(sys, h_sys)
-    @test_throws ArgumentError get_fuel_cost(h_sys)
+    @test_throws ArgumentError get_energy_input_cost(h_sys)
 end

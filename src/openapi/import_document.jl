@@ -451,17 +451,61 @@ end
 
 from_openapi(po::PO.ThermalPowerPlant, ::OpenAPIRefs) =
     ThermalPowerPlant(; name = po.name)
-from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs) =
-    HydroPowerPlant(; name = po.name)
+"""An omitted or null `unit_group_map` means no unit groups."""
+_unit_group_map(::Union{Nothing, IC.Absent}) = Dict{String, Vector{Int}}()
+_unit_group_map(po::PO.HydroPowerPlantUnitGroupMap) = po.additional_properties
+
+# The penstock map starts empty and is filled by the PlantAssociation rows; the unit
+# group map arrives whole, string-keyed, and the constructor parses it.
+function from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs)
+    return HydroPowerPlant(
+        po.name,
+        Dict{String, Vector{Int}}(),
+        _unit_group_map(po.unit_group_map),
+        InfrastructureSystemsInternal(),
+    )
+end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
-function from_openapi(po::PO.CombinedCycleBlock, ::OpenAPIRefs)
+function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
         name = po.name,
         configuration = CombinedCycleConfiguration.Value(po.configuration.value),
         heat_recovery_to_steam_factor = po.heat_recovery_to_steam_factor,
+        hrsg_heat_loss = _hrsg_heat_loss_from_wire(po.hrsg_heat_loss),
+        duct_firing = _duct_firing_from_openapi(po.name, po.duct_firing, refs),
     )
+end
+
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = 0.0
+_hrsg_heat_loss_from_wire(value::Real) = Float64(value)
+
+_duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
+    Dict{Int, DuctFiring}()
+
+# Components are imported under their document ids, so `unit_id` is the steam turbine's IS id.
+function _duct_firing_from_openapi(
+    block_name::String,
+    rows::Vector{PO.DuctFiring},
+    refs::OpenAPIRefs,
+)
+    duct_firing = Dict{Int, DuctFiring}()
+    for row in rows
+        unit_id = Int(row.unit_id)
+        has_ref(refs, unit_id) || error(
+            "from_openapi: duct firing of block $block_name names unresolved unit_id=$unit_id",
+        )
+        haskey(duct_firing, unit_id) && error(
+            "from_openapi: block $block_name has more than one duct firing for unit_id=$unit_id",
+        )
+        limits = row.active_power_limits
+        duct_firing[unit_id] = DuctFiring(;
+            active_power_limits = (min = Float64(limits.min), max = Float64(limits.max)),
+            energy_input_curve = convert_cost(row.energy_input_curve),
+        )
+    end
+    return duct_firing
 end
 
 function from_openapi(po::PO.CombinedCycleFractional, ::OpenAPIRefs)
@@ -723,7 +767,7 @@ function from_openapi(
     refs = OpenAPIRefs(base_power; store = store)
 
     # Bound for the whole component pass: a `MarketBidTimeSeriesCost`/time-series-backed
-    # `FuelCurve` reaches `convert_cost` several frames below a GENERATED per-device
+    # `EnergyInputCurve` reaches `convert_cost` several frames below a GENERATED per-device
     # `from_openapi` method (`src/generate_structs.jl`'s `expr = "convert_cost(po.$po_name)::$bare"`),
     # whose call site is fixed at one positional argument — regenerating every device
     # converter to thread a store through is out of scope here. `_with_import_store` makes
@@ -770,7 +814,7 @@ against one the store already brought — which depends on what the sidecar carr
 form wrote it. An adopted sidecar's catalog is authoritative and is checked against the document by
 `PC.validate_time_series_catalog`.
 
-Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `FuelCurve` resolves
+Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `EnergyInputCurve` resolves
 its `association_id` against the store while its owner is being built.
 """
 _load_time_series_associations!(::System, ::PC.SystemDocument, ::Nothing) = nothing

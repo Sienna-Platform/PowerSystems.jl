@@ -29,12 +29,12 @@ function _validate_reserve_demand_curve(cost::T, name::String) where {T <: CostC
     )
 end
 
-function _validate_fuel_curve(component::Component)
+function _validate_energy_input_curve(component::Component)
     op_cost = get_operation_cost(component)
     var_cost = get_variable_operation_cost(op_cost)
-    !(var_cost isa FuelCurve) && throw(
+    !(var_cost isa EnergyInputCurve) && throw(
         ArgumentError(
-            "Variable cost of type $(typeof(var_cost)) cannot represent a fuel cost, use FuelCurve instead",
+            "Variable cost of type $(typeof(var_cost)) cannot represent an energy input cost, use EnergyInputCurve instead",
         ),
     )
     return var_cost
@@ -271,7 +271,7 @@ function _get_reserve_variable_cost(
     return _resolve_ts_cost_curve(service, variable, start_time, len)
 end
 
-# ── Helpers for FuelCurve and service bids (still use _process_get_cost) ──
+# ── Helpers for EnergyInputCurve and service bids (still use _process_get_cost) ──
 
 function _process_get_cost(::Type{T}, _, cost::T, transform_fn,
     start_time::Union{Nothing, Dates.DateTime},
@@ -323,14 +323,14 @@ function _make_market_bid_curve(data::PiecewiseStepData;
     return cc
 end
 
-# ── FuelCurve (unchanged) ──────────────────────────────────────────────────
+# ── EnergyInputCurve (unchanged) ──────────────────────────────────────────────────
 
 """
-Get the fuel cost of a [`HybridSystem`](@ref)'s thermal subunit.
+Get the energy input cost of a [`HybridSystem`](@ref)'s thermal subunit.
 
-[`HybridSystem`](@ref) is a [`StaticInjectionSubsystem`](@ref) that aggregates subunits; fuel cost
+[`HybridSystem`](@ref) is a [`StaticInjectionSubsystem`](@ref) that aggregates subunits; energy input cost
 for thermal power comes from the [`ThermalGen`](@ref) subcomponent, not the hybrid's top-level
-[`MarketBidCost`](@ref). This method delegates to [`get_fuel_cost`](@ref get_fuel_cost(component::StaticInjection))
+[`MarketBidCost`](@ref). This method delegates to [`get_energy_input_cost`](@ref get_energy_input_cost(component::StaticInjection))
 on the thermal subunit when present.
 
 # Arguments
@@ -339,12 +339,12 @@ on the thermal subunit when present.
 - `len`: Optional length for time series lookup
 
 # Returns
-The fuel cost from the thermal subunit (scalar or time series per [`get_fuel_cost`](@ref get_fuel_cost(component::StaticInjection))).
+The energy input cost from the thermal subunit (scalar or time series per [`get_energy_input_cost`](@ref get_energy_input_cost(component::StaticInjection))).
 
 # Throws
 - `ArgumentError` if the hybrid has no thermal unit (`get_thermal_unit(component) === nothing`).
 """
-function get_fuel_cost(component::HybridSystem;
+function get_energy_input_cost(component::HybridSystem;
     start_time::Union{Nothing, Dates.DateTime} = nothing,
     len::Union{Nothing, Int} = nothing,
 )
@@ -352,28 +352,29 @@ function get_fuel_cost(component::HybridSystem;
     if isnothing(thermal)
         throw(
             ArgumentError(
-                "HybridSystem $(get_name(component)) has no thermal unit; fuel cost is undefined.",
+                "HybridSystem $(get_name(component)) has no thermal unit; energy input cost is undefined.",
             ),
         )
     end
-    return get_fuel_cost(thermal; start_time = start_time, len = len)
+    return get_energy_input_cost(thermal; start_time = start_time, len = len)
 end
 
-"Get the fuel cost of the component's variable cost, which must be a `FuelCurve`."
-function get_fuel_cost(component::StaticInjection;
+"Get the energy input cost of the component's variable cost, which must be an `EnergyInputCurve`."
+function get_energy_input_cost(component::StaticInjection;
     start_time::Union{Nothing, Dates.DateTime} = nothing,
     len::Union{Nothing, Int} = nothing,
 )
-    var_cost = _validate_fuel_curve(component)
-    # The fixed value and the time series key are separate fields on `FuelCurve`, and
+    var_cost = _validate_energy_input_curve(component)
+    # The fixed value and the time series key are separate fields on `EnergyInputCurve`, and
     # exactly one of them is set. Whichever it is goes to `_process_get_cost`, which
     # dispatches on the scalar/key distinction to read or pass through.
-    fixed = get_fuel_cost(var_cost)
-    fuel_cost = isnothing(fixed) ? get_fuel_cost_time_series(var_cost) : fixed
+    fixed = get_energy_input_cost(var_cost)
+    energy_input_cost =
+        isnothing(fixed) ? get_energy_input_cost_time_series(var_cost) : fixed
     return _process_get_cost(
         Float64,
         component,
-        fuel_cost,
+        energy_input_cost,
         nothing,
         start_time,
         len,
@@ -612,7 +613,7 @@ function set_variable_cost!(
     set_variable!(component, data)
 end
 
-# ── Helpers for FuelCurve setter (still uses _process_set_cost) ───────────
+# ── Helpers for EnergyInputCurve setter (still uses _process_set_cost) ───────────
 
 function _process_set_cost(_, _, _, _, ::Nothing)
     return nothing
@@ -647,25 +648,26 @@ function _process_set_cost(
     return _reject_ts_eltype(:_process_set_cost, T, cost)
 end
 
-# ── FuelCurve Setter (unchanged) ───────────────────────────────────────────
+# ── EnergyInputCurve Setter (unchanged) ───────────────────────────────────────────
 
-"Set the fuel cost of the component's variable cost, which must be a `FuelCurve`."
-function set_fuel_cost!(
+"Set the energy input cost of the component's variable cost, which must be an `EnergyInputCurve`."
+function set_energy_input_cost!(
     sys::System,
     component::StaticInjection,
     data::Union{Float64, IS.TimeSeriesData},
 )
-    var_cost = _validate_fuel_curve(component)
+    var_cost = _validate_energy_input_curve(component)
     to_set = _process_set_cost(Float64, Float64, sys, component, data)
     op_cost = get_operation_cost(component)
     new_var_cost =
-        FuelCurve(
+        EnergyInputCurve(
             get_value_curve(var_cost),
             get_power_units(var_cost),
-            get_fuel_units(var_cost),
+            get_energy_input_units(var_cost),
             to_set,
-            get_startup_fuel_offtake(var_cost),
+            get_startup_energy_input_offtake(var_cost),
             get_vom_cost(var_cost),
+            get_energy_input_type(var_cost),
         )
     set_variable_operation_cost!(op_cost, new_var_cost)
 end

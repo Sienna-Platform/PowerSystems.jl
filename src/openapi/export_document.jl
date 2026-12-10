@@ -79,8 +79,19 @@ end
 
 to_openapi(plant::ThermalPowerPlant, refs::OpenAPIRefs) =
     PO.ThermalPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
-to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs) =
-    PO.HydroPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
+# Unit groups ride on the plant object, not on association rows: their order is the
+# commitment priority and rows carry no order. Penstocks stay on `_group_association!`.
+function to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs)
+    return PO.HydroPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        unit_group_map = PO.HydroPowerPlantUnitGroupMap(;
+            additional_properties = Dict{String, Vector{Int64}}(
+                string(k) => v for (k, v) in get_unit_group_map(plant)
+            ),
+        ),
+    )
+end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 
@@ -90,6 +101,29 @@ function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
+        hrsg_heat_loss = get_hrsg_heat_loss(block),
+        duct_firing = [
+            _duct_firing_to_openapi(block, unit_id, duct, refs) for
+            (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)
+        ],
+    )
+end
+
+# Component document ids are their IS ids, so the key is the steam turbine's document id.
+function _duct_firing_to_openapi(
+    block::CombinedCycleBlock,
+    unit_id::Int,
+    duct::DuctFiring,
+    refs::OpenAPIRefs,
+)
+    has_ref(refs, unit_id) || error(
+        "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
+        "which is not an exported component",
+    )
+    return PO.DuctFiring(;
+        unit_id = unit_id,
+        active_power_limits = _minmax_po(get_active_power_limits(duct)),
+        energy_input_curve = convert_cost_to_openapi(get_energy_input_curve(duct)),
     )
 end
 

@@ -121,6 +121,88 @@ get_shaft_map(value::ThermalPowerPlant) = value.shaft_map
 get_reverse_shaft_map(value::ThermalPowerPlant) = _reverse_group_map(value.shaft_map)
 
 """
+Duct firing of one steam turbine (CA) of a [`CombinedCycleBlock`](@ref): the extra output the
+turbine makes from fuel burned in the duct burners of the HRSGs that feed it, and that fuel's
+cost. It is a model representation of how duct fuel reaches the steam turbine, not of how the
+HRSGs physically receive the burner heat.
+
+# Arguments
+- `active_power_limits::MinMax`: Minimum and maximum extra output of the steam turbine from
+  duct firing, in MW. Only MW is accepted.
+- `energy_input_curve::EnergyInputCurve`: Duct fuel against the extra output, on natural
+  units (MW), with the fuel price. Its `energy_input_type` must be `FUEL`.
+"""
+struct DuctFiring{T <: EnergyInputCurve}
+    active_power_limits::MinMax
+    energy_input_curve::T
+
+    function DuctFiring(
+        active_power_limits::MinMax,
+        energy_input_curve::T,
+    ) where {T <: EnergyInputCurve}
+        limits = active_power_limits
+        if !(
+            isfinite(limits.min) && isfinite(limits.max) && 0.0 <= limits.min <= limits.max
+        )
+            throw(
+                ArgumentError(
+                    "DuctFiring active_power_limits must be finite with 0 <= min <= max, in MW; got $limits",
+                ),
+            )
+        end
+        if get_energy_input_type(energy_input_curve) != EnergyInputType.FUEL
+            throw(
+                ArgumentError(
+                    "DuctFiring energy_input_curve must take FUEL; got $(get_energy_input_type(energy_input_curve))",
+                ),
+            )
+        end
+        _check_duct_firing_power_units(energy_input_curve)
+        return new{T}(active_power_limits, energy_input_curve)
+    end
+end
+
+_check_duct_firing_power_units(::EnergyInputCurve{<:ValueCurve, IS.NaturalUnit}) = nothing
+_check_duct_firing_power_units(curve::EnergyInputCurve) = throw(
+    ArgumentError(
+        "DuctFiring energy_input_curve must be on natural units (MW); got power units $(get_power_units(curve))",
+    ),
+)
+
+"""
+    DuctFiring(; active_power_limits, energy_input_curve)
+
+Construct a [`DuctFiring`](@ref). `active_power_limits` is in MW.
+"""
+function DuctFiring(; active_power_limits, energy_input_curve)
+    return DuctFiring(active_power_limits, energy_input_curve)
+end
+
+"""Get [`DuctFiring`](@ref) `active_power_limits`, in MW."""
+get_active_power_limits(value::DuctFiring) = value.active_power_limits
+"""Get [`DuctFiring`](@ref) `energy_input_curve`."""
+get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
+
+# A CT exhausts into one HRSG; listing it under two would count its exhaust twice.
+function _check_one_hrsg_per_ct(name, hrsg_ct_map)
+    hrsgs_of = Dict{Int, Vector{Int}}()
+    for (hrsg, ids) in hrsg_ct_map, id in ids
+        push!(get!(() -> Int[], hrsgs_of, id), hrsg)
+    end
+    for (id, hrsgs) in hrsgs_of
+        if length(hrsgs) > 1
+            throw(
+                ArgumentError(
+                    "CombinedCycleBlock $name: CT unit id $id is mapped to HRSGs " *
+                    "$(sort(hrsgs)); each CT feeds a single HRSG",
+                ),
+            )
+        end
+    end
+    return
+end
+
+"""
 Attribute to represent combined cycle generation by block configuration that shares heat recovery converstions.
 For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 
@@ -128,17 +210,56 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: Factor for heat recovery to steam conversion
-- `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
-- `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
+- `hrsg_heat_loss::Float64`: Heat each HRSG of the block loses per hour for each committed CT
+  that feeds it, taken from the recovered heat. Finite and not negative, in the energy input
+  units of the block's unit curves, per hour.
+- `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs).
+  Each CT exhausts into a single HRSG, so a CT id appears under one HRSG number only.
+- `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs).
+  A CA can receive steam from several HRSGs.
+- `duct_firing::Dict{Int, DuctFiring}`: Steam turbine (CA) unit id to its [`DuctFiring`](@ref).
+  Empty means no duct firing.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct CombinedCycleBlock <: PowerPlant
     name::String
     configuration::CombinedCycleConfiguration.Value
     heat_recovery_to_steam_factor::Float64
+    hrsg_heat_loss::Float64
     hrsg_ct_map::Dict{Int, Vector{Int}}
     hrsg_ca_map::Dict{Int, Vector{Int}}
+    duct_firing::Dict{Int, DuctFiring}
     internal::InfrastructureSystemsInternal
+
+    function CombinedCycleBlock(
+        name,
+        configuration,
+        heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
+        hrsg_ct_map,
+        hrsg_ca_map,
+        duct_firing,
+        internal,
+    )
+        if !(isfinite(hrsg_heat_loss) && hrsg_heat_loss >= 0.0)
+            throw(
+                ArgumentError(
+                    "CombinedCycleBlock $name: hrsg_heat_loss must be finite and not negative; got $hrsg_heat_loss",
+                ),
+            )
+        end
+        _check_one_hrsg_per_ct(name, hrsg_ct_map)
+        return new(
+            name,
+            configuration,
+            heat_recovery_to_steam_factor,
+            hrsg_heat_loss,
+            hrsg_ct_map,
+            hrsg_ca_map,
+            duct_firing,
+            internal,
+        )
+    end
 end
 
 # Deserialization variant: converts string-keyed dicts from JSON
@@ -146,20 +267,24 @@ function CombinedCycleBlock(
     name::String,
     configuration::CombinedCycleConfiguration.Value,
     heat_recovery_to_steam_factor::Float64,
+    hrsg_heat_loss::Float64,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
+    duct_firing::Dict{Int, DuctFiring},
     internal::InfrastructureSystemsInternal,
 )
     return CombinedCycleBlock(
         name,
         configuration,
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in hrsg_ct_map
         ),
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in hrsg_ca_map
         ),
+        duct_firing,
         internal,
     )
 end
@@ -169,22 +294,26 @@ function CombinedCycleBlock(
     name::String,
     configuration::String,
     heat_recovery_to_steam_factor::Float64,
+    hrsg_heat_loss::Float64,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
+    duct_firing::Dict{Int, DuctFiring},
     internal::InfrastructureSystemsInternal,
 )
     return CombinedCycleBlock(
         name,
         IS.deserialize(CombinedCycleConfiguration, configuration),
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         hrsg_ct_map,
         hrsg_ca_map,
+        duct_firing,
         internal,
     )
 end
 
 """
-    CombinedCycleBlock(; name, configuration, heat_recovery_to_steam_factor, hrsg_ct_map, hrsg_ca_map, internal)
+    CombinedCycleBlock(; name, configuration, heat_recovery_to_steam_factor, hrsg_heat_loss, hrsg_ct_map, hrsg_ca_map, duct_firing, internal)
 
 Construct a [`CombinedCycleBlock`](@ref).
 
@@ -192,24 +321,30 @@ Construct a [`CombinedCycleBlock`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: (default: `0.0`) Factor for heat recovery to steam conversion
+- `hrsg_heat_loss::Float64`: (default: `0.0`) Heat each HRSG loses per hour for each committed CT that feeds it
 - `hrsg_ct_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
 - `hrsg_ca_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
+- `duct_firing::AbstractDict`: (default: empty dict) Steam turbine (CA) unit id to its [`DuctFiring`](@ref)
 - `internal::InfrastructureSystemsInternal`: (default: `InfrastructureSystemsInternal()`) (**Do not modify.**) PowerSystems internal reference
 """
 function CombinedCycleBlock(;
     name,
     configuration,
     heat_recovery_to_steam_factor = 0.0,
+    hrsg_heat_loss = 0.0,
     hrsg_ct_map::AbstractDict = Dict{Int, Vector{Int}}(),
     hrsg_ca_map::AbstractDict = Dict{Int, Vector{Int}}(),
+    duct_firing::AbstractDict = Dict{Int, DuctFiring}(),
     internal = InfrastructureSystemsInternal(),
 )
     return CombinedCycleBlock(
         name,
         configuration,
         heat_recovery_to_steam_factor,
+        hrsg_heat_loss,
         hrsg_ct_map,
         hrsg_ca_map,
+        duct_firing,
         internal,
     )
 end
@@ -221,11 +356,56 @@ get_configuration(value::CombinedCycleBlock) = value.configuration
 """Get [`CombinedCycleBlock`](@ref) `heat_recovery_to_steam_factor`."""
 get_heat_recovery_to_steam_factor(value::CombinedCycleBlock) =
     value.heat_recovery_to_steam_factor
+"""Get [`CombinedCycleBlock`](@ref) `hrsg_heat_loss`."""
+get_hrsg_heat_loss(value::CombinedCycleBlock) = value.hrsg_heat_loss
 """Get [`CombinedCycleBlock`](@ref) `hrsg_ct_map`."""
 get_hrsg_ct_map(value::CombinedCycleBlock) = value.hrsg_ct_map
 """Get [`CombinedCycleBlock`](@ref) `hrsg_ca_map`."""
 get_hrsg_ca_map(value::CombinedCycleBlock) = value.hrsg_ca_map
-"""CT unit id -> HRSG numbers, derived from `hrsg_ct_map`. A CT can feed several HRSGs."""
+"""Get [`CombinedCycleBlock`](@ref) `duct_firing`: steam turbine (CA) unit id to its
+[`DuctFiring`](@ref)."""
+get_duct_firing(value::CombinedCycleBlock) = value.duct_firing
+
+"""Whether steam turbine `ca` has a [`DuctFiring`](@ref) in `block`."""
+has_duct_firing(block::CombinedCycleBlock, ca::ThermalGen) =
+    haskey(block.duct_firing, IS.get_id(ca))
+
+"""
+The [`DuctFiring`](@ref) of steam turbine `ca` in `block`. Throws when it has none; check
+with [`has_duct_firing`](@ref).
+"""
+function get_duct_firing(block::CombinedCycleBlock, ca::ThermalGen)
+    id = IS.get_id(ca)
+    if !haskey(block.duct_firing, id)
+        throw(
+            ArgumentError(
+                "Steam turbine $(get_name(ca)) has no duct firing in block $(get_name(block))",
+            ),
+        )
+    end
+    return block.duct_firing[id]
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Set the [`DuctFiring`](@ref) of steam turbine `ca`, replacing any it had. `ca` must already be
+a steam turbine (CA) of `block`; add it with `add_supplemental_attribute!` first.
+"""
+function set_duct_firing!(block::CombinedCycleBlock, ca::ThermalGen, duct::DuctFiring)
+    id = IS.get_id(ca)
+    if !_in_group_map(block.hrsg_ca_map, id)
+        throw(
+            ArgumentError(
+                "Generator $(get_name(ca)) is not a steam turbine (CA) of block $(get_name(block))",
+            ),
+        )
+    end
+    block.duct_firing[id] = duct
+    return
+end
+
+"""CT unit id -> HRSG numbers, derived from `hrsg_ct_map`. Each CT feeds a single HRSG."""
 get_ct_hrsg_map(value::CombinedCycleBlock) = _reverse_multi_group_map(value.hrsg_ct_map)
 """CA unit id -> HRSG numbers, derived from `hrsg_ca_map`. A CA can receive from several
 HRSGs."""
@@ -322,11 +502,13 @@ Attribute to represent hydro power plants with shared penstocks.
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: Mapping of penstock numbers to unit ids (multiple units can share a penstock)
+- `unit_group_map::Dict{Int, Vector{Int}}`: Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct HydroPowerPlant <: PowerPlant
     name::String
     penstock_map::Dict{Int, Vector{Int}}
+    unit_group_map::Dict{Int, Vector{Int}}
     internal::InfrastructureSystemsInternal
 end
 
@@ -334,6 +516,7 @@ end
 function HydroPowerPlant(
     name::String,
     penstock_map::Dict{String, <:Any},
+    unit_group_map::Dict{String, <:Any},
     internal::InfrastructureSystemsInternal,
 )
     return HydroPowerPlant(
@@ -341,34 +524,44 @@ function HydroPowerPlant(
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in penstock_map
         ),
+        Dict{Int, Vector{Int}}(
+            parse(Int, k) => Int.(v) for (k, v) in unit_group_map
+        ),
         internal,
     )
 end
 
 """
-    HydroPowerPlant(; name, penstock_map, internal)
+    HydroPowerPlant(; name, penstock_map, unit_group_map, internal)
 
 Construct a [`HydroPowerPlant`](@ref).
 
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of penstock numbers to unit ids
+- `unit_group_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (default: `InfrastructureSystemsInternal()`) (**Do not modify.**) PowerSystems internal reference
 """
 function HydroPowerPlant(;
     name::String,
     penstock_map::AbstractDict = Dict{Int, Vector{Int}}(),
+    unit_group_map::AbstractDict = Dict{Int, Vector{Int}}(),
     internal::InfrastructureSystemsInternal = InfrastructureSystemsInternal(),
 )
-    return HydroPowerPlant(name, penstock_map, internal)
+    return HydroPowerPlant(name, penstock_map, unit_group_map, internal)
 end
 
 """Get [`HydroPowerPlant`](@ref) `name`."""
 get_name(value::HydroPowerPlant) = value.name
 """Get [`HydroPowerPlant`](@ref) `penstock_map`."""
 get_penstock_map(value::HydroPowerPlant) = value.penstock_map
+"""Get [`HydroPowerPlant`](@ref) `unit_group_map`."""
+get_unit_group_map(value::HydroPowerPlant) = value.unit_group_map
 """Unit id -> penstock number, derived from `penstock_map`."""
 get_reverse_penstock_map(value::HydroPowerPlant) = _reverse_group_map(value.penstock_map)
+"""Unit id -> unit group number, derived from `unit_group_map`."""
+get_reverse_unit_group_map(value::HydroPowerPlant) =
+    _reverse_group_map(value.unit_group_map)
 
 """
 Attribute to represent renewable power plants.
@@ -486,7 +679,28 @@ function _detach_from_group!(sys::System, component, plant::PowerPlant)
         )
     end
     _drop_from_group_map!(_group_map(plant), id, groups)
+    _drop_unit_group!(plant, id)
     IS.remove_supplemental_attribute!(sys.data, component, plant)
+    return
+end
+
+"""
+Detach `component` from every plant it belongs to. Component removal calls this first:
+IS drops the associations on its own, which would leave the id behind in the plant maps.
+"""
+function _detach_from_plants!(sys::System, component::Component)
+    for plant in collect(get_supplemental_attributes(PowerPlant, component))
+        remove_supplemental_attribute!(sys, component, plant)
+    end
+    return
+end
+
+"""Only a `HydroPowerPlant` carries unit groups."""
+_drop_unit_group!(::PowerPlant, ::Int) = nothing
+
+function _drop_unit_group!(plant::HydroPowerPlant, id::Int)
+    unit_group_map = get_unit_group_map(plant)
+    _drop_from_group_map!(unit_group_map, id, _group_indices(unit_group_map, id))
     return
 end
 
@@ -527,6 +741,56 @@ Get all hydro generators connected to a specific penstock in a [`HydroPowerPlant
 """
 get_components_in_penstock(sys::System, plant::HydroPowerPlant, penstock_number::Int) =
     _get_components_in_group(sys, plant, penstock_number)
+
+"""
+    get_components_in_unit_group(sys::System, plant::HydroPowerPlant, group_number::Int)
+
+Get all hydro turbines in a specific unit group of a [`HydroPowerPlant`](@ref), in
+priority order (the order they were added with [`set_unit_group!`](@ref)).
+
+A unit group is a set of identical units that share their reservoirs.
+
+# Arguments
+- `sys::System`: The system containing the components
+- `plant::HydroPowerPlant`: The hydro power plant
+- `group_number::Int`: The unit group number to query
+
+# Returns
+- `Vector{HydroTurbine}`: Vector of hydro turbines in the specified unit group
+
+# Throws
+- `ArgumentError`: If the unit group number does not exist in the plant
+- `ArgumentError`: If the unit group lists an id that is not a hydro turbine of the plant
+"""
+function get_components_in_unit_group(
+    sys::System,
+    plant::HydroPowerPlant,
+    group_number::Int,
+)
+    unit_group_map = get_unit_group_map(plant)
+    if !haskey(unit_group_map, group_number)
+        throw(
+            IS.ArgumentError(
+                "Unit group $group_number does not exist in plant $(get_name(plant))",
+            ),
+        )
+    end
+    members = Dict{Int, HydroTurbine}(
+        IS.get_id(c) => c for
+        c in get_associated_components(sys, plant; component_type = HydroTurbine)
+    )
+    ids = unit_group_map[group_number]
+    for id in ids
+        if !haskey(members, id)
+            throw(
+                IS.ArgumentError(
+                    "Unit group $group_number of plant $(get_name(plant)) lists unit id $id, which is not a HydroTurbine attached to that plant",
+                ),
+            )
+        end
+    end
+    return [members[id] for id in ids]
+end
 
 """
     get_components_in_pcc(sys::System, plant::RenewablePowerPlant, pcc_number::Int)
@@ -573,6 +837,15 @@ function _push_group_index!(
     id = IS.get_id(component)
     prime_mover = get_prime_mover_type(component)
     if prime_mover == PrimeMovers.CT
+        hrsgs = _group_indices(attribute.hrsg_ct_map, id)
+        if !isempty(hrsgs)
+            throw(
+                IS.ArgumentError(
+                    "CT $(get_name(component)) already feeds HRSG $(only(hrsgs)) of block " *
+                    "$(get_name(attribute)); each CT feeds a single HRSG",
+                ),
+            )
+        end
         _push_to_group_map!(attribute.hrsg_ct_map, id, group_index)
     elseif prime_mover == PrimeMovers.CA
         _push_to_group_map!(attribute.hrsg_ca_map, id, group_index)
@@ -712,6 +985,59 @@ remove_supplemental_attribute!(
 ) = _detach_from_group!(sys, component, attribute)
 
 """
+    set_unit_group!(sys::System, component::HydroTurbine, plant::HydroPowerPlant, group_number::Int)
+
+Add a [`HydroTurbine`](@ref) to a unit group of a [`HydroPowerPlant`](@ref).
+
+A unit group is a set of identical units that share their reservoirs. PowerSystems does
+not check either condition; an operations formulation that uses the groups does.
+
+The turbine must already be attached to the plant on a penstock, and a turbine belongs to
+at most one unit group.
+
+Units are appended to the group, so **call order is priority order**: the first turbine
+set on a group has the highest priority, the next one the second highest, and so on.
+The priority is the commitment priority, used only when the formulation enforces a
+commitment order.
+
+# Arguments
+- `sys::System`: The system containing the turbine
+- `component::HydroTurbine`: The hydro turbine to add to the unit group
+- `plant::HydroPowerPlant`: The hydro power plant
+- `group_number::Int`: The unit group number, created if it does not exist
+
+# Throws
+- `ArgumentError`: If the turbine is not attached to the plant
+- `ArgumentError`: If the turbine is already in a unit group of the plant
+"""
+function set_unit_group!(
+    ::System,
+    component::HydroTurbine,
+    plant::HydroPowerPlant,
+    group_number::Int,
+)
+    id = IS.get_id(component)
+    if isempty(_group_indices(get_penstock_map(plant), id))
+        throw(
+            IS.ArgumentError(
+                "$(get_name(component)) is not part of plant $(get_name(plant)); attach it to a penstock before setting its unit group",
+            ),
+        )
+    end
+    unit_group_map = get_unit_group_map(plant)
+    existing_groups = _group_indices(unit_group_map, id)
+    if !isempty(existing_groups)
+        throw(
+            IS.ArgumentError(
+                "$(get_name(component)) is already in unit group $(only(existing_groups)) of plant $(get_name(plant))",
+            ),
+        )
+    end
+    _push_to_group_map!(unit_group_map, id, group_number)
+    return
+end
+
+"""
     remove_supplemental_attribute!(sys::System, component::Union{RenewableGen, EnergyReservoirStorage}, attribute::RenewablePowerPlant)
 
 Remove a renewable generator or storage from a [`RenewablePowerPlant`](@ref).
@@ -734,7 +1060,8 @@ remove_supplemental_attribute!(
 
 Add a thermal generator to a [`CombinedCycleBlock`](@ref) by associating it with an HRSG number.
 Only generators with CT (combustion turbine as HRSG input) or CA (combined cycle steam part as HRSG output)
-prime mover types can be added.
+prime mover types can be added. A CT feeds a single HRSG, so adding it to a second HRSG of the
+same block throws; a CA can be added to several HRSGs.
 
 # Arguments
 - `sys::System`: The system containing the generator
@@ -798,6 +1125,7 @@ function remove_supplemental_attribute!(
     end
     _drop_from_group_map!(attribute.hrsg_ct_map, id, ct_hrsgs)
     _drop_from_group_map!(attribute.hrsg_ca_map, id, ca_hrsgs)
+    delete!(attribute.duct_firing, id)
     IS.remove_supplemental_attribute!(sys.data, component, attribute)
     return
 end

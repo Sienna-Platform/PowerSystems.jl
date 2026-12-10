@@ -63,6 +63,9 @@ combustion turbines (CTs) and steam turbines through the Heat Recovery Steam Gen
 | `ct_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CT to HRSG mapping                   |
 | `ca_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CA to HRSG mapping                   |
 
+Each CT exhausts into a single HRSG, so a CT can be added to only one HRSG of a block.
+A steam turbine (CA) can receive steam from several HRSGs, as in a 2x1 block where two HRSGs feed one steam turbine.
+
 The `CombinedCycleConfiguration` enum describes the plant layout. Combined cycle plants are
 typically described using a "CTs x STs" notation (e.g., 2x1 means two combustion turbines
 feeding one steam turbine through a Heat Recovery Steam Generator). However, the EIA
@@ -108,11 +111,13 @@ Represents hydroelectric plants where multiple turbines may share a common **pen
 (the pipe that delivers water to the turbines). Shared penstocks create operational
 dependencies between units.
 
-| Field                  | Type                      | Description                                       |
-|:---------------------- |:------------------------- |:------------------------------------------------- |
-| `name`                 | `String`                  | Name of the hydro power plant                     |
-| `penstock_map`         | `Dict{Int, Vector{UUID}}` | Mapping of penstock numbers to unit UUIDs         |
-| `reverse_penstock_map` | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to penstock number |
+| Field                    | Type                     | Description                                                                               |
+|:------------------------ |:------------------------ |:----------------------------------------------------------------------------------------- |
+| `name`                   | `String`                 | Name of the hydro power plant                                                             |
+| `penstock_map`           | `Dict{Int, Vector{Int}}` | Mapping of penstock numbers to unit ids                                                   |
+| `reverse_penstock_map`   | `Dict{Int, Int}`         | Reverse mapping from unit id to penstock number                                           |
+| `unit_group_map`         | `Dict{Int, Vector{Int}}` | Mapping of unit group numbers to the ids of identical units, in commitment priority order |
+| `reverse_unit_group_map` | `Dict{Int, Int}`         | Reverse mapping from unit id to unit group number                                         |
 
 ### RenewablePowerPlant
 
@@ -177,6 +182,23 @@ add_supplemental_attribute!(sys, steam_unit, cc_block; hrsg_number = 1)
 add_supplemental_attribute!(sys, cc_config1, cc_fractional; exclusion_group = 1)
 add_supplemental_attribute!(sys, cc_config2, cc_fractional; exclusion_group = 1)
 add_supplemental_attribute!(sys, cc_config3, cc_fractional; exclusion_group = 2)
+```
+
+Hydro turbines already attached to a plant can also be placed in a unit group with
+[`set_unit_group!`](@ref).
+A unit group is a set of identical turbines that share their reservoirs.
+PowerSystems does not check either condition; an operations formulation that uses the groups does.
+A turbine belongs to at most one unit group.
+Call order is priority order: the first turbine set on a group has the highest priority.
+The priority is the commitment priority, used only when the formulation enforces a commitment order.
+
+```julia
+set_unit_group!(sys, turbine1, hydro_plant, 1)  # Highest priority in group 1
+set_unit_group!(sys, turbine2, hydro_plant, 1)  # Second
+set_unit_group!(sys, turbine3, hydro_plant, 1)  # Third
+
+# Turbines of group 1, in priority order
+turbines_in_group_1 = get_components_in_unit_group(sys, hydro_plant, 1)
 ```
 
 ## Querying Plant Information

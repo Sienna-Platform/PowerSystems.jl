@@ -289,6 +289,19 @@ end
     hydro_plant =
         PSY.from_openapi(PSY.PO.HydroPowerPlant(; id = 7, name = "hp1"), refs)
     @test get_name(hydro_plant) == "hp1"
+    @test isempty(get_unit_group_map(hydro_plant))
+
+    grouped_hydro_plant = PSY.from_openapi(
+        PSY.PO.HydroPowerPlant(;
+            id = 7, name = "hp1",
+            unit_group_map = PSY.PO.HydroPowerPlantUnitGroupMap(;
+                additional_properties = Dict("3" => [12, 11]),
+            ),
+        ),
+        refs,
+    )
+    @test get_unit_group_map(grouped_hydro_plant) == Dict(3 => [12, 11])
+    @test isempty(get_penstock_map(grouped_hydro_plant))
 
     renewable_plant =
         PSY.from_openapi(PSY.PO.RenewablePowerPlant(; id = 8, name = "rp1"), refs)
@@ -906,6 +919,42 @@ end
         @test get_upstream_turbines(tail2) == [pump2]
         @test get_upstream_reservoirs(tail2) == [head2]
         @test isempty(get_upstream_reservoirs(head2))
+    end
+end
+
+@testset "HydroPowerPlant round trip: unit group order and penstocks" begin
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+
+    plant = HydroPowerPlant(; name = "dam")
+    for (name, penstock) in (("turb1", 1), ("turb2", 1), ("turb3", 2))
+        turb = HydroTurbine(nothing)
+        turb.bus = bus
+        turb.name = name
+        add_component!(sys, turb)
+        add_supplemental_attribute!(sys, turb, plant, penstock)
+    end
+    # Priority order deliberately differs from creation order.
+    for name in ("turb3", "turb1", "turb2")
+        set_unit_group!(sys, get_component(HydroTurbine, sys, name), plant, 1)
+    end
+
+    for units in (CU, NU)
+        doc = to_openapi(sys; units = units)
+        sys2 = from_openapi(System, doc)
+
+        plant2 = only(get_supplemental_attributes(HydroPowerPlant, sys2))
+        @test get_name(plant2) == "dam"
+        @test get_name.(get_components_in_unit_group(sys2, plant2, 1)) ==
+              ["turb3", "turb1", "turb2"]
+        @test collect(keys(get_unit_group_map(plant2))) == [1]
+        @test Set(get_name.(get_components_in_penstock(sys2, plant2, 1))) ==
+              Set(["turb1", "turb2"])
+        @test get_name.(get_components_in_penstock(sys2, plant2, 2)) == ["turb3"]
     end
 end
 

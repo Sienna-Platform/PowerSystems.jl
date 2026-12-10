@@ -35,6 +35,7 @@ export get_extra
 export PowerPlant
 export ThermalPowerPlant
 export CombinedCycleBlock
+export DuctFiring
 export CombinedCycleFractional
 export CombinedCycleConfiguration
 export Substation
@@ -49,8 +50,17 @@ export get_heat_recovery_to_steam_factor
 export get_penstock_map
 export get_reverse_penstock_map
 export get_components_in_penstock
+export get_unit_group_map
+export get_reverse_unit_group_map
+export get_components_in_unit_group
+export set_unit_group!
 export get_hrsg_ct_map
 export get_hrsg_ca_map
+export get_hrsg_heat_loss
+export get_duct_firing
+export has_duct_firing
+export set_duct_firing!
+export get_energy_input_curve
 export get_ct_hrsg_map
 export get_ca_hrsg_map
 export get_pcc_map
@@ -112,7 +122,7 @@ export ValueCurve
 export InputOutputCurve, IncrementalCurve, AverageRateCurve
 export LinearCurve, QuadraticCurve
 export PiecewisePointCurve, PiecewiseIncrementalCurve, PiecewiseAverageCurve
-export ProductionVariableCostCurve, CostCurve, FuelCurve
+export ProductionVariableCostCurve, CostCurve, EnergyInputCurve, EnergyInputType
 export LossCurve, AnyLossCurve, CurrentLossCurve
 export get_function_data, get_initial_input, get_input_at_zero
 export get_value_curve, get_power_units
@@ -122,8 +132,9 @@ export OperationalCost,
     ImportExportCost, ImportExportTimeSeriesCost
 export HydroGenerationCost, RenewableGenerationCost, ThermalGenerationCost
 export HydroReservoirCost
-export get_fuel_cost, get_fuel_cost_time_series, set_fuel_cost!, get_vom_cost
-export get_fuel_units, get_x_units, get_y_units
+export get_energy_input_cost,
+    get_energy_input_cost_time_series, set_energy_input_cost!, get_vom_cost
+export get_energy_input_units, get_energy_input_type, get_x_units, get_y_units
 export is_market_bid_curve, make_market_bid_curve, make_market_bid_ts_curve
 export make_import_curve, make_export_curve, make_import_export_ts_curve
 export TimeSeriesLinearCurve, TimeSeriesQuadraticCurve, TimeSeriesPiecewisePointCurve
@@ -965,16 +976,18 @@ import InfrastructureSystems:
     get_average_rates,
     ProductionVariableCostCurve,
     CostCurve,
-    FuelCurve,
+    EnergyInputCurve,
+    EnergyInputType,
     get_value_curve,
     get_vom_cost,
-    get_startup_fuel_offtake,
+    get_startup_energy_input_offtake,
     get_power_units,
-    get_fuel_cost,
-    get_fuel_units,
+    get_energy_input_cost,
+    get_energy_input_units,
+    get_energy_input_type,
     get_x_units,
     get_y_units,
-    get_fuel_cost_time_series,
+    get_energy_input_cost_time_series,
     convert_power_units
 
 #################################################################################

@@ -283,8 +283,8 @@ end
 ### Add [`ThermalGenerationCost`](@ref)
 
 In this example the [`ThermalGenerationCost`](@ref) constructor is defined by a
-[`FuelCurve`](@ref). We are also assuming that the data needed to build each
-[`FuelCurve`](@ref) can be found in two separate CSV files. The first,
+[`EnergyInputCurve`](@ref). We are also assuming that the data needed to build each
+[`EnergyInputCurve`](@ref) can be found in two separate CSV files. The first,
 `Thermal_Gens.csv`, has already been defined in the previous step. The second,
 `Thermal_Fuel_Rates.csv`, contains information regarding each [`FuelType`](@ref
 tf_list) and its cost:
@@ -309,16 +309,16 @@ fuel_params = CSV.read("MyData/Thermal_Fuels_Rates.csv", DataFrame)
 type = "Fuel Type"
 price = "Fuel Price"
 
-fuel_cost_dict = Dict{ThermalFuels, Float64}()
+energy_input_cost_dict = Dict{ThermalFuels, Float64}()
 for row in eachrow(fuel_params)
-    fuel_cost_dict[row[type]] = row[price]
+    energy_input_cost_dict[row[type]] = row[price]
 end
 ```
 
 Next, we will create column name variables for heat rate bases, heat rates,
 load points, fixed, start up, and shut down costs from the thermal_gens
 data frame.  Use this data to build the [`PiecewiseIncrementalCurve`](@ref) and
-the [`FuelCurve`](@ref) functions, and add them to their associated thermal
+the [`EnergyInputCurve`](@ref) functions, and add them to their associated thermal
 generator.
 
 ```julia
@@ -335,10 +335,10 @@ for row in eachrow(thermal_gens)
     heat_rate_curve =
         PieceWiseIncrementalCurve(row[heat_rate_base], row[load_point], row[heat_rate])
     fuel_curve =
-        FuelCurve(;
+        EnergyInputCurve(;
             value_curve = heat_rate_curve,
-            fuel_units = u"MMBtu",
-            fuel_cost = fuel_cost_dict[row[fuel]],
+            energy_input_units = u"MMBtu",
+            energy_input_cost = energy_input_cost_dict[row[fuel]],
         )
     cost_thermal = ThermalGenerationCost(;
         variable = fuel_curve,

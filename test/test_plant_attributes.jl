@@ -801,6 +801,144 @@ const PSY = PowerSystems
         @test get_reverse_penstock_map(plant)[IS.get_id(turb)] == 1
     end
 
+    @testset "Unit groups on HydroPowerPlant" begin
+        # Construction from a map, Int-keyed and the string-keyed wire shape
+        built = HydroPowerPlant(; name = "Built", unit_group_map = Dict(1 => [7, 5]))
+        @test get_unit_group_map(built) == Dict(1 => [7, 5])
+        @test get_reverse_unit_group_map(built) == Dict(7 => 1, 5 => 1)
+        parsed = HydroPowerPlant(
+            "Parsed",
+            Dict{String, Any}(),
+            Dict{String, Any}("2" => [9, 8]),
+            IS.InfrastructureSystemsInternal(),
+        )
+        @test get_unit_group_map(parsed) == Dict(2 => [9, 8])
+
+        sys = System(100.0)
+
+        bus = ACBus(nothing)
+        bus.name = "bus1"
+        bus.number = 1
+        bus.bustype = ACBusTypes.REF
+        add_component!(sys, bus)
+
+        turbines = HydroTurbine[]
+        for name in ("turb1", "turb2", "turb3", "loose")
+            turb = HydroTurbine(nothing)
+            turb.bus = bus
+            turb.name = name
+            add_component!(sys, turb)
+            push!(turbines, turb)
+        end
+        turb1, turb2, turb3, loose = turbines
+
+        plant = HydroPowerPlant(; name = "Hydro Plant")
+        add_supplemental_attribute!(sys, turb1, plant, 1)
+        add_supplemental_attribute!(sys, turb2, plant, 1)
+        add_supplemental_attribute!(sys, turb3, plant, 2)
+
+        # Call order, not attachment or id order, is the stored order
+        @test isnothing(set_unit_group!(sys, turb3, plant, 1))
+        set_unit_group!(sys, turb1, plant, 1)
+        set_unit_group!(sys, turb2, plant, 4)
+        ids = IS.get_id.((turb1, turb2, turb3))
+        @test get_unit_group_map(plant) == Dict(1 => [ids[3], ids[1]], 4 => [ids[2]])
+        @test get_reverse_unit_group_map(plant) ==
+              Dict(ids[1] => 1, ids[2] => 4, ids[3] => 1)
+
+        @test get_name.(get_components_in_unit_group(sys, plant, 1)) == ["turb3", "turb1"]
+        @test get_name.(get_components_in_unit_group(sys, plant, 4)) == ["turb2"]
+        @test_throws IS.ArgumentError get_components_in_unit_group(sys, plant, 99)
+
+        # A unit not attached to the plant is rejected
+        @test_throws IS.ArgumentError set_unit_group!(sys, loose, plant, 1)
+
+        # A unit already in a group is rejected, for the same group and for another
+        @test_throws IS.ArgumentError set_unit_group!(sys, turb1, plant, 1)
+        @test_throws IS.ArgumentError set_unit_group!(sys, turb1, plant, 2)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[3], ids[1]], 4 => [ids[2]])
+
+        # Removal from the plant clears the unit group entry, and an emptied group
+        remove_supplemental_attribute!(sys, turb3, plant)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[1]], 4 => [ids[2]])
+        remove_supplemental_attribute!(sys, turb2, plant)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[1]])
+        @test get_penstock_map(plant) == Dict(1 => [ids[1]])
+
+        # A group listing an id that is not a turbine of the plant names all three
+        stale = HydroPowerPlant(; name = "Stale", unit_group_map = Dict(3 => [ids[1], 999]))
+        add_supplemental_attribute!(sys, turb1, stale, 1)
+        @test_throws "Unit group 3 of plant Stale lists unit id 999" get_components_in_unit_group(
+            sys,
+            stale,
+            3,
+        )
+    end
+
+    @testset "Removing a component detaches it from its plants" begin
+        function build_hydro_plant_system()
+            sys = System(100.0)
+            bus = ACBus(nothing)
+            bus.name = "bus1"
+            bus.number = 1
+            bus.bustype = ACBusTypes.REF
+            add_component!(sys, bus)
+            plant = HydroPowerPlant(; name = "Hydro Plant")
+            turbines = HydroTurbine[]
+            for name in ("turb1", "turb2", "turb3")
+                turb = HydroTurbine(nothing)
+                turb.bus = bus
+                turb.name = name
+                add_component!(sys, turb)
+                add_supplemental_attribute!(sys, turb, plant, 1)
+                set_unit_group!(sys, turb, plant, 1)
+                push!(turbines, turb)
+            end
+            return sys, turbines, plant
+        end
+
+        removals = (
+            (sys, turb) -> remove_component!(sys, turb),
+            (sys, turb) -> remove_component!(HydroTurbine, sys, get_name(turb)),
+            (sys, turb) ->
+                remove_components!(x -> get_name(x) == get_name(turb), sys, HydroTurbine),
+        )
+        for remove! in removals
+            sys, turbines, plant = build_hydro_plant_system()
+            kept = [IS.get_id(turbines[1]), IS.get_id(turbines[3])]
+            remove!(sys, turbines[2])
+            @test get_penstock_map(plant) == Dict(1 => kept)
+            @test get_unit_group_map(plant) == Dict(1 => kept)
+            @test get_name.(get_components_in_unit_group(sys, plant, 1)) ==
+                  ["turb1", "turb3"]
+            @test get_name.(get_components_in_penstock(sys, plant, 1)) ==
+                  ["turb1", "turb3"]
+        end
+
+        sys, turbines, plant = build_hydro_plant_system()
+        remove_components!(sys, HydroTurbine)
+        @test isempty(get_penstock_map(plant))
+        @test isempty(get_unit_group_map(plant))
+
+        # A component that was never added still fails loudly
+        @test_throws ArgumentError remove_component!(sys, HydroTurbine(nothing))
+
+        # A steam turbine fed by two HRSGs of a block leaves both
+        ca = ThermalStandard(nothing)
+        ca.bus = get_component(ACBus, sys, "bus1")
+        ca.name = "ca"
+        ca.prime_mover_type = PrimeMovers.CA
+        add_component!(sys, ca)
+        block = CombinedCycleBlock(;
+            name = "Block",
+            configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+        )
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
+        remove_component!(sys, ca)
+        @test isempty(get_hrsg_ca_map(block))
+    end
+
     @testset "Duplicate generator rejection for RenewablePowerPlant" begin
         sys = System(100.0)
 
@@ -861,15 +999,15 @@ const PSY = PowerSystems
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
-        add_supplemental_attribute!(
+        # A CT feeds a single HRSG, so a second HRSG throws
+        @test_throws r"each CT feeds a single HRSG" add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 2,
         )
         # Adding the same CA again should throw
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
+        # A CA can receive from a second HRSG
         add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 2,
         )
@@ -879,11 +1017,11 @@ const PSY = PowerSystems
         hrsg_ca_map = get_hrsg_ca_map(cc_block)
         ct_hrsg_map = get_ct_hrsg_map(cc_block)
         ca_hrsg_map = get_ca_hrsg_map(cc_block)
-        @test length(hrsg_ct_map) == 2
+        @test length(hrsg_ct_map) == 1
         @test length(hrsg_ct_map[1]) == 1
         @test length(hrsg_ca_map) == 2
         @test length(hrsg_ca_map[1]) == 1
-        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1, 2]
+        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1]
         @test ca_hrsg_map[IS.get_id(ca_gen)] == [1, 2]
     end
 
@@ -1363,4 +1501,97 @@ const PSY = PowerSystems
         @test gen1_restored_uuid in excl_map[1]
         @test gen2_restored_uuid in excl_map[2]
     end
+end
+
+function _duct_curve(; kwargs...)
+    return EnergyInputCurve(;
+        value_curve = LinearCurve(8.5),
+        energy_input_units = u"MMBtu",
+        energy_input_cost = 3.2,
+        kwargs...,
+    )
+end
+
+function _duct_firing_block_system()
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    ct = ThermalStandard(nothing)
+    ct.bus = bus
+    ct.name = "ct"
+    ct.prime_mover_type = PrimeMovers.CT
+    add_component!(sys, ct)
+    ca = ThermalStandard(nothing)
+    ca.bus = bus
+    ca.name = "ca"
+    ca.prime_mover_type = PrimeMovers.CA
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    return sys, ct, ca, block
+end
+
+@testset "DuctFiring validation" begin
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
+    @test get_energy_input_type(get_energy_input_curve(duct)) == EnergyInputType.FUEL
+
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 10.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = -1.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 0.0, max = Inf), energy_input_curve = _duct_curve())
+    @test_throws r"must take FUEL" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; energy_input_type = EnergyInputType.HEAT))
+    @test_throws r"natural units \(MW\)" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; power_units = IS.SystemBaseUnit()))
+end
+
+@testset "CombinedCycleBlock hrsg_heat_loss and duct firing" begin
+    @test get_hrsg_heat_loss(
+        CombinedCycleBlock(; name = "b", configuration = CombinedCycleConfiguration.Other),
+    ) == 0.0
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+    @test_throws r"CT unit id 7 is mapped to HRSGs \[1, 2\]" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other,
+        hrsg_ct_map = Dict(1 => [7], 2 => [7, 8]))
+
+    sys, ct, ca, block = _duct_firing_block_system()
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test !has_duct_firing(block, ca)
+    @test_throws r"has no duct firing" get_duct_firing(block, ca)
+    @test_throws r"is not a steam turbine \(CA\)" set_duct_firing!(block, ct, duct)
+
+    set_duct_firing!(block, ca, duct)
+    @test has_duct_firing(block, ca)
+    @test get_duct_firing(block, ca) === duct
+    @test collect(keys(get_duct_firing(block))) == [IS.get_id(ca)]
+
+    remove_supplemental_attribute!(sys, ca, block)
+    @test !has_duct_firing(block, ca)
+    @test isempty(get_duct_firing(block))
+end
+
+@testset "Removing a steam turbine drops its duct firing" begin
+    sys, _, ca, block = _duct_firing_block_system()
+    set_duct_firing!(block, ca, DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0), energy_input_curve = _duct_curve()))
+    remove_component!(sys, ca)
+    @test isempty(get_duct_firing(block))
+    @test isempty(get_hrsg_ca_map(block))
 end
