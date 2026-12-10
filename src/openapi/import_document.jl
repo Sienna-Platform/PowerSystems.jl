@@ -447,8 +447,20 @@ end
 
 from_openapi(po::PO.ThermalPowerPlant, ::OpenAPIRefs) =
     ThermalPowerPlant(; name = po.name)
-from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs) =
-    HydroPowerPlant(; name = po.name)
+"""An omitted or null `unit_group_map` means no unit groups."""
+_unit_group_map(::Union{Nothing, IC.Absent}) = Dict{String, Vector{Int}}()
+_unit_group_map(po::PO.HydroPowerPlantUnitGroupMap) = po.additional_properties
+
+# The penstock map starts empty and is filled by the PlantAssociation rows; the unit
+# group map arrives whole, string-keyed, and the constructor parses it.
+function from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs)
+    return HydroPowerPlant(
+        po.name,
+        Dict{String, Vector{Int}}(),
+        _unit_group_map(po.unit_group_map),
+        InfrastructureSystemsInternal(),
+    )
+end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
