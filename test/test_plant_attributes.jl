@@ -923,20 +923,20 @@ const PSY = PowerSystems
         # A component that was never added still fails loudly
         @test_throws ArgumentError remove_component!(sys, HydroTurbine(nothing))
 
-        # A unit feeding two HRSGs of a block leaves both
-        ct = ThermalStandard(nothing)
-        ct.bus = get_component(ACBus, sys, "bus1")
-        ct.name = "ct"
-        ct.prime_mover_type = PrimeMovers.CT
-        add_component!(sys, ct)
+        # A steam turbine fed by two HRSGs of a block leaves both
+        ca = ThermalStandard(nothing)
+        ca.bus = get_component(ACBus, sys, "bus1")
+        ca.name = "ca"
+        ca.prime_mover_type = PrimeMovers.CA
+        add_component!(sys, ca)
         block = CombinedCycleBlock(;
             name = "Block",
             configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
         )
-        add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
-        add_supplemental_attribute!(sys, ct, block; hrsg_number = 2)
-        remove_component!(sys, ct)
-        @test isempty(get_hrsg_ct_map(block))
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
+        remove_component!(sys, ca)
+        @test isempty(get_hrsg_ca_map(block))
     end
 
     @testset "Duplicate generator rejection for RenewablePowerPlant" begin
@@ -1585,4 +1585,13 @@ end
     remove_supplemental_attribute!(sys, ca, block)
     @test !has_duct_firing(block, ca)
     @test isempty(get_duct_firing(block))
+end
+
+@testset "Removing a steam turbine drops its duct firing" begin
+    sys, _, ca, block = _duct_firing_block_system()
+    set_duct_firing!(block, ca, DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0), energy_input_curve = _duct_curve()))
+    remove_component!(sys, ca)
+    @test isempty(get_duct_firing(block))
+    @test isempty(get_hrsg_ca_map(block))
 end
