@@ -49,6 +49,10 @@ export get_heat_recovery_to_steam_factor
 export get_penstock_map
 export get_reverse_penstock_map
 export get_components_in_penstock
+export get_unit_group_map
+export get_reverse_unit_group_map
+export get_components_in_unit_group
+export set_unit_group!
 export get_hrsg_ct_map
 export get_hrsg_ca_map
 export get_ct_hrsg_map

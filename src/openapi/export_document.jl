@@ -79,8 +79,19 @@ end
 
 to_openapi(plant::ThermalPowerPlant, refs::OpenAPIRefs) =
     PO.ThermalPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
-to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs) =
-    PO.HydroPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
+# Unit groups ride on the plant object, not on association rows: their order is the
+# commitment priority and rows carry no order. Penstocks stay on `_group_association!`.
+function to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs)
+    return PO.HydroPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        unit_group_map = PO.HydroPowerPlantUnitGroupMap(;
+            additional_properties = Dict{String, Vector{Int64}}(
+                string(k) => v for (k, v) in get_unit_group_map(plant)
+            ),
+        ),
+    )
+end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 

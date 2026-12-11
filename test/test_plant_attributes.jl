@@ -801,6 +801,144 @@ const PSY = PowerSystems
         @test get_reverse_penstock_map(plant)[IS.get_id(turb)] == 1
     end
 
+    @testset "Unit groups on HydroPowerPlant" begin
+        # Construction from a map, Int-keyed and the string-keyed wire shape
+        built = HydroPowerPlant(; name = "Built", unit_group_map = Dict(1 => [7, 5]))
+        @test get_unit_group_map(built) == Dict(1 => [7, 5])
+        @test get_reverse_unit_group_map(built) == Dict(7 => 1, 5 => 1)
+        parsed = HydroPowerPlant(
+            "Parsed",
+            Dict{String, Any}(),
+            Dict{String, Any}("2" => [9, 8]),
+            IS.InfrastructureSystemsInternal(),
+        )
+        @test get_unit_group_map(parsed) == Dict(2 => [9, 8])
+
+        sys = System(100.0)
+
+        bus = ACBus(nothing)
+        bus.name = "bus1"
+        bus.number = 1
+        bus.bustype = ACBusTypes.REF
+        add_component!(sys, bus)
+
+        turbines = HydroTurbine[]
+        for name in ("turb1", "turb2", "turb3", "loose")
+            turb = HydroTurbine(nothing)
+            turb.bus = bus
+            turb.name = name
+            add_component!(sys, turb)
+            push!(turbines, turb)
+        end
+        turb1, turb2, turb3, loose = turbines
+
+        plant = HydroPowerPlant(; name = "Hydro Plant")
+        add_supplemental_attribute!(sys, turb1, plant, 1)
+        add_supplemental_attribute!(sys, turb2, plant, 1)
+        add_supplemental_attribute!(sys, turb3, plant, 2)
+
+        # Call order, not attachment or id order, is the stored order
+        @test isnothing(set_unit_group!(sys, turb3, plant, 1))
+        set_unit_group!(sys, turb1, plant, 1)
+        set_unit_group!(sys, turb2, plant, 4)
+        ids = IS.get_id.((turb1, turb2, turb3))
+        @test get_unit_group_map(plant) == Dict(1 => [ids[3], ids[1]], 4 => [ids[2]])
+        @test get_reverse_unit_group_map(plant) ==
+              Dict(ids[1] => 1, ids[2] => 4, ids[3] => 1)
+
+        @test get_name.(get_components_in_unit_group(sys, plant, 1)) == ["turb3", "turb1"]
+        @test get_name.(get_components_in_unit_group(sys, plant, 4)) == ["turb2"]
+        @test_throws IS.ArgumentError get_components_in_unit_group(sys, plant, 99)
+
+        # A unit not attached to the plant is rejected
+        @test_throws IS.ArgumentError set_unit_group!(sys, loose, plant, 1)
+
+        # A unit already in a group is rejected, for the same group and for another
+        @test_throws IS.ArgumentError set_unit_group!(sys, turb1, plant, 1)
+        @test_throws IS.ArgumentError set_unit_group!(sys, turb1, plant, 2)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[3], ids[1]], 4 => [ids[2]])
+
+        # Removal from the plant clears the unit group entry, and an emptied group
+        remove_supplemental_attribute!(sys, turb3, plant)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[1]], 4 => [ids[2]])
+        remove_supplemental_attribute!(sys, turb2, plant)
+        @test get_unit_group_map(plant) == Dict(1 => [ids[1]])
+        @test get_penstock_map(plant) == Dict(1 => [ids[1]])
+
+        # A group listing an id that is not a turbine of the plant names all three
+        stale = HydroPowerPlant(; name = "Stale", unit_group_map = Dict(3 => [ids[1], 999]))
+        add_supplemental_attribute!(sys, turb1, stale, 1)
+        @test_throws "Unit group 3 of plant Stale lists unit id 999" get_components_in_unit_group(
+            sys,
+            stale,
+            3,
+        )
+    end
+
+    @testset "Removing a component detaches it from its plants" begin
+        function build_hydro_plant_system()
+            sys = System(100.0)
+            bus = ACBus(nothing)
+            bus.name = "bus1"
+            bus.number = 1
+            bus.bustype = ACBusTypes.REF
+            add_component!(sys, bus)
+            plant = HydroPowerPlant(; name = "Hydro Plant")
+            turbines = HydroTurbine[]
+            for name in ("turb1", "turb2", "turb3")
+                turb = HydroTurbine(nothing)
+                turb.bus = bus
+                turb.name = name
+                add_component!(sys, turb)
+                add_supplemental_attribute!(sys, turb, plant, 1)
+                set_unit_group!(sys, turb, plant, 1)
+                push!(turbines, turb)
+            end
+            return sys, turbines, plant
+        end
+
+        removals = (
+            (sys, turb) -> remove_component!(sys, turb),
+            (sys, turb) -> remove_component!(HydroTurbine, sys, get_name(turb)),
+            (sys, turb) ->
+                remove_components!(x -> get_name(x) == get_name(turb), sys, HydroTurbine),
+        )
+        for remove! in removals
+            sys, turbines, plant = build_hydro_plant_system()
+            kept = [IS.get_id(turbines[1]), IS.get_id(turbines[3])]
+            remove!(sys, turbines[2])
+            @test get_penstock_map(plant) == Dict(1 => kept)
+            @test get_unit_group_map(plant) == Dict(1 => kept)
+            @test get_name.(get_components_in_unit_group(sys, plant, 1)) ==
+                  ["turb1", "turb3"]
+            @test get_name.(get_components_in_penstock(sys, plant, 1)) ==
+                  ["turb1", "turb3"]
+        end
+
+        sys, turbines, plant = build_hydro_plant_system()
+        remove_components!(sys, HydroTurbine)
+        @test isempty(get_penstock_map(plant))
+        @test isempty(get_unit_group_map(plant))
+
+        # A component that was never added still fails loudly
+        @test_throws ArgumentError remove_component!(sys, HydroTurbine(nothing))
+
+        # A unit feeding two HRSGs of a block leaves both
+        ct = ThermalStandard(nothing)
+        ct.bus = get_component(ACBus, sys, "bus1")
+        ct.name = "ct"
+        ct.prime_mover_type = PrimeMovers.CT
+        add_component!(sys, ct)
+        block = CombinedCycleBlock(;
+            name = "Block",
+            configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+        )
+        add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+        add_supplemental_attribute!(sys, ct, block; hrsg_number = 2)
+        remove_component!(sys, ct)
+        @test isempty(get_hrsg_ct_map(block))
+    end
+
     @testset "Duplicate generator rejection for RenewablePowerPlant" begin
         sys = System(100.0)
 

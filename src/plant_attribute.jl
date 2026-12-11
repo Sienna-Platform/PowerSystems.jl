@@ -322,11 +322,13 @@ Attribute to represent hydro power plants with shared penstocks.
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: Mapping of penstock numbers to unit ids (multiple units can share a penstock)
+- `unit_group_map::Dict{Int, Vector{Int}}`: Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct HydroPowerPlant <: PowerPlant
     name::String
     penstock_map::Dict{Int, Vector{Int}}
+    unit_group_map::Dict{Int, Vector{Int}}
     internal::InfrastructureSystemsInternal
 end
 
@@ -334,6 +336,7 @@ end
 function HydroPowerPlant(
     name::String,
     penstock_map::Dict{String, <:Any},
+    unit_group_map::Dict{String, <:Any},
     internal::InfrastructureSystemsInternal,
 )
     return HydroPowerPlant(
@@ -341,34 +344,44 @@ function HydroPowerPlant(
         Dict{Int, Vector{Int}}(
             parse(Int, k) => Int.(v) for (k, v) in penstock_map
         ),
+        Dict{Int, Vector{Int}}(
+            parse(Int, k) => Int.(v) for (k, v) in unit_group_map
+        ),
         internal,
     )
 end
 
 """
-    HydroPowerPlant(; name, penstock_map, internal)
+    HydroPowerPlant(; name, penstock_map, unit_group_map, internal)
 
 Construct a [`HydroPowerPlant`](@ref).
 
 # Arguments
 - `name::String`: Name of the hydro power plant
 - `penstock_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of penstock numbers to unit ids
+- `unit_group_map::Dict{Int, Vector{Int}}`: (default: empty dict) Mapping of unit group numbers to unit ids. A unit group is a set of identical units that share their reservoirs. The order of a group's unit ids is the commitment priority, used only when the formulation enforces a commitment order.
 - `internal::InfrastructureSystemsInternal`: (default: `InfrastructureSystemsInternal()`) (**Do not modify.**) PowerSystems internal reference
 """
 function HydroPowerPlant(;
     name::String,
     penstock_map::AbstractDict = Dict{Int, Vector{Int}}(),
+    unit_group_map::AbstractDict = Dict{Int, Vector{Int}}(),
     internal::InfrastructureSystemsInternal = InfrastructureSystemsInternal(),
 )
-    return HydroPowerPlant(name, penstock_map, internal)
+    return HydroPowerPlant(name, penstock_map, unit_group_map, internal)
 end
 
 """Get [`HydroPowerPlant`](@ref) `name`."""
 get_name(value::HydroPowerPlant) = value.name
 """Get [`HydroPowerPlant`](@ref) `penstock_map`."""
 get_penstock_map(value::HydroPowerPlant) = value.penstock_map
+"""Get [`HydroPowerPlant`](@ref) `unit_group_map`."""
+get_unit_group_map(value::HydroPowerPlant) = value.unit_group_map
 """Unit id -> penstock number, derived from `penstock_map`."""
 get_reverse_penstock_map(value::HydroPowerPlant) = _reverse_group_map(value.penstock_map)
+"""Unit id -> unit group number, derived from `unit_group_map`."""
+get_reverse_unit_group_map(value::HydroPowerPlant) =
+    _reverse_group_map(value.unit_group_map)
 
 """
 Attribute to represent renewable power plants.
@@ -486,7 +499,28 @@ function _detach_from_group!(sys::System, component, plant::PowerPlant)
         )
     end
     _drop_from_group_map!(_group_map(plant), id, groups)
+    _drop_unit_group!(plant, id)
     IS.remove_supplemental_attribute!(sys.data, component, plant)
+    return
+end
+
+"""
+Detach `component` from every plant it belongs to. Component removal calls this first:
+IS drops the associations on its own, which would leave the id behind in the plant maps.
+"""
+function _detach_from_plants!(sys::System, component::Component)
+    for plant in collect(get_supplemental_attributes(PowerPlant, component))
+        remove_supplemental_attribute!(sys, component, plant)
+    end
+    return
+end
+
+"""Only a `HydroPowerPlant` carries unit groups."""
+_drop_unit_group!(::PowerPlant, ::Int) = nothing
+
+function _drop_unit_group!(plant::HydroPowerPlant, id::Int)
+    unit_group_map = get_unit_group_map(plant)
+    _drop_from_group_map!(unit_group_map, id, _group_indices(unit_group_map, id))
     return
 end
 
@@ -527,6 +561,56 @@ Get all hydro generators connected to a specific penstock in a [`HydroPowerPlant
 """
 get_components_in_penstock(sys::System, plant::HydroPowerPlant, penstock_number::Int) =
     _get_components_in_group(sys, plant, penstock_number)
+
+"""
+    get_components_in_unit_group(sys::System, plant::HydroPowerPlant, group_number::Int)
+
+Get all hydro turbines in a specific unit group of a [`HydroPowerPlant`](@ref), in
+priority order (the order they were added with [`set_unit_group!`](@ref)).
+
+A unit group is a set of identical units that share their reservoirs.
+
+# Arguments
+- `sys::System`: The system containing the components
+- `plant::HydroPowerPlant`: The hydro power plant
+- `group_number::Int`: The unit group number to query
+
+# Returns
+- `Vector{HydroTurbine}`: Vector of hydro turbines in the specified unit group
+
+# Throws
+- `ArgumentError`: If the unit group number does not exist in the plant
+- `ArgumentError`: If the unit group lists an id that is not a hydro turbine of the plant
+"""
+function get_components_in_unit_group(
+    sys::System,
+    plant::HydroPowerPlant,
+    group_number::Int,
+)
+    unit_group_map = get_unit_group_map(plant)
+    if !haskey(unit_group_map, group_number)
+        throw(
+            IS.ArgumentError(
+                "Unit group $group_number does not exist in plant $(get_name(plant))",
+            ),
+        )
+    end
+    members = Dict{Int, HydroTurbine}(
+        IS.get_id(c) => c for
+        c in get_associated_components(sys, plant; component_type = HydroTurbine)
+    )
+    ids = unit_group_map[group_number]
+    for id in ids
+        if !haskey(members, id)
+            throw(
+                IS.ArgumentError(
+                    "Unit group $group_number of plant $(get_name(plant)) lists unit id $id, which is not a HydroTurbine attached to that plant",
+                ),
+            )
+        end
+    end
+    return [members[id] for id in ids]
+end
 
 """
     get_components_in_pcc(sys::System, plant::RenewablePowerPlant, pcc_number::Int)
@@ -710,6 +794,59 @@ remove_supplemental_attribute!(
     component::Union{HydroPumpTurbine, HydroTurbine},
     attribute::HydroPowerPlant,
 ) = _detach_from_group!(sys, component, attribute)
+
+"""
+    set_unit_group!(sys::System, component::HydroTurbine, plant::HydroPowerPlant, group_number::Int)
+
+Add a [`HydroTurbine`](@ref) to a unit group of a [`HydroPowerPlant`](@ref).
+
+A unit group is a set of identical units that share their reservoirs. PowerSystems does
+not check either condition; an operations formulation that uses the groups does.
+
+The turbine must already be attached to the plant on a penstock, and a turbine belongs to
+at most one unit group.
+
+Units are appended to the group, so **call order is priority order**: the first turbine
+set on a group has the highest priority, the next one the second highest, and so on.
+The priority is the commitment priority, used only when the formulation enforces a
+commitment order.
+
+# Arguments
+- `sys::System`: The system containing the turbine
+- `component::HydroTurbine`: The hydro turbine to add to the unit group
+- `plant::HydroPowerPlant`: The hydro power plant
+- `group_number::Int`: The unit group number, created if it does not exist
+
+# Throws
+- `ArgumentError`: If the turbine is not attached to the plant
+- `ArgumentError`: If the turbine is already in a unit group of the plant
+"""
+function set_unit_group!(
+    ::System,
+    component::HydroTurbine,
+    plant::HydroPowerPlant,
+    group_number::Int,
+)
+    id = IS.get_id(component)
+    if isempty(_group_indices(get_penstock_map(plant), id))
+        throw(
+            IS.ArgumentError(
+                "$(get_name(component)) is not part of plant $(get_name(plant)); attach it to a penstock before setting its unit group",
+            ),
+        )
+    end
+    unit_group_map = get_unit_group_map(plant)
+    existing_groups = _group_indices(unit_group_map, id)
+    if !isempty(existing_groups)
+        throw(
+            IS.ArgumentError(
+                "$(get_name(component)) is already in unit group $(only(existing_groups)) of plant $(get_name(plant))",
+            ),
+        )
+    end
+    _push_to_group_map!(unit_group_map, id, group_number)
+    return
+end
 
 """
     remove_supplemental_attribute!(sys::System, component::Union{RenewableGen, EnergyReservoirStorage}, attribute::RenewablePowerPlant)
