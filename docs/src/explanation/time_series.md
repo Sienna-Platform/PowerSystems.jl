@@ -152,5 +152,19 @@ to describe the maximum active power capability of a renewable generator, create
 generator's power values. A normalized profile must therefore be multiplied by the
 component's field value before it is stored, rather than at retrieval.
 
+### Converting units on read
+
+The unit-taking methods of [`get_time_series_values`](@ref) and
+[`get_time_series_array`](@ref) convert a labeled series to the units the caller asks for.
+Every such conversion is a single linear factor per series, the one
+[`get_time_series_conversion_factor`](@ref) returns: the converted values are the stored
+values times that factor.
+
+Code that reads many series at once relies on this. The timestamp readers return stored
+values, and an optimization model computes each series' factor once when it builds and
+folds it into a parameter multiplier, rather than scaling every value at every step. A
+conversion that is not a factor, such as a unit with an offset (°C), would break that
+fold, so adding one to the time series quantity vocabulary needs a design review first.
+
 Examples of how to create and add time series to system can be found in the
 [Add Time Series Example](https://sienna-platform.github.io/PowerSystems.jl/stable/tutorials/add_forecasts/)

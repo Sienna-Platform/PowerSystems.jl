@@ -1800,9 +1800,28 @@ function transform_single_time_series!(
     resolution::Union{Nothing, Dates.Period} = nothing,
     delete_existing::Bool = true,
 )
+    transform_single_time_series!(
+        sys,
+        DeterministicSingleTimeSeries,
+        horizon,
+        interval;
+        resolution = resolution,
+        delete_existing = delete_existing,
+    )
+    return
+end
+
+function transform_single_time_series!(
+    sys::System,
+    ::Type{T},
+    horizon::Dates.Period,
+    interval::Dates.Period;
+    resolution::Union{Nothing, Dates.Period} = nothing,
+    delete_existing::Bool = true,
+) where {T <: DeterministicSingleTimeSeries}
     IS.transform_single_time_series!(
         sys.data,
-        IS.DeterministicSingleTimeSeries,
+        T,
         horizon,
         interval;
         resolution = resolution,
@@ -2892,6 +2911,12 @@ Returns counts of time series including attachments to components and supplement
 attributes.
 """
 get_time_series_counts(sys::System) = IS.get_time_series_counts(sys.data)
+
+"""
+Return a DataFrame with the number of time series of each type attached to each component
+type and supplemental attribute type.
+"""
+get_time_series_counts_by_type(sys::System) = IS.get_time_series_counts_by_type(sys.data)
 
 """
 Group the time series in the system by the array they are stored in. Returns a `Dict`

@@ -161,23 +161,3 @@ end
 
 Series with the same element type are packed into one columnar group and served by a
 single storage read per timestamp, no matter how many components match the filter.
-
-## Iterating One Component's Forecast Windows
-
-To iterate the forecast windows of a single component sequentially — rather than reading
-every component per timestamp — use a `ForecastCache` (or a `StaticTimeSeriesCache` for
-`SingleTimeSeries` data). It pre-fetches data into system memory with large reads:
-
-```julia
-cache = ForecastCache(Deterministic, component, "max_active_power")
-window1 = get_next_time_series_array!(cache)
-window2 = get_next_time_series_array!(cache)
-# or
-for window in cache
-    @show window
-end
-```
-
-Each iteration on the cache object will deliver the next forecast window (see
-[`get_next_time_series_array!`](@ref)). For simulations that read many components, prefer
-the timestamp-oriented readers above.
