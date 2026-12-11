@@ -122,6 +122,11 @@ function Base.show(io::IO, ::MIME"text/plain", data::OperationalCost)
     end
 end
 
+# `Area.out_of_area_loads` closes a cycle (load → bus → area → out_of_area_loads → load);
+# expanding it grows exponentially with the number of areas, so print only its summary.
+_show_compact(x) = x
+_show_compact(x::AbstractVector{<:ElectricLoad}) = summary(x)
+
 function Base.show(io::IO, ist::Component)
     print(io, IS.strip_module_name(typeof(ist)), "(")
     is_first = true
@@ -140,7 +145,7 @@ function Base.show(io::IO, ist::Component)
         else
             print(io, ", ")
         end
-        print(io, val)
+        print(io, _show_compact(val))
     end
     print(io, ")")
     return
