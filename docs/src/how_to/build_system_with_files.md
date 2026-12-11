@@ -337,7 +337,7 @@ for row in eachrow(thermal_gens)
     fuel_curve =
         EnergyInputCurve(;
             value_curve = heat_rate_curve,
-            energy_input_units = u"MMBtu",
+            energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
             energy_input_cost = energy_input_cost_dict[row[fuel]],
         )
     cost_thermal = ThermalGenerationCost(;

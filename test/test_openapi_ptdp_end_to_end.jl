@@ -224,6 +224,7 @@ function _ptdp_e2e_attach_ts_costs!(sys::System)
 
     old_variable = get_variable_operation_cost(get_operation_cost(fuel_gen))
     new_variable = EnergyInputCurve(; energy_input_units = u"MMBtu",
+        energy_input_cost_units = u"USD/MMBtu",
         value_curve = get_value_curve(old_variable),
         power_units = get_power_units(old_variable),
         energy_input_cost_time_series = fuel_key,

@@ -134,7 +134,8 @@ export HydroGenerationCost, RenewableGenerationCost, ThermalGenerationCost
 export HydroReservoirCost
 export get_energy_input_cost,
     get_energy_input_cost_time_series, set_energy_input_cost!, get_vom_cost
-export get_energy_input_units, get_energy_input_type, get_x_units, get_y_units
+export get_energy_input_units, get_energy_input_cost_units, get_energy_input_type
+export get_x_units, get_y_units
 export is_market_bid_curve, make_market_bid_curve, make_market_bid_ts_curve
 export make_import_curve, make_export_curve, make_import_export_ts_curve
 export TimeSeriesLinearCurve, TimeSeriesQuadraticCurve, TimeSeriesPiecewisePointCurve
@@ -983,6 +984,7 @@ import InfrastructureSystems:
     get_power_units,
     get_energy_input_cost,
     get_energy_input_units,
+    get_energy_input_cost_units,
     get_energy_input_type,
     get_x_units,
     get_y_units,

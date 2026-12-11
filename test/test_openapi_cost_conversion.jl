@@ -1,3 +1,26 @@
+@testset "convert_cost: EnergyInputCurve price unit" begin
+    curve = EnergyInputCurve(;
+        value_curve = LinearCurve(9.5),
+        energy_input_units = PSY.MMBtu,
+        energy_input_cost = 3.3,
+        energy_input_cost_units = u"USD/GJ",
+    )
+    wire = PSY.convert_cost_to_openapi(curve)
+    @test wire.energy_input_units.value == "MMBTU"
+    @test wire.energy_input_cost_units.value == "GJ"
+    back = PSY.convert_cost(wire)
+    @test back == curve
+    @test get_energy_input_cost_units(back) == u"USD/GJ"
+    # A price unit the wire enum cannot name is refused, not written as a wrong unit.
+    per_mwh = EnergyInputCurve(;
+        value_curve = LinearCurve(9.5),
+        energy_input_units = PSY.MMBtu,
+        energy_input_cost = 30.0,
+        energy_input_cost_units = u"USD/(MW*hr)",
+    )
+    @test_throws ArgumentError PSY.convert_cost_to_openapi(per_mwh)
+end
+
 # Cost/curve shapes constructed directly from PowerCoreOpenAPIModels kwargs (PC = PSY.PC),
 
 _po_linear_io(prop, const_) = PSY.PC.InputOutputCurve(;
@@ -109,6 +132,7 @@ end
     fc = PSY.convert_cost(
         PSY.PC.EnergyInputCurve(;
             energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(
                 PSY.PC.IncrementalCurve(;
@@ -135,6 +159,7 @@ end
     fc_gj = PSY.convert_cost(
         PSY.PC.EnergyInputCurve(;
             energy_input_units = PSY.PC.EnergyInputUnit("GJ"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("GJ"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
             energy_input_cost = 3.5,
@@ -149,7 +174,7 @@ end
     @test_throws ArgumentError PSY.convert_cost_to_openapi(
         EnergyInputCurve(;
             value_curve = LinearCurve(1.0),
-            energy_input_units = u"L",
+            energy_input_units = u"L", energy_input_cost_units = u"USD/L",
             energy_input_cost = 3.5,
         ),
     )
@@ -162,7 +187,7 @@ end
 @testset "convert_cost: EnergyInputCurve keeps its input type and startup offtake" begin
     heat = EnergyInputCurve(;
         value_curve = LinearCurve(7.2, 12.5),
-        energy_input_units = PSY.MMBtu,
+        energy_input_units = PSY.MMBtu, energy_input_cost_units = u"USD" / PSY.MMBtu,
         energy_input_cost = 0.0,
         startup_energy_input_offtake = LinearCurve(0.0, 40.0),
         energy_input_type = EnergyInputType.HEAT,
@@ -382,6 +407,7 @@ end
     @test_throws ErrorException PSY.convert_cost(
         PSY.PC.EnergyInputCurve(;
             energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
             vom_cost = _po_linear_io(0.0, 0.0),
@@ -392,6 +418,7 @@ end
     @test_throws ErrorException PSY.convert_cost(
         PSY.PC.EnergyInputCurve(;
             energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
             energy_input_cost = 3.5,
@@ -439,6 +466,7 @@ end
             PSY.convert_cost(
                 PSY.PC.EnergyInputCurve(;
                     energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+                    energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
                     power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
                     value_curve = PSY.PC.ValueCurve(
                         PSY.PC.TimeSeriesIncrementalCurve(;
@@ -470,6 +498,7 @@ end
     @test_throws ErrorException PSY.convert_cost(
         PSY.PC.EnergyInputCurve(;
             energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
             energy_input_cost_time_series = 7,
@@ -645,7 +674,12 @@ end
     set_operation_cost!(
         gen,
         ThermalGenerationCost(;
-            variable_operation_cost = EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key),
+            variable_operation_cost = EnergyInputCurve(
+                LinearCurve(1.0),
+                u"MMBtu",
+                key,
+                u"USD/MMBtu",
+            ),
             fixed = 0.0, start_up = 0.0, shut_down = 0.0,
         ),
     )

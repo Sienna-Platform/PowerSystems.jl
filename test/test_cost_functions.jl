@@ -5,12 +5,17 @@
 
     # Make sure there are no IS-related prefixes in the printouts
     fc =
-        EnergyInputCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 4.0)
+        EnergyInputCurve(
+            InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)),
+            u"MMBtu",
+            4.0,
+            u"USD/MMBtu",
+        )
     @test sprint(show, "text/plain", fc) ==
           sprint(show, "text/plain", fc; context = :compact => false) ==
-          "EnergyInputCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  energy_input_cost: 4.0\n  energy_input_cost_time_series: nothing\n  startup_energy_input_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  energy_input_type: EnergyInputType.FUEL = 0\n  power_units: NU\n  energy_input_units: MMBtu"
+          "EnergyInputCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  energy_input_cost: 4.0\n  energy_input_cost_time_series: nothing\n  startup_energy_input_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  energy_input_type: EnergyInputType.FUEL = 0\n  power_units: NU\n  energy_input_units: MMBtu\n  energy_input_cost_units: USD MMBtu^-1"
     @test sprint(show, "text/plain", fc; context = :compact => true) ==
-          "EnergyInputCurve with power_units NU, energy_input_units MMBtu, energy_input_cost 4.0, energy_input_cost_time_series nothing, startup_energy_input_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), energy_input_type FUEL, and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
+          "EnergyInputCurve with power_units NU, energy_input_units MMBtu, energy_input_cost 4.0, energy_input_cost_units USD MMBtu^-1, energy_input_cost_time_series nothing, startup_energy_input_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), energy_input_type FUEL, and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
 end
 
 @testset "Test MarketBidCost direct struct creation and some scalar cost_function_timeseries interface" begin
@@ -471,6 +476,7 @@ end
             shut_down = get_shut_down(old_cost),
             start_up = get_start_up(old_cost),
             variable_operation_cost = EnergyInputCurve(; energy_input_units = u"MMBtu",
+                energy_input_cost_units = u"USD/MMBtu",
                 value_curve = get_value_curve(old_variable),
                 power_units = get_power_units(old_variable),
                 energy_input_cost_time_series = fuel_key,
@@ -500,6 +506,7 @@ end
                 value_curve = get_value_curve(old_variable),
                 power_units = get_power_units(old_variable),
                 energy_input_cost = 2.0,
+                energy_input_cost_units = u"USD/GJ",
                 energy_input_type = EnergyInputType.HEAT,
             ),
         ),
@@ -510,6 +517,7 @@ end
     @test get_energy_input_cost(updated_variable) == 9.5
     @test isnothing(get_energy_input_cost_time_series(updated_variable))
     @test get_energy_input_type(updated_variable) == EnergyInputType.HEAT
+    @test get_energy_input_cost_units(updated_variable) == u"USD/GJ"
 
     timestamps = range(_TS_RESOLVE_INITIAL_TIME; step = _TS_RESOLVE_RESOLUTION, length = 24)
     prices = collect(1.0:24.0)
@@ -522,6 +530,9 @@ end
         get_energy_input_cost(generator; start_time = _TS_RESOLVE_INITIAL_TIME, len = 3)
     @test TimeSeries.values(resolved) == prices[1:3]
     @test TimeSeries.timestamp(resolved) == collect(timestamps)[1:3]
+    @test get_energy_input_cost_units(
+        get_variable_operation_cost(get_operation_cost(generator)),
+    ) == u"USD/GJ"
 end
 
 @testset "Time-series ORDC resolves variable cost at start_time" begin
@@ -671,7 +682,7 @@ end
             IS.SingleTimeSeries(; name = "energy_input_cost", data = fuel_ta),
         )
     fuel = ThermalGenerationCost(
-        EnergyInputCurve(LinearCurve(1.0), u"MMBtu", fuel_key),
+        EnergyInputCurve(LinearCurve(1.0), u"MMBtu", fuel_key, u"USD/MMBtu"),
         0.0,
         0.0,
         0.0,

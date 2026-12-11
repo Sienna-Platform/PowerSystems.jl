@@ -164,7 +164,12 @@ end
     thermal = first(get_components(ThermalStandard, sys))
     # Ensure thermal has ThermalGenerationCost with EnergyInputCurve
     fc =
-        EnergyInputCurve(InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)), u"MMBtu", 2.5)
+        EnergyInputCurve(
+            InputOutputCurve(IS.QuadraticFunctionData(1, 2, 3)),
+            u"MMBtu",
+            2.5,
+            u"USD/MMBtu",
+        )
     set_operation_cost!(thermal, ThermalGenerationCost(fc, 0.0, 0.0, 0.0))
     expected_energy_input_cost = get_energy_input_cost(thermal)
 

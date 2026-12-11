@@ -665,6 +665,7 @@ function set_energy_input_cost!(
             get_power_units(var_cost),
             get_energy_input_units(var_cost),
             to_set,
+            get_energy_input_cost_units(var_cost),
             get_startup_energy_input_offtake(var_cost),
             get_vom_cost(var_cost),
             get_energy_input_type(var_cost),

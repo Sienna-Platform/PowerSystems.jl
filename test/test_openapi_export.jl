@@ -1911,7 +1911,8 @@ end
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key, u"USD/MMBtu"), 0.0, 0.0,
+                0.0,
             ),
         )
 
@@ -1960,7 +1961,8 @@ end
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", original_key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", original_key, u"USD/MMBtu"),
+                0.0, 0.0, 0.0,
             ),
         )
 
@@ -2034,7 +2036,7 @@ end
     add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
     curve = EnergyInputCurve(;
         value_curve = LinearCurve(8.5, 1.0),
-        energy_input_units = u"MMBtu",
+        energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
         energy_input_cost = 3.2,
         vom_cost = LinearCurve(0.5),
     )

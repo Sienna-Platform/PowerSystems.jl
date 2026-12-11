@@ -885,12 +885,15 @@ end
     @test_throws ArgumentError get_loss(line, u"NU")
     # Fuel in `u"MW*hr"` simplifies to MW per hour; it must not be rebased as power.
     op = get_operation_cost(gen)
-    set_variable_operation_cost!(op, EnergyInputCurve(LinearCurve(7.0), NU, u"MW*hr", 2.0))
+    set_variable_operation_cost!(
+        op,
+        EnergyInputCurve(LinearCurve(7.0), NU, u"MW*hr", 2.0, u"USD/(MW*hr)"),
+    )
     @test_throws ArgumentError get_variable_operation_cost(gen, u"CU")
     for fuel in (u"MMBtu", u"GJ")
         set_variable_operation_cost!(
             op,
-            EnergyInputCurve(LinearCurve(7.0, 1.0), NU, fuel, 2.0),
+            EnergyInputCurve(LinearCurve(7.0, 1.0), NU, fuel, 2.0, u"USD" / fuel),
         )
         fd = get_function_data(get_value_curve(get_variable_operation_cost(gen, u"CU")))
         @test get_proportional_term(fd) ≈ 7.0 * 50.0

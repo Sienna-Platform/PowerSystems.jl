@@ -79,8 +79,13 @@ fuel_curve =
         value_curve = heat_rate_curve,
         energy_input_units = u"GJ",
         energy_input_cost = 20.0,
+        energy_input_cost_units = u"USD/GJ",
     )
 ```
+
+`energy_input_units` is the unit the heat rate counts, and `energy_input_cost_units` the unit the
+fuel price is in. Both are required and may differ: a heat rate in `u"MMBtu"` can carry a price in
+`u"USD/GJ"`.
 
 An [`EnergyInputCurve`](@ref)'s input is fuel by default. For a unit that takes in heat
 rather than fuel, such as a steam turbine fed by a heat recovery steam generator, set
@@ -121,7 +126,7 @@ differing representation of the value curve:
 fuel_curve =
     EnergyInputCurve(;
         value_curve = heat_rate_curve,
-        energy_input_units = u"GJ",
+        energy_input_units = u"GJ", energy_input_cost_units = u"USD/GJ",
         energy_input_cost = 20.0,
     )
 cost = ThermalGenerationCost(;
