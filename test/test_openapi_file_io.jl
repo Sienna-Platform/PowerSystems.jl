@@ -375,12 +375,18 @@ end
 @testset "from_file: a System build failure closes the read-only sidecar" begin
     sys = _file_io_fixture()
     mktempdir() do dir
-        bundle = joinpath(dir, "case")
-        to_file(sys, bundle)
-        @test_throws r"Unsupported kwargs" from_file(
-            bundle; time_series_read_only = true, bogus = 1,
+        PSY._write_bundle(
+            sys,
+            joinpath(dir, PSY.SYSTEM_DOCUMENT_FILE),
+            joinpath(dir, PSY.TIME_SERIES_FILE);
+            units = CU, force = true, pretty = false, write_catalog = true,
         )
-        sys2 = from_file(bundle; time_series_read_only = true)
+        @test isfile(joinpath(dir, "time_series.h5.sqlite"))
+        @test_throws r"Unsupported kwargs" from_file(
+            dir; time_series_read_only = true, bogus = 1,
+        )
+        sys2 = from_file(dir; time_series_read_only = true)
+        @test IS.is_read_only(IS.get_data_store(sys2.data))
         @test !isnothing(get_component(ThermalStandard, sys2, "g1"))
         _close_sidecar_store!(sys2)
     end
