@@ -97,8 +97,7 @@ Filter = t -> (t isa DataType || t isa UnionAll || t isa Function) && nameof(t) 
 
 ```@autodocs
 Modules = [IS]
-Pages   = ["time_series_cache.jl",
-            "time_series_interface.jl",
+Pages   = ["time_series_interface.jl",
             "time_series_structs.jl",
             "store.jl",
             "time_series_parser.jl",

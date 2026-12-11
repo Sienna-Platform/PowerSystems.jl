@@ -436,3 +436,55 @@ end
         end
     end
 end
+
+# Optimization models read raw stored values through the time series readers and fold this
+# factor into a parameter multiplier once at build, so every unit-aware read must be the raw
+# values times `get_time_series_conversion_factor`. A quantity whose read is not linear breaks
+# that fold; adding one to the vocabulary fails the coverage check below until it has a case.
+@testset "Time series units labels: every unit-aware read is raw values times the factor" begin
+    sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
+    bus = get_component(ACBus, sys, "b1")
+    battery = EnergyReservoirStorage(nothing)
+    set_bus!(battery, bus)
+    set_storage_capacity!(battery, 4.0u"CU")
+    set_conversion_factor!(battery, 1.0)
+    add_component!(sys, battery)
+    function add_reservoir!(level_type)
+        reservoir = HydroReservoir(nothing)
+        set_name!(reservoir, string(level_type))
+        set_level_data_type!(reservoir, level_type)
+        add_component!(sys, reservoir)
+        return reservoir
+    end
+    volume_reservoir = add_reservoir!(ReservoirDataType.USABLE_VOLUME)
+    head_reservoir = add_reservoir!(ReservoirDataType.HEAD)
+
+    stamps = range(DateTime("2020-01-01"); step = Hour(1), length = 3)
+    raw = [0.2, 0.4, 0.8]
+    ta = TimeSeries.TimeArray(stamps, raw)
+    # (quantity, owner, labels, units to read in)
+    cases = [
+        (:ActivePower, gen, (per_unit_of = "base_power",), (u"SU", u"NU", u"CU")),
+        (:ReactivePower, gen, (per_unit_of = "base_power",), (u"SU", u"NU", u"CU")),
+        (:ApparentPower, gen, (per_unit_of = "base_power",), (u"SU", u"NU", u"CU")),
+        (:ActivePower, gen, (units = "MW",), (u"SU", u"CU", u"NU")),
+        (:Energy, battery, (per_unit_of = "storage_capacity",), (u"SU*hr", u"NU", u"CU")),
+        (:Energy, battery, (units = "MW*hr",), (u"SU*hr", u"CU")),
+        (:Volume, volume_reservoir, (units = "m^3",), (u"NU",)),
+        (:VolumeFlowRate, volume_reservoir, (units = "m^3/s",), (u"NU",)),
+        (:Head, head_reservoir, (units = "m",), (u"NU",)),
+        (:Elevation, gen, (units = "m",), (u"NU",)),
+    ]
+    @test Set(first.(cases)) == Set(keys(PSY.TIME_SERIES_QUANTITIES))
+    for (i, (quantity, owner, labels, read_units)) in enumerate(cases)
+        name = "$(quantity)_$i"
+        add_time_series!(sys, owner,
+            SingleTimeSeries(name, ta; quantity_kind = string(quantity), labels...))
+        md = get_time_series_metadata(SingleTimeSeries, owner, name)
+        for units in read_units
+            factor = get_time_series_conversion_factor(owner, md, units)
+            @test get_time_series_values(SingleTimeSeries, owner, name, units) ≈
+                  raw .* factor
+        end
+    end
+end

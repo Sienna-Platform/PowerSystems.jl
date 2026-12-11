@@ -427,12 +427,10 @@ export MotorLoadTechnology
 export HydroTurbineType
 export ReservoirLocation
 
-# from IS time_series_structs.jl, time_series_cache.jl
+# from IS time_series_structs.jl
 export TimeSeriesKey
 export TimeSeriesMetadata
 export TimeSeriesCounts
-export ForecastCache
-export StaticTimeSeriesCache
 export ForecastReader
 export ForecastReaderEntry
 export StaticTimeSeriesReader
@@ -565,9 +563,6 @@ export get_static_time_series_reader_entries
 export get_num_static_time_series_groups
 export get_scenario_count
 export get_percentiles
-export get_next_time_series_array!
-export get_next_time
-export reset!
 export get_horizon
 export get_forecast_initial_times
 export list_time_series_metadata
@@ -802,8 +797,6 @@ import InfrastructureSystems:
     NonSequentialTimeSeries,
     DeterministicSingleTimeSeries,
     Scenarios,
-    ForecastCache,
-    StaticTimeSeriesCache,
     ForecastReader,
     ForecastReaderEntry,
     StaticTimeSeriesReader,
@@ -865,6 +858,18 @@ import InfrastructureSystems:
     get_time_series_key,
     get_association_id,
     get_time_series_hash,
+    # System-level time series interface: the System methods extend these IS functions, so
+    # code that holds the system as an opaque IS container dispatches to PSY's methods.
+    get_forecast_initial_timestamp,
+    get_forecast_interval,
+    get_forecast_summary_table,
+    get_time_series_counts,
+    get_time_series_counts_by_type,
+    build_forecast_reader,
+    build_static_time_series_reader,
+    transform_single_time_series!,
+    stores_time_series_in_memory,
+    check_time_series_consistency,
     read_forecast_window!,
     get_forecast_window,
     get_forecast_reader_timeline,
@@ -878,9 +883,6 @@ import InfrastructureSystems:
     show_time_series,
     get_scenario_count, # Scenario Forecast Exports
     get_percentiles, # Probabilistic Forecast Exports
-    get_next_time_series_array!,
-    get_next_time,
-    reset!,
     has_supplemental_attributes,
     get_base_value,
     set_base_value!,
