@@ -229,6 +229,9 @@ function convert_cost_to_openapi(cost::EnergyInputCurve)
         energy_input_units = PC.EnergyInputUnit(
             _energy_input_units_to_wire(get_energy_input_units(cost)),
         ),
+        energy_input_cost_units = PC.EnergyInputUnit(
+            _energy_input_cost_units_to_wire(get_energy_input_cost_units(cost)),
+        ),
         energy_input_cost_time_series = _energy_input_cost_time_series_id(
             IS.get_energy_input_cost_time_series(cost),
         ),

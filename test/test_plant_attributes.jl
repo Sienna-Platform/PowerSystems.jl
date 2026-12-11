@@ -1506,7 +1506,7 @@ end
 function _duct_curve(; kwargs...)
     return EnergyInputCurve(;
         value_curve = LinearCurve(8.5),
-        energy_input_units = u"MMBtu",
+        energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
         energy_input_cost = 3.2,
         kwargs...,
     )
@@ -1589,8 +1589,13 @@ end
 
 @testset "Removing a steam turbine drops its duct firing" begin
     sys, _, ca, block = _duct_firing_block_system()
-    set_duct_firing!(block, ca, DuctFiring(;
-        active_power_limits = (min = 0.0, max = 40.0), energy_input_curve = _duct_curve()))
+    set_duct_firing!(
+        block,
+        ca,
+        DuctFiring(;
+            active_power_limits = (min = 0.0, max = 40.0),
+            energy_input_curve = _duct_curve()),
+    )
     remove_component!(sys, ca)
     @test isempty(get_duct_firing(block))
     @test isempty(get_hrsg_ca_map(block))

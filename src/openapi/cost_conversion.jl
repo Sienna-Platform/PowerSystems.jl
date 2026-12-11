@@ -267,6 +267,30 @@ _energy_input_units_from_wire(f::PC.EnergyInputCurve) =
         )
     end
 
+# The price is in USD per one wire energy unit, so the wire names only that energy unit.
+const _ENERGY_INPUT_COST_UNITS_TO_WIRE =
+    Dict(CommodityUnits.USD / v => k for (k, v) in _ENERGY_INPUT_UNITS_FROM_WIRE)
+
+_energy_input_cost_units_from_wire(f::PC.EnergyInputCurve) =
+    get(_ENERGY_INPUT_UNITS_FROM_WIRE, f.energy_input_cost_units.value) do
+        throw(
+            ArgumentError(
+                "convert_cost: unknown EnergyInputCurve.energy_input_cost_units $(f.energy_input_cost_units.value)",
+            ),
+        )
+    end
+
+_energy_input_cost_units_to_wire(u) =
+    get(_ENERGY_INPUT_COST_UNITS_TO_WIRE, u) do
+        throw(
+            ArgumentError(
+                "cannot export an EnergyInputCurve priced in $u: the schema states the price " *
+                "in USD per one of " *
+                join(sort!(collect(keys(_ENERGY_INPUT_UNITS_FROM_WIRE))), ", "),
+            ),
+        )
+    end
+
 _energy_input_units_to_wire(u) =
     get(_ENERGY_INPUT_UNITS_TO_WIRE, u) do
         throw(
@@ -305,6 +329,8 @@ function convert_cost(f::PC.EnergyInputCurve, store)
             value_curve = value_curve,
             power_units = units,
             energy_input_units = _energy_input_units_from_wire(f),
+            energy_input_cost_units = CommodityUnits.USD /
+                                      _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
             startup_energy_input_offtake = _startup_energy_input_offtake(
@@ -353,6 +379,8 @@ function convert_cost(f::PC.EnergyInputCurve)
             value_curve = value_curve,
             power_units = units,
             energy_input_units = _energy_input_units_from_wire(f),
+            energy_input_cost_units = CommodityUnits.USD /
+                                      _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
             startup_energy_input_offtake = _startup_energy_input_offtake(

@@ -33,7 +33,7 @@ heat_rate_curve = PiecewisePointCurve([
 # Create an EnergyInputCurve with an initial scalar fuel cost
 fuel_curve = EnergyInputCurve(;
     value_curve = heat_rate_curve,
-    energy_input_units = u"GJ",
+    energy_input_units = u"GJ", energy_input_cost_units = u"USD/GJ",
     energy_input_cost = 5.0,  # Initial fuel cost: $5.0/GJ
 )
 
