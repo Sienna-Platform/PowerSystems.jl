@@ -272,6 +272,7 @@ const _ENERGY_INPUT_COST_UNITS_TO_WIRE =
     Dict(CommodityUnits.USD / v => k for (k, v) in _ENERGY_INPUT_UNITS_FROM_WIRE)
 
 _energy_input_cost_units_from_wire(f::PC.EnergyInputCurve) =
+    CommodityUnits.USD /
     get(_ENERGY_INPUT_UNITS_FROM_WIRE, f.energy_input_cost_units.value) do
         throw(
             ArgumentError(
@@ -329,8 +330,7 @@ function convert_cost(f::PC.EnergyInputCurve, store)
             value_curve = value_curve,
             power_units = units,
             energy_input_units = _energy_input_units_from_wire(f),
-            energy_input_cost_units = CommodityUnits.USD /
-                                      _energy_input_cost_units_from_wire(f),
+            energy_input_cost_units = _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
             startup_energy_input_offtake = _startup_energy_input_offtake(
@@ -379,8 +379,7 @@ function convert_cost(f::PC.EnergyInputCurve)
             value_curve = value_curve,
             power_units = units,
             energy_input_units = _energy_input_units_from_wire(f),
-            energy_input_cost_units = CommodityUnits.USD /
-                                      _energy_input_cost_units_from_wire(f),
+            energy_input_cost_units = _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
             startup_energy_input_offtake = _startup_energy_input_offtake(
