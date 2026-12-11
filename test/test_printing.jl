@@ -410,3 +410,14 @@ end
     _, gen = _sys_with_thermal()
     @test !occursin("p.u. on the component base", sprint(show_component, gen))
 end
+
+@testset "Compact show of Area does not expand out_of_area_loads" begin
+    area = Area(nothing)
+    bus = ACBus(nothing)
+    load = PowerLoad(nothing)
+    set_area!(bus, area)
+    set_bus!(load, bus)
+    set_out_of_area_loads!(area, ElectricLoad[load])
+    @test !occursin("PowerLoad(", sprint(show, area))
+    @test occursin("1-element Vector{ElectricLoad}", sprint(show, load))
+end

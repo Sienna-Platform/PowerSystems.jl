@@ -55,7 +55,7 @@ A hydropower generator that must have a [`HydroReservoir`](@ref) attached, suita
 - `ramp_limits::Union{Nothing, UpDown}`: (default: `nothing`) Ramp up and ramp down limits (MW/min), validation range: `(0, nothing)`
 - `time_limits::Union{Nothing, UpDown}`: (default: `nothing`) Minimum up and Minimum down time limits in minutes, validation range: `(0, nothing)`
 - `outflow_limits::Union{Nothing, MinMax}`: (default: `nothing`) Turbine outflow limits in m3/s. Set to `Nothing` if not applicable
-- `efficiency::Float64`: (default: `1.0`) Turbine efficiency [0, 1.0], validation range: `(0, 1)`
+- `efficiency::Float64`: (default: `1.0`) Turbine efficiency (0, 1.0]. Must be greater than zero, validation range: `(0, 1)`
 - `turbine_type::HydroTurbineType.Value`: (default: `HydroTurbineType.UNKNOWN`) Type of the turbine
 - `conversion_factor::Float64`: (default: `1.0`) Conversion factor from flow/volume to energy: m^3 -> p.u-hr
 - `prime_mover_type::PrimeMovers.Value`: (default: `PrimeMovers.HY`) Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)
@@ -102,7 +102,7 @@ mutable struct HydroTurbine <: HydroUnit
     time_limits::Union{Nothing, UpDown}
     "Turbine outflow limits in m3/s. Set to `Nothing` if not applicable"
     outflow_limits::Union{Nothing, MinMax}
-    "Turbine efficiency [0, 1.0]"
+    "Turbine efficiency (0, 1.0]. Must be greater than zero"
     efficiency::Float64
     "Type of the turbine"
     turbine_type::HydroTurbineType.Value

@@ -416,8 +416,7 @@ function to_openapi(conv::InterconnectingConverter, refs::OpenAPIRefs, ::Natural
 end
 
 # ── GenericArcImpedance ─────────────────────────────────────────────────────────
-# `parameter_units` is stated rather than derived: the import side only accepts
-# "COMPONENT_BASE", so that is what export writes.
+# `r`/`x` are per-unit on `base_power`; the schema fixes that basis.
 
 function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::ComponentBaseUnit)
     return PO.GenericArcImpedance(;
@@ -431,7 +430,6 @@ function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::ComponentB
         ),
         arc = component_id(refs, get_arc(branch)),
         base_power = get_base_power(refs),
-        parameter_units = PO.ImpedanceUnitBasis("COMPONENT_BASE"),
         r = get_r(branch, u"SU"),
         x = get_x(branch, u"SU"),
         power_units = _power_units_string(CU),
@@ -451,7 +449,6 @@ function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::NaturalUni
         ),
         arc = component_id(refs, get_arc(branch)),
         base_power = sbp,
-        parameter_units = PO.ImpedanceUnitBasis("COMPONENT_BASE"),
         r = get_r(branch, u"SU"),
         x = get_x(branch, u"SU"),
         power_units = _power_units_string(NU),
@@ -459,8 +456,8 @@ function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::NaturalUni
 end
 
 # ── SeriesCompensator ──────────────────────────────────────────────────────────
-# As `GenericArcImpedance`: export writes the "COMPONENT_BASE" `parameter_units` the import
-# side accepts; `r`/`x` are system-base pu in both methods.
+# Export writes the "COMPONENT_BASE" `parameter_units` the import side accepts; `r`/`x` are
+# system-base pu in both methods.
 
 function to_openapi(branch::SeriesCompensator, refs::OpenAPIRefs, ::ComponentBaseUnit)
     return _series_compensator_to_openapi(branch, refs, 1.0, CU)
