@@ -24,7 +24,7 @@ Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 # IS4 carries the association-id keys and the arrays-only sidecar (IS #632, merged), the
 # EnumX move this branch follows (IS #643, merged), and InfraStore 0.14 is registered with
 # its own native library - the co-dev pins are retired.
-InfrastructureSystems = {url = "https://github.com/Sienna-Platform/InfrastructureSystems.jl.git", rev = "IS4"}
+InfrastructureSystems = {url = "https://github.com/Sienna-Platform/InfrastructureSystems.jl.git", rev = "rh/energy-input-curve"}
 
 [compat]
 Dates = "1"

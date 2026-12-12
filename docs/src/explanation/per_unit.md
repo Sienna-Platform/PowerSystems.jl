@@ -139,7 +139,7 @@ Notes:
   - Time-series retrieval passes a units argument to two-argument scaling-factor
     multipliers; the default for PowerSystems components is the `SU` marker. One-argument multipliers
     (custom closures) are still invoked with the owner only.
-  - `CostCurve`/`FuelCurve` take the marker instances (`NaturalUnit()`,
+  - `CostCurve`/`EnergyInputCurve` take the marker instances (`NaturalUnit()`,
     `SystemBaseUnit()`, `ComponentBaseUnit()`) for `power_units`.
 
 ## Defining components

@@ -16,7 +16,7 @@ _power_units_to_string(
     ::ProductionVariableCostCurve,
 ) = IC.UnitSystem("COMPONENT_BASE")
 
-"""`CostCurve.power_units`/`FuelCurve.power_units` carry no system-base member — a curve whose
+"""`CostCurve.power_units`/`EnergyInputCurve.power_units` carry no system-base member — a curve whose
 per-unit data is on the system base is expected to record that base in the owning component's
 `base_power` and ride as `COMPONENT_BASE`. This converter is handed the curve alone (see the
 `convert_cost_to_openapi(get_operation_cost(gen))` call sites), so it can neither check that the
@@ -206,11 +206,12 @@ function convert_cost_to_openapi(curve::TimeSeriesAverageRateCurve)
     )
 end
 
-# ── fuel_cost: PSY splits it into `fuel_cost`/`fuel_cost_time_series` — exactly one set ──
+# ── energy_input_cost: PSY splits it into `energy_input_cost`/`energy_input_cost_time_series` — exactly one set ──
 
-_fuel_cost_time_series_id(fuel_cost) = _key_association_id(fuel_cost)
+_energy_input_cost_time_series_id(energy_input_cost) =
+    _key_association_id(energy_input_cost)
 
-# ── ProductionVariableCostCurve: CostCurve / FuelCurve ─────────────────────────
+# ── ProductionVariableCostCurve: CostCurve / EnergyInputCurve ─────────────────────────
 
 function convert_cost_to_openapi(cost::CostCurve)
     return PC.CostCurve(;
@@ -220,16 +221,25 @@ function convert_cost_to_openapi(cost::CostCurve)
     )
 end
 
-function convert_cost_to_openapi(cost::FuelCurve)
-    return PC.FuelCurve(;
+function convert_cost_to_openapi(cost::EnergyInputCurve)
+    return PC.EnergyInputCurve(;
         power_units = _power_units_to_string(get_power_units(cost), cost),
         value_curve = PC.ValueCurve(convert_cost_to_openapi(get_value_curve(cost))),
-        fuel_cost = get_fuel_cost(cost),
-        fuel_units = PC.FuelUnit(_fuel_units_to_wire(get_fuel_units(cost))),
-        fuel_cost_time_series = _fuel_cost_time_series_id(
-            IS.get_fuel_cost_time_series(cost),
+        energy_input_cost = get_energy_input_cost(cost),
+        energy_input_units = PC.EnergyInputUnit(
+            _energy_input_units_to_wire(get_energy_input_units(cost)),
+        ),
+        energy_input_cost_units = PC.EnergyInputUnit(
+            _energy_input_cost_units_to_wire(get_energy_input_cost_units(cost)),
+        ),
+        energy_input_cost_time_series = _energy_input_cost_time_series_id(
+            IS.get_energy_input_cost_time_series(cost),
+        ),
+        startup_energy_input_offtake = convert_cost_to_openapi(
+            get_startup_energy_input_offtake(cost),
         ),
         vom_cost = convert_cost_to_openapi(get_vom_cost(cost)),
+        energy_input_type = PC.EnergyInputType(string(get_energy_input_type(cost))),
     )
 end
 

@@ -1,3 +1,26 @@
+@testset "convert_cost: EnergyInputCurve price unit" begin
+    curve = EnergyInputCurve(;
+        value_curve = LinearCurve(9.5),
+        energy_input_units = PSY.MMBtu,
+        energy_input_cost = 3.3,
+        energy_input_cost_units = u"USD/GJ",
+    )
+    wire = PSY.convert_cost_to_openapi(curve)
+    @test wire.energy_input_units.value == "MMBTU"
+    @test wire.energy_input_cost_units.value == "GJ"
+    back = PSY.convert_cost(wire)
+    @test back == curve
+    @test get_energy_input_cost_units(back) == u"USD/GJ"
+    # A price unit the wire enum cannot name is refused, not written as a wrong unit.
+    per_mwh = EnergyInputCurve(;
+        value_curve = LinearCurve(9.5),
+        energy_input_units = PSY.MMBtu,
+        energy_input_cost = 30.0,
+        energy_input_cost_units = u"USD/(MW*hr)",
+    )
+    @test_throws ArgumentError PSY.convert_cost_to_openapi(per_mwh)
+end
+
 # Cost/curve shapes constructed directly from PowerCoreOpenAPIModels kwargs (PC = PSY.PC),
 
 _po_linear_io(prop, const_) = PSY.PC.InputOutputCurve(;
@@ -97,7 +120,7 @@ end
     @test_throws ErrorException PSY.convert_cost_to_openapi(sb_curve)
 end
 
-@testset "convert_cost: CostCurve and FuelCurve" begin
+@testset "convert_cost: CostCurve and EnergyInputCurve" begin
     cc = PSY.convert_cost(_po_cost_curve())
     @test cc isa CostCurve{LinearCurve, NaturalUnit}
     @test get_function_data(get_value_curve(cc)) == LinearFunctionData(10.0, 5.0)
@@ -107,8 +130,9 @@ end
     @test get_vom_cost(cc_with_vom) == LinearCurve(2.0, 0.0)
 
     fc = PSY.convert_cost(
-        PSY.PC.FuelCurve(;
-            fuel_units = PSY.PC.FuelUnit("MMBTU"),
+        PSY.PC.EnergyInputCurve(;
+            energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(
                 PSY.PC.IncrementalCurve(;
@@ -121,34 +145,60 @@ end
                     initial_input = 50.0,
                 ),
             ),
-            fuel_cost = 3.5,
+            energy_input_cost = 3.5,
             vom_cost = _po_linear_io(0.0, 0.0),
         ),
     )
-    @test fc isa FuelCurve
-    @test get_fuel_cost(fc) == 3.5
+    @test fc isa EnergyInputCurve
+    @test get_energy_input_cost(fc) == 3.5
     @test get_vom_cost(fc) == LinearCurve(0.0)
 
-    @test get_fuel_units(fc) == PSY.MMBtu
+    @test get_energy_input_units(fc) == PSY.MMBtu
 
-    # Every FuelUnit the schema allows round-trips.
+    # Every EnergyInputUnit the schema allows round-trips.
     fc_gj = PSY.convert_cost(
-        PSY.PC.FuelCurve(;
-            fuel_units = PSY.PC.FuelUnit("GJ"),
+        PSY.PC.EnergyInputCurve(;
+            energy_input_units = PSY.PC.EnergyInputUnit("GJ"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("GJ"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
-            fuel_cost = 3.5,
+            energy_input_cost = 3.5,
             vom_cost = _po_linear_io(0.0, 0.0),
         ),
     )
-    @test get_fuel_units(fc_gj) == u"GJ"
-    @test PSY.convert_cost_to_openapi(fc_gj).fuel_units.value == "GJ"
-    @test PSY.convert_cost_to_openapi(fc).fuel_units.value == "MMBTU"
+    @test get_energy_input_units(fc_gj) == u"GJ"
+    @test PSY.convert_cost_to_openapi(fc_gj).energy_input_units.value == "GJ"
+    @test PSY.convert_cost_to_openapi(fc).energy_input_units.value == "MMBTU"
 
     # A unit IS accepts but the schema's enum can't express is refused on export.
     @test_throws ArgumentError PSY.convert_cost_to_openapi(
-        FuelCurve(; value_curve = LinearCurve(1.0), fuel_units = u"L", fuel_cost = 3.5),
+        EnergyInputCurve(;
+            value_curve = LinearCurve(1.0),
+            energy_input_units = u"L", energy_input_cost_units = u"USD/L",
+            energy_input_cost = 3.5,
+        ),
     )
+
+    # A curve without energy_input_type on the wire reads as fuel, with no startup offtake.
+    @test get_energy_input_type(fc) == EnergyInputType.FUEL
+    @test PSY.get_startup_energy_input_offtake(fc) == LinearCurve(0.0)
+end
+
+@testset "convert_cost: EnergyInputCurve keeps its input type and startup offtake" begin
+    heat = EnergyInputCurve(;
+        value_curve = LinearCurve(7.2, 12.5),
+        energy_input_units = PSY.MMBtu, energy_input_cost_units = u"USD" / PSY.MMBtu,
+        energy_input_cost = 0.0,
+        startup_energy_input_offtake = LinearCurve(0.0, 40.0),
+        energy_input_type = EnergyInputType.HEAT,
+    )
+    wire = PSY.convert_cost_to_openapi(heat)
+    @test wire.energy_input_type.value == "HEAT"
+    @test wire.variable_cost_type == "ENERGY_INPUT"
+    back = PSY.convert_cost(wire)
+    @test back == heat
+    @test get_energy_input_type(back) == EnergyInputType.HEAT
+    @test PSY.get_startup_energy_input_offtake(back) == LinearCurve(0.0, 40.0)
 end
 
 @testset "convert_cost: vom_cost must be LINEAR" begin
@@ -352,11 +402,12 @@ end
     @test_throws ErrorException PSY.convert_reserve_variable(_po_cost_curve())
 end
 
-@testset "convert_cost: FuelCurve fuel_cost/fuel_cost_time_series are mutually exclusive" begin
+@testset "convert_cost: EnergyInputCurve energy_input_cost/energy_input_cost_time_series are mutually exclusive" begin
     # Neither set.
     @test_throws ErrorException PSY.convert_cost(
-        PSY.PC.FuelCurve(;
-            fuel_units = PSY.PC.FuelUnit("MMBTU"),
+        PSY.PC.EnergyInputCurve(;
+            energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
             vom_cost = _po_linear_io(0.0, 0.0),
@@ -365,22 +416,23 @@ end
     # Both set — a document naming both is malformed regardless of whether either id
     # resolves, so this errors before ever touching a store.
     @test_throws ErrorException PSY.convert_cost(
-        PSY.PC.FuelCurve(;
-            fuel_units = PSY.PC.FuelUnit("MMBTU"),
+        PSY.PC.EnergyInputCurve(;
+            energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
-            fuel_cost = 3.5,
-            fuel_cost_time_series = 7,
+            energy_input_cost = 3.5,
+            energy_input_cost_time_series = 7,
             vom_cost = _po_linear_io(0.0, 0.0),
         ),
     )
 end
 
-@testset "convert_cost: FuelCurve with a time-series value curve and a fixed fuel_cost" begin
+@testset "convert_cost: EnergyInputCurve with a time-series value curve and a fixed energy_input_cost" begin
     # A doubly-TS-backed shape only in the sense that the store binding is exercised twice
     # over: `value_curve` is a TIME_SERIES_INCREMENTAL curve (needs the store) while
-    # `fuel_cost` is a plain scalar (does not). The 1-arg ambient form must resolve the
-    # store for the value curve regardless of which form `fuel_cost` takes.
+    # `energy_input_cost` is a plain scalar (does not). The 1-arg ambient form must resolve the
+    # store for the value curve regardless of which form `energy_input_cost` takes.
     store = IS.Store(; in_memory = true)
     try
         # `LinearFunctionData` values, not bare floats: the wire type below is a
@@ -412,8 +464,9 @@ end
 
         fc = PSY._with_import_store(store) do
             PSY.convert_cost(
-                PSY.PC.FuelCurve(;
-                    fuel_units = PSY.PC.FuelUnit("MMBTU"),
+                PSY.PC.EnergyInputCurve(;
+                    energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+                    energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
                     power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
                     value_curve = PSY.PC.ValueCurve(
                         PSY.PC.TimeSeriesIncrementalCurve(;
@@ -425,29 +478,30 @@ end
                             initial_input_association_id = nothing,
                         ),
                     ),
-                    fuel_cost = 3.5,
+                    energy_input_cost = 3.5,
                     vom_cost = _po_linear_io(0.0, 0.0),
                 ),
             )
         end
-        @test fc isa FuelCurve
-        @test get_fuel_cost(fc) == 3.5
-        @test get_fuel_cost_time_series(fc) === nothing
+        @test fc isa EnergyInputCurve
+        @test get_energy_input_cost(fc) == 3.5
+        @test get_energy_input_cost_time_series(fc) === nothing
         @test get_function_data(get_value_curve(fc)) isa PSY.TimeSeriesFunctionData
     finally
         IS.close!(store)
     end
 end
 
-@testset "convert_cost: FuelCurve/MarketBidTimeSeriesCost need a bound import store" begin
-    # `fuel_cost_time_series` present but no active `from_openapi(System, doc)` import bound:
+@testset "convert_cost: EnergyInputCurve/MarketBidTimeSeriesCost need a bound import store" begin
+    # `energy_input_cost_time_series` present but no active `from_openapi(System, doc)` import bound:
     # the 1-arg ambient form errors rather than silently treating it as absent.
     @test_throws ErrorException PSY.convert_cost(
-        PSY.PC.FuelCurve(;
-            fuel_units = PSY.PC.FuelUnit("MMBTU"),
+        PSY.PC.EnergyInputCurve(;
+            energy_input_units = PSY.PC.EnergyInputUnit("MMBTU"),
+            energy_input_cost_units = PSY.PC.EnergyInputUnit("MMBTU"),
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             value_curve = PSY.PC.ValueCurve(_po_linear_io(1.0, 0.0)),
-            fuel_cost_time_series = 7,
+            energy_input_cost_time_series = 7,
             vom_cost = _po_linear_io(0.0, 0.0),
         ),
     )
@@ -620,7 +674,12 @@ end
     set_operation_cost!(
         gen,
         ThermalGenerationCost(;
-            variable_operation_cost = FuelCurve(LinearCurve(1.0), u"MMBtu", key),
+            variable_operation_cost = EnergyInputCurve(
+                LinearCurve(1.0),
+                u"MMBtu",
+                key,
+                u"USD/MMBtu",
+            ),
             fixed = 0.0, start_up = 0.0, shut_down = 0.0,
         ),
     )

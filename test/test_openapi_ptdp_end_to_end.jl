@@ -163,7 +163,7 @@ end
 """
 Give one `ThermalStandard` in `sys` a `MarketBidTimeSeriesCost` (`minimum_energy_offer`, `shut_down`,
 `start_up`, and both offer curves all time-series-backed, via `make_market_bid_ts_curve`) and
-another a `FuelCurve` with `fuel_cost_time_series` set instead of a fixed `fuel_cost`. Both
+another an `EnergyInputCurve` with `energy_input_cost_time_series` set instead of a fixed `energy_input_cost`. Both
 generators' new series are staged onto `sys`'s own (adopted) time series store, exactly like
 any other `add_time_series!` call a user would make.
 
@@ -204,7 +204,7 @@ function _ptdp_e2e_attach_ts_costs!(sys::System)
     no_load_ts = _sts("no_load_mb", linear_values)
     shut_down_ts = _sts("shut_down_mb", linear_values)
     start_up_ts = _sts("start_up_mb", start_up_values)
-    fuel_ts = _sts("fuel_cost_ts", fuel_values)
+    fuel_ts = _sts("energy_input_cost_ts", fuel_values)
 
     inc_key = add_time_series!(sys, market_bid_gen, inc_ts)
     dec_key = add_time_series!(sys, market_bid_gen, dec_ts)
@@ -223,11 +223,12 @@ function _ptdp_e2e_attach_ts_costs!(sys::System)
     set_operation_cost!(market_bid_gen, market_bid_cost)
 
     old_variable = get_variable_operation_cost(get_operation_cost(fuel_gen))
-    new_variable = FuelCurve(; fuel_units = u"MMBtu",
+    new_variable = EnergyInputCurve(; energy_input_units = u"MMBtu",
+        energy_input_cost_units = u"USD/MMBtu",
         value_curve = get_value_curve(old_variable),
         power_units = get_power_units(old_variable),
-        fuel_cost_time_series = fuel_key,
-        startup_fuel_offtake = IS.get_startup_fuel_offtake(old_variable),
+        energy_input_cost_time_series = fuel_key,
+        startup_energy_input_offtake = IS.get_startup_energy_input_offtake(old_variable),
         vom_cost = get_vom_cost(old_variable),
     )
     old_cost = get_operation_cost(fuel_gen)
@@ -253,7 +254,7 @@ function _ptdp_e2e_attach_ts_costs!(sys::System)
         (market_bid_id, "no_load_mb", resolution) => no_load_ts,
         (market_bid_id, "shut_down_mb", resolution) => shut_down_ts,
         (market_bid_id, "start_up_mb", resolution) => start_up_ts,
-        (fuel_id, "fuel_cost_ts", resolution) => fuel_ts,
+        (fuel_id, "energy_input_cost_ts", resolution) => fuel_ts,
     )
     return (get_name(market_bid_gen), keys, get_name(fuel_gen), fuel_key, new_staged)
 end
@@ -281,9 +282,9 @@ function _ptdp_e2e_check_ts_costs(
 
     fuel_gen = get_component(ThermalStandard, sys, fuel_gen_name)
     variable = get_variable_operation_cost(get_operation_cost(fuel_gen))
-    @test variable isa FuelCurve
-    @test isnothing(get_fuel_cost(variable))
-    @test IS.get_fuel_cost_time_series(variable) == fuel_key
+    @test variable isa EnergyInputCurve
+    @test isnothing(get_energy_input_cost(variable))
+    @test IS.get_energy_input_cost_time_series(variable) == fuel_key
     return nothing
 end
 
@@ -538,7 +539,7 @@ end
             @test TimeSeries.values(IS.get_time_array(attr_ts2)) == attr_series_values
 
             # (g) one RTS thermal gets a time-series-backed `MarketBidTimeSeriesCost`, another
-            # a `FuelCurve` with `fuel_cost_time_series` — proof that the association-id-bearing
+            # an `EnergyInputCurve` with `energy_input_cost_time_series` — proof that the association-id-bearing
             # cost converters round-trip through the full document machinery, not just
             # direct `convert_cost`/`convert_cost_to_openapi` calls.
             market_bid_gen_name, ts_cost_keys, fuel_gen_name, fuel_ts_key, new_staged =

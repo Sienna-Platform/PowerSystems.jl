@@ -923,20 +923,20 @@ const PSY = PowerSystems
         # A component that was never added still fails loudly
         @test_throws ArgumentError remove_component!(sys, HydroTurbine(nothing))
 
-        # A unit feeding two HRSGs of a block leaves both
-        ct = ThermalStandard(nothing)
-        ct.bus = get_component(ACBus, sys, "bus1")
-        ct.name = "ct"
-        ct.prime_mover_type = PrimeMovers.CT
-        add_component!(sys, ct)
+        # A steam turbine fed by two HRSGs of a block leaves both
+        ca = ThermalStandard(nothing)
+        ca.bus = get_component(ACBus, sys, "bus1")
+        ca.name = "ca"
+        ca.prime_mover_type = PrimeMovers.CA
+        add_component!(sys, ca)
         block = CombinedCycleBlock(;
             name = "Block",
             configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
         )
-        add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
-        add_supplemental_attribute!(sys, ct, block; hrsg_number = 2)
-        remove_component!(sys, ct)
-        @test isempty(get_hrsg_ct_map(block))
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+        add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
+        remove_component!(sys, ca)
+        @test isempty(get_hrsg_ca_map(block))
     end
 
     @testset "Duplicate generator rejection for RenewablePowerPlant" begin
@@ -999,15 +999,15 @@ const PSY = PowerSystems
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
-        add_supplemental_attribute!(
+        # A CT feeds a single HRSG, so a second HRSG throws
+        @test_throws r"each CT feeds a single HRSG" add_supplemental_attribute!(
             sys, ct_gen, cc_block; hrsg_number = 2,
         )
         # Adding the same CA again should throw
         @test_throws IS.ArgumentError add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 1,
         )
-        # Adding to a different hrsg should not throw
+        # A CA can receive from a second HRSG
         add_supplemental_attribute!(
             sys, ca_gen, cc_block; hrsg_number = 2,
         )
@@ -1017,11 +1017,11 @@ const PSY = PowerSystems
         hrsg_ca_map = get_hrsg_ca_map(cc_block)
         ct_hrsg_map = get_ct_hrsg_map(cc_block)
         ca_hrsg_map = get_ca_hrsg_map(cc_block)
-        @test length(hrsg_ct_map) == 2
+        @test length(hrsg_ct_map) == 1
         @test length(hrsg_ct_map[1]) == 1
         @test length(hrsg_ca_map) == 2
         @test length(hrsg_ca_map[1]) == 1
-        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1, 2]
+        @test ct_hrsg_map[IS.get_id(ct_gen)] == [1]
         @test ca_hrsg_map[IS.get_id(ca_gen)] == [1, 2]
     end
 
@@ -1501,4 +1501,102 @@ const PSY = PowerSystems
         @test gen1_restored_uuid in excl_map[1]
         @test gen2_restored_uuid in excl_map[2]
     end
+end
+
+function _duct_curve(; kwargs...)
+    return EnergyInputCurve(;
+        value_curve = LinearCurve(8.5),
+        energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
+        energy_input_cost = 3.2,
+        kwargs...,
+    )
+end
+
+function _duct_firing_block_system()
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    ct = ThermalStandard(nothing)
+    ct.bus = bus
+    ct.name = "ct"
+    ct.prime_mover_type = PrimeMovers.CT
+    add_component!(sys, ct)
+    ca = ThermalStandard(nothing)
+    ca.bus = bus
+    ca.name = "ca"
+    ca.prime_mover_type = PrimeMovers.CA
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    return sys, ct, ca, block
+end
+
+@testset "DuctFiring validation" begin
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
+    @test get_energy_input_type(get_energy_input_curve(duct)) == EnergyInputType.FUEL
+
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 10.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = -1.0, max = 5.0), energy_input_curve = _duct_curve())
+    @test_throws r"0 <= min <= max" DuctFiring(;
+        active_power_limits = (min = 0.0, max = Inf), energy_input_curve = _duct_curve())
+    @test_throws r"must take FUEL" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; energy_input_type = EnergyInputType.HEAT))
+    @test_throws r"natural units \(MW\)" DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve(; power_units = IS.SystemBaseUnit()))
+end
+
+@testset "CombinedCycleBlock hrsg_heat_loss and duct firing" begin
+    @test get_hrsg_heat_loss(
+        CombinedCycleBlock(; name = "b", configuration = CombinedCycleConfiguration.Other),
+    ) == 0.0
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
+    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+    @test_throws r"CT unit id 7 is mapped to HRSGs \[1, 2\]" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other,
+        hrsg_ct_map = Dict(1 => [7], 2 => [7, 8]))
+
+    sys, ct, ca, block = _duct_firing_block_system()
+    duct = DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+        energy_input_curve = _duct_curve())
+    @test !has_duct_firing(block, ca)
+    @test_throws r"has no duct firing" get_duct_firing(block, ca)
+    @test_throws r"is not a steam turbine \(CA\)" set_duct_firing!(block, ct, duct)
+
+    set_duct_firing!(block, ca, duct)
+    @test has_duct_firing(block, ca)
+    @test get_duct_firing(block, ca) === duct
+    @test collect(keys(get_duct_firing(block))) == [IS.get_id(ca)]
+
+    remove_supplemental_attribute!(sys, ca, block)
+    @test !has_duct_firing(block, ca)
+    @test isempty(get_duct_firing(block))
+end
+
+@testset "Removing a steam turbine drops its duct firing" begin
+    sys, _, ca, block = _duct_firing_block_system()
+    set_duct_firing!(
+        block,
+        ca,
+        DuctFiring(;
+            active_power_limits = (min = 0.0, max = 40.0),
+            energy_input_curve = _duct_curve()),
+    )
+    remove_component!(sys, ca)
+    @test isempty(get_duct_firing(block))
+    @test isempty(get_hrsg_ca_map(block))
 end

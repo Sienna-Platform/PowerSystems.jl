@@ -1729,7 +1729,7 @@ _cc_thermal_gen(bus, name, prime_mover) = ThermalStandard(;
 )
 
 """The issue's MWE: a CT and a CA on the same bus, both members of one `CombinedCycleBlock`,
-with the CT feeding two HRSGs (`hrsg_number = 1` and `hrsg_number = 2`)."""
+with the CA fed by two HRSGs (`hrsg_number = 1` and `hrsg_number = 2`)."""
 function _build_combined_cycle_system()
     bus = _export_bus(; number = 1)
     ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
@@ -1743,7 +1743,7 @@ function _build_combined_cycle_system()
         configuration = CombinedCycleConfiguration.DoubleCombustionOneSteam,
     )
     add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
-    add_supplemental_attribute!(sys, ct, block; hrsg_number = 2)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
     add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
     return sys, ct, ca, block
 end
@@ -1762,13 +1762,13 @@ end
     ca_rows = filter(
         row -> row.entity_id == ca_id, doc.combined_cycle_associations,
     )
-    @test length(ct_rows) == 2
-    @test all(row -> row.plant_id == block_id && row.role.value == "CT", ct_rows)
-    @test sort([row.hrsg_index for row in ct_rows]) == [1, 2]
-    @test length(ca_rows) == 1
-    @test only(ca_rows).plant_id == block_id
-    @test only(ca_rows).role.value == "CA"
-    @test only(ca_rows).hrsg_index == 2
+    @test length(ca_rows) == 2
+    @test all(row -> row.plant_id == block_id && row.role.value == "CA", ca_rows)
+    @test sort([row.hrsg_index for row in ca_rows]) == [1, 2]
+    @test length(ct_rows) == 1
+    @test only(ct_rows).plant_id == block_id
+    @test only(ct_rows).role.value == "CT"
+    @test only(ct_rows).hrsg_index == 1
 
     sys2 = PSY.from_openapi(System, doc)
     block2 = only(get_supplemental_attributes(CombinedCycleBlock, sys2))
@@ -1782,6 +1782,19 @@ end
         @test get_hrsg_ct_map(block3) == get_hrsg_ct_map(block)
         @test get_hrsg_ca_map(block3) == get_hrsg_ca_map(block)
     end
+
+    # A document that maps the CT to a second HRSG is refused on import.
+    doc_two_hrsgs = deepcopy(doc)
+    push!(
+        doc_two_hrsgs.combined_cycle_associations,
+        PSY.PO.CombinedCycleAssociation(;
+            plant_id = block_id,
+            entity_id = ct_id,
+            role = PSY.PO.CombinedCycleAssociationRole("CT"),
+            hrsg_index = 2,
+        ),
+    )
+    @test_throws r"each CT feeds a single HRSG" PSY.from_openapi(System, doc_two_hrsgs)
 
     duplicate_row = deepcopy(first(ct_rows))
     push!(doc.combined_cycle_associations, duplicate_row)
@@ -1890,11 +1903,16 @@ end
             [Dates.DateTime(2024, 1, 1, h) for h in 0:2], [3.0, 3.5, 4.0],
         )
         key =
-            add_time_series!(sys, gen, SingleTimeSeries(; name = "fuel_cost", data = fuel))
+            add_time_series!(
+                sys,
+                gen,
+                SingleTimeSeries(; name = "energy_input_cost", data = fuel),
+            )
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                FuelCurve(LinearCurve(1.0), u"MMBtu", key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key, u"USD/MMBtu"), 0.0, 0.0,
+                0.0,
             ),
         )
 
@@ -1912,7 +1930,7 @@ end
             time_series_storage_path = joinpath(bundle, PSY.TIME_SERIES_FILE),
         )
         cost = get_operation_cost(get_component(ThermalStandard, sys2, "gen1"))
-        @test get_fuel_cost_time_series(get_variable_operation_cost(cost)) == key
+        @test get_energy_input_cost_time_series(get_variable_operation_cost(cost)) == key
         @test !iszero(IS.get_num_time_series(sys2.data))
     end
 end
@@ -1934,12 +1952,17 @@ end
         add_time_series!(sys, gen, SingleTimeSeries(; name = "filler2", data = filler))
         fuel = TimeSeries.TimeArray(stamps, [3.0, 3.5, 4.0])
         original_key =
-            add_time_series!(sys, gen, SingleTimeSeries(; name = "fuel_cost", data = fuel))
+            add_time_series!(
+                sys,
+                gen,
+                SingleTimeSeries(; name = "energy_input_cost", data = fuel),
+            )
         original_id = IS.get_association_id(original_key)
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                FuelCurve(LinearCurve(1.0), u"MMBtu", original_key), 0.0, 0.0, 0.0,
+                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", original_key, u"USD/MMBtu"),
+                0.0, 0.0, 0.0,
             ),
         )
 
@@ -1955,7 +1978,7 @@ end
         new_key = IS.add_time_series!(
             foreign, IS.get_id(gen), "ThermalStandard",
             IS.get_owner_category(IS.InfrastructureSystemsComponent),
-            SingleTimeSeries(; name = "fuel_cost", data = fuel),
+            SingleTimeSeries(; name = "energy_input_cost", data = fuel),
         )
         new_id = IS.get_association_id(new_key)
         @test new_id != original_id
@@ -1981,7 +2004,7 @@ end
             store_rows = store_rows, association_id_map = Dict(original_id => new_id),
         )
         gen_out = only(PSY.PC.get_components(doc, "ThermalStandard"))
-        @test gen_out.operation_cost.value.variable_operation_cost.value.fuel_cost_time_series ==
+        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost_time_series ==
               new_id
 
         # A map in force that omits an emitted id is an error, not a fall-through.
@@ -1993,4 +2016,70 @@ end
         )
         IS.close!(foreign)
     end
+end
+
+@testset "OpenAPI export: combined cycle duct firing and HRSG heat loss" begin
+    bus = _export_bus(; number = 1)
+    ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
+    ca = _cc_thermal_gen(bus, "CA", PrimeMovers.CA)
+    sys = System(100.0)
+    add_component!(sys, bus)
+    add_component!(sys, ct)
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+        heat_recovery_to_steam_factor = 0.6,
+        hrsg_heat_loss = 15.0,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    curve = EnergyInputCurve(;
+        value_curve = LinearCurve(8.5, 1.0),
+        energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
+        energy_input_cost = 3.2,
+        vom_cost = LinearCurve(0.5),
+    )
+    set_duct_firing!(
+        block, ca,
+        DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+            energy_input_curve = curve),
+    )
+
+    doc = PSY.to_openapi(sys)
+    block_po =
+        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    @test block_po.hrsg_heat_loss == 15.0
+    duct_po = only(block_po.duct_firing)
+    @test duct_po.unit_id == IS.get_id(ca)
+    @test duct_po.active_power_limits.max == 40.0
+
+    function check_block(restored_sys)
+        restored = only(get_supplemental_attributes(CombinedCycleBlock, restored_sys))
+        ca2 = get_component(ThermalStandard, restored_sys, "CA")
+        @test get_hrsg_heat_loss(restored) == 15.0
+        @test get_heat_recovery_to_steam_factor(restored) == 0.6
+        duct = get_duct_firing(restored, ca2)
+        @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
+        @test get_energy_input_curve(duct) == curve
+        @test !has_duct_firing(restored, get_component(ThermalStandard, restored_sys, "CT"))
+    end
+    check_block(PSY.from_openapi(System, doc))
+    mktempdir() do dir
+        PSY.to_file(sys, dir; force = true)
+        check_block(PSY.from_file(dir))
+    end
+
+    push!(block_po.duct_firing, deepcopy(duct_po))
+    @test_throws r"more than one duct firing" PSY.from_openapi(System, doc)
+    empty!(block_po.duct_firing)
+    push!(
+        block_po.duct_firing,
+        PSY.PO.DuctFiring(;
+            unit_id = 999_999,
+            active_power_limits = duct_po.active_power_limits,
+            energy_input_curve = duct_po.energy_input_curve,
+        ),
+    )
+    @test_throws r"unresolved unit_id=999999" PSY.from_openapi(System, doc)
 end
