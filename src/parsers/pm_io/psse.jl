@@ -979,6 +979,7 @@ function _psse2pm_transformer!(pm_data::Dict, pti_data::Dict, import_all::Bool)
 
                 sub_data["ext"] = Dict{String, Any}(
                     "psse_name" => transformer["NAME"],
+                    "circuit_id" => strip(transformer["CKT"], [' ', '\'', '"']),
                     "CW" => transformer["CW"],
                     "CZ" => transformer["CZ"],
                     "CM" => transformer["CM"],
@@ -1750,6 +1751,22 @@ function _psse2pm_dcline!(pm_data::Dict, pti_data::Dict, import_all::Bool)
             else
                 error("Unsupported PSS(R)E source version: $(pm_data["source_version"])")
             end
+
+            sub_data["ext"]["lcc_control"] = Dict{String, Any}(
+                "current_margin" => dcline["DELTI"],
+                "rectifier_commutating_bus" => dcline["ICR"],
+                "inverter_commutating_bus" => dcline["ICI"],
+                "rectifier_commutating_node" => get(dcline, "NDR", 0),
+                "inverter_commutating_node" => get(dcline, "NDI", 0),
+                "rectifier_transformer" => Dict{String, Any}(
+                    "from_bus" => dcline["IFR"], "to_bus" => dcline["ITR"],
+                    "circuit" => strip(string(dcline["IDR"]), [' ', '\'', '"']),
+                ),
+                "inverter_transformer" => Dict{String, Any}(
+                    "from_bus" => dcline["IFI"], "to_bus" => dcline["ITI"],
+                    "circuit" => strip(string(dcline["IDI"]), [' ', '\'', '"']),
+                ),
+            )
 
             sub_data["source_id"] = [
                 "two-terminal dc",
