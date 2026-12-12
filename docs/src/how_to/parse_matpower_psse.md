@@ -40,6 +40,8 @@ In PowerSystems v5, we have implemented the following conventions for parsing PS
   - **Breakers and Switches**: From the perspective of `PowerSystems.jl` breakers and switches are modeled as [`DiscreteControlledACBranch`](@ref). We use an enum to separate between the two but from the data structure perspective both use the same object definition.
   - **Rate data correction**: For rates B and C are set as `nothing` if the value in the file is zero. On the other hand, for rating A, the value gets corrected. If the raw file is zero, then set up the rating to infinite bound first and then reduced according to the voltage values. This procedure still can produce a large amount of warning for situations where a single line is used to model a double circuit or a whole transmission corridor.
   - **Motor Loads**: We included a new device for explicitly modeling motor loads. However, PSSe doesn't support explicit representations of these loads. The parser will print a warning in the log when we detect conditions commonly associated to motor load representations but won't be able to capture it directly.
+  - **Two-terminal DC line**: Converter control parameters are retained in
+    `get_ext(line)["lcc_control"]`, including the current margin, commutating bus/node identifiers, and external two-winding transformer associations. These data is preserved even without `import_all`. Two-winding transformers retain their `circuit_id` in `ext` so associations distinguish parallel circuits. Rebuild previously serialized systems from their source files to populate these keys.
 
 ### Pending parsing challenges
 
