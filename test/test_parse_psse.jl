@@ -872,3 +872,34 @@ end
     @test !isapprox(get_r(lcc), rdc_ohms / (ebasr_kv^2 / sbase))
     @test get_scheduled_dc_voltage(lcc) == vschd_kv
 end
+
+@testset "Two-terminal converter control metadata survives standard import" begin
+    for version in ("33", "35")
+        record = merge(copy(PowerSystems._default_two_terminal_dc_v35),
+            Dict{String, Any}(
+                "NAME" => "control-data", "MDC" => 1, "SETVL" => -20.0,
+                "RDC" => 5.0, "VSCHD" => 400.0, "IPR" => 1, "IPI" => 2,
+                "EBASR" => 230.0, "EBASI" => 230.0, "NBR" => 2, "NBI" => 2,
+                "RCR" => 0.1, "RCI" => 0.1, "XCR" => 2.0, "XCI" => 2.0,
+                "ANMNR" => 10.0, "ANMXR" => 20.0, "ANMNI" => 17.0, "ANMXI" => 17.0,
+                "DELTI" => 0.12, "ICR" => 7, "ICI" => 8,
+                "IFR" => 3, "ITR" => 1, "IDR" => "'A '",
+                "IFI" => 4, "ITI" => 2, "IDI" => "'B '",
+            ))
+        pm = Dict{String, Any}(
+            "baseMVA" => 100.0, "source_version" => version,
+            "has_isolated_type_buses" => false,
+            "bus" => Dict(i => Dict("vm" => 1.0, "bus_type" => 1) for i in 1:2),
+        )
+        PowerSystems._psse2pm_dcline!(
+            pm, Dict("TWO-TERMINAL DC" => [record]), false)
+        metadata = only(pm["dcline"])["ext"]["lcc_control"]
+        @test metadata["current_margin"] == 0.12
+        @test metadata["rectifier_commutating_bus"] == 7
+        @test metadata["inverter_commutating_bus"] == 8
+        @test metadata["rectifier_transformer"] ==
+              Dict("from_bus" => 3, "to_bus" => 1, "circuit" => "A")
+        @test metadata["inverter_transformer"] ==
+              Dict("from_bus" => 4, "to_bus" => 2, "circuit" => "B")
+    end
+end
