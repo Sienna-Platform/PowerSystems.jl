@@ -177,7 +177,7 @@ end
         sys2.data,
         get_name(subcomponent),
     ) !==
-        nothing
+          nothing
 end
 
 @testset "Test deserialization with new UUIDs" begin
@@ -384,7 +384,7 @@ end
             expected2 = use_scaling_factor ? ta_vals * get_max_reactive_power(gen) : ta_vals
             @test get_time_series_values(gen2, ts1b, start_time = initial_time;
             ) ==
-                expected1
+                  expected1
             @test get_time_series_values(gen2, ts2b, start_time = initial_time) == expected2
         end
     end
@@ -412,9 +412,9 @@ end
     # HVDC system-level coverage sourced from PowerSystemCaseBuilder (no raw checked into PSY):
     # each case is a full 14-bus AC system with one converter line replacing the bus 2-3 AC line.
     for (name, converter) in (
-            ("c_sys14_hvdc_vsc", TwoTerminalVSCLine),
-            ("c_sys14_hvdc_lcc", TwoTerminalLCCLine),
-        )
+        ("c_sys14_hvdc_vsc", TwoTerminalVSCLine),
+        ("c_sys14_hvdc_lcc", TwoTerminalLCCLine),
+    )
         sys = PSB.build_system(PSB.PSITestSystems, name; add_forecasts = false)
         @test length(collect(get_components(converter, sys))) == 1
         _, result = validate_serialization(sys)
@@ -454,10 +454,11 @@ end
     # Rewrite the VSC component to the pre-5.x Bool schema: drop the enum/new fields, add the flags.
     raw = JSON3.read(read(path, String), Dict{String, Any})
     rewritten = Ref(0)
-    rewrite!(x) = if x isa Dict
-        md = get(x, "__metadata__", nothing)
-        if md isa Dict && occursin("TwoTerminalVSCLine", string(get(md, "type", "")))
-            for k in (
+    rewrite!(x) =
+        if x isa Dict
+            md = get(x, "__metadata__", nothing)
+            if md isa Dict && occursin("TwoTerminalVSCLine", string(get(md, "type", "")))
+                for k in (
                     "dc_control_from",
                     "ac_control_from",
                     "dc_control_to",
@@ -470,18 +471,18 @@ end
                     "rmpct_from",
                     "rmpct_to",
                 )
-                delete!(x, k)
+                    delete!(x, k)
+                end
+                x["dc_voltage_control_from"] = true
+                x["ac_voltage_control_from"] = false
+                x["dc_voltage_control_to"] = false
+                x["ac_voltage_control_to"] = false
+                rewritten[] += 1
             end
-            x["dc_voltage_control_from"] = true
-            x["ac_voltage_control_from"] = false
-            x["dc_voltage_control_to"] = false
-            x["ac_voltage_control_to"] = false
-            rewritten[] += 1
+            foreach(rewrite!, values(x))
+        elseif x isa AbstractVector
+            foreach(rewrite!, x)
         end
-        foreach(rewrite!, values(x))
-    elseif x isa AbstractVector
-        foreach(rewrite!, x)
-    end
     rewrite!(raw)
     @test rewritten[] == 1
     open(io -> JSON3.write(io, raw), path, "w")

@@ -2169,7 +2169,7 @@ function _parse_pti_data(data_io::IO)
                     throw(
                         @error(
                             "Parsing failed at line $line_index: $(sprint(showerror, message))"
-                        )
+                        ),
                     )
                 end
                 line_index += 1
