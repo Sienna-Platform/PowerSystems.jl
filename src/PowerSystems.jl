@@ -123,7 +123,7 @@ export InputOutputCurve, IncrementalCurve, AverageRateCurve
 export LinearCurve, QuadraticCurve
 export PiecewisePointCurve, PiecewiseIncrementalCurve, PiecewiseAverageCurve
 export ProductionVariableCostCurve, CostCurve, EnergyInputCurve, EnergyInputType
-export LossCurve, AnyLossCurve, CurrentLossCurve
+export LossCurve, AnyLossCurve, CurrentLossCurve, HeatLossCurve
 export get_function_data, get_initial_input, get_input_at_zero
 export get_value_curve, get_power_units
 
@@ -957,6 +957,7 @@ import InfrastructureSystems:
     LossCurve,
     AnyLossCurve,
     CurrentLossCurve,
+    HeatLossCurve,
     PiecewisePointCurve,
     PiecewiseIncrementalCurve,
     PiecewiseAverageCurve,

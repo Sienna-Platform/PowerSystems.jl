@@ -183,6 +183,24 @@ get_active_power_limits(value::DuctFiring) = value.active_power_limits
 """Get [`DuctFiring`](@ref) `energy_input_curve`."""
 get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
 
+function _check_hrsg_heat_loss(name, curve::HeatLossCurve{LinearCurve, NaturalUnit})
+    fd = get_function_data(curve)
+    terms = (get_proportional_term(fd), get_constant_term(fd))
+    if !all(t -> isfinite(t) && t >= 0.0, terms)
+        throw(
+            ArgumentError(
+                "CombinedCycleBlock $name: hrsg_heat_loss terms must be finite and not negative; got $(get_value_curve(curve))",
+            ),
+        )
+    end
+    return
+end
+_check_hrsg_heat_loss(name, curve) = throw(
+    ArgumentError(
+        "CombinedCycleBlock $name: hrsg_heat_loss must be a linear input-output curve on natural units (MW); got $(typeof(curve))",
+    ),
+)
+
 # A CT exhausts into one HRSG; listing it under two would count its exhaust twice.
 function _check_one_hrsg_per_ct(name, hrsg_ct_map)
     hrsgs_of = Dict{Int, Vector{Int}}()
@@ -210,9 +228,10 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: Factor for heat recovery to steam conversion
-- `hrsg_heat_loss::Float64`: Heat each HRSG of the block loses per hour for each committed CT
-  that feeds it, taken from the recovered heat. Finite and not negative, in the energy input
-  units of the block's unit curves, per hour.
+- `hrsg_heat_loss::HeatLossCurve`: Heat each HRSG of the block loses per hour, taken from the
+  recovered heat, as a function of the output of each committed CT that feeds it. A linear
+  input-output curve on natural units (MW) with finite, non-negative terms: the constant term
+  is lost per committed CT, the proportional term per MW of its output.
 - `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs).
   Each CT exhausts into a single HRSG, so a CT id appears under one HRSG number only.
 - `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs).
@@ -225,7 +244,7 @@ struct CombinedCycleBlock <: PowerPlant
     name::String
     configuration::CombinedCycleConfiguration.Value
     heat_recovery_to_steam_factor::Float64
-    hrsg_heat_loss::Float64
+    hrsg_heat_loss::HeatLossCurve{LinearCurve, NaturalUnit}
     hrsg_ct_map::Dict{Int, Vector{Int}}
     hrsg_ca_map::Dict{Int, Vector{Int}}
     duct_firing::Dict{Int, DuctFiring}
@@ -241,13 +260,7 @@ struct CombinedCycleBlock <: PowerPlant
         duct_firing,
         internal,
     )
-        if !(isfinite(hrsg_heat_loss) && hrsg_heat_loss >= 0.0)
-            throw(
-                ArgumentError(
-                    "CombinedCycleBlock $name: hrsg_heat_loss must be finite and not negative; got $hrsg_heat_loss",
-                ),
-            )
-        end
+        _check_hrsg_heat_loss(name, hrsg_heat_loss)
         _check_one_hrsg_per_ct(name, hrsg_ct_map)
         return new(
             name,
@@ -267,7 +280,7 @@ function CombinedCycleBlock(
     name::String,
     configuration::CombinedCycleConfiguration.Value,
     heat_recovery_to_steam_factor::Float64,
-    hrsg_heat_loss::Float64,
+    hrsg_heat_loss::HeatLossCurve,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
     duct_firing::Dict{Int, DuctFiring},
@@ -294,7 +307,7 @@ function CombinedCycleBlock(
     name::String,
     configuration::String,
     heat_recovery_to_steam_factor::Float64,
-    hrsg_heat_loss::Float64,
+    hrsg_heat_loss::HeatLossCurve,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
     duct_firing::Dict{Int, DuctFiring},
@@ -321,7 +334,7 @@ Construct a [`CombinedCycleBlock`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: (default: `0.0`) Factor for heat recovery to steam conversion
-- `hrsg_heat_loss::Float64`: (default: `0.0`) Heat each HRSG loses per hour for each committed CT that feeds it
+- `hrsg_heat_loss::HeatLossCurve`: (default: zero loss in MMBtu) Heat each HRSG loses per hour as a function of the output of each committed CT that feeds it
 - `hrsg_ct_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
 - `hrsg_ca_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
 - `duct_firing::AbstractDict`: (default: empty dict) Steam turbine (CA) unit id to its [`DuctFiring`](@ref)
@@ -331,7 +344,7 @@ function CombinedCycleBlock(;
     name,
     configuration,
     heat_recovery_to_steam_factor = 0.0,
-    hrsg_heat_loss = 0.0,
+    hrsg_heat_loss = HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu),
     hrsg_ct_map::AbstractDict = Dict{Int, Vector{Int}}(),
     hrsg_ca_map::AbstractDict = Dict{Int, Vector{Int}}(),
     duct_firing::AbstractDict = Dict{Int, DuctFiring}(),

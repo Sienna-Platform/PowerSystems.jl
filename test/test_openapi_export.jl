@@ -2004,7 +2004,7 @@ end
             store_rows = store_rows, association_id_map = Dict(original_id => new_id),
         )
         gen_out = only(PSY.PC.get_components(doc, "ThermalStandard"))
-        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost_time_series ==
+        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost.value.association_id ==
               new_id
 
         # A map in force that omits an emitted id is an error, not a fall-through.
@@ -2030,7 +2030,7 @@ end
         name = "block",
         configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
         heat_recovery_to_steam_factor = 0.6,
-        hrsg_heat_loss = 15.0,
+        hrsg_heat_loss = HeatLossCurve(LinearCurve(0.2, 15.0), NaturalUnit(), u"GJ"),
     )
     add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
     add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
@@ -2049,7 +2049,8 @@ end
     doc = PSY.to_openapi(sys)
     block_po =
         only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
-    @test block_po.hrsg_heat_loss == 15.0
+    @test block_po.hrsg_heat_loss.energy_input_units == "GJ"
+    @test block_po.hrsg_heat_loss.power_units.value == "NATURAL_UNITS"
     duct_po = only(block_po.duct_firing)
     @test duct_po.unit_id == IS.get_id(ca)
     @test duct_po.active_power_limits.max == 40.0
@@ -2057,7 +2058,8 @@ end
     function check_block(restored_sys)
         restored = only(get_supplemental_attributes(CombinedCycleBlock, restored_sys))
         ca2 = get_component(ThermalStandard, restored_sys, "CA")
-        @test get_hrsg_heat_loss(restored) == 15.0
+        @test get_hrsg_heat_loss(restored) ==
+              HeatLossCurve(LinearCurve(0.2, 15.0), NaturalUnit(), u"GJ")
         @test get_heat_recovery_to_steam_factor(restored) == 0.6
         duct = get_duct_firing(restored, ca2)
         @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)

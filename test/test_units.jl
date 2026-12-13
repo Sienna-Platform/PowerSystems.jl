@@ -890,7 +890,7 @@ end
         EnergyInputCurve(LinearCurve(7.0), NU, u"MW*hr", 2.0, u"USD/(MW*hr)"),
     )
     @test_throws ArgumentError get_variable_operation_cost(gen, u"CU")
-    for fuel in (u"MMBtu", u"GJ")
+    for fuel in (u"MMBtu", u"GJ", u"L", u"m^3")
         set_variable_operation_cost!(
             op,
             EnergyInputCurve(LinearCurve(7.0, 1.0), NU, fuel, 2.0, u"USD" / fuel),

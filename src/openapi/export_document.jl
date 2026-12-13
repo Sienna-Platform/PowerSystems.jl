@@ -95,13 +95,19 @@ end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 
+_heat_loss_curve_to_openapi(curve::HeatLossCurve) = PC.HeatLossCurve(;
+    power_units = _power_units_string(get_power_units(curve)),
+    energy_input_units = _energy_input_units_to_wire(get_energy_input_units(curve)),
+    value_curve = PC.LossValueCurve(convert_cost_to_openapi(get_value_curve(curve))),
+)
+
 function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
     return PO.CombinedCycleBlock(;
         id = component_id(refs, block),
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
-        hrsg_heat_loss = get_hrsg_heat_loss(block),
+        hrsg_heat_loss = _heat_loss_curve_to_openapi(get_hrsg_heat_loss(block)),
         duct_firing = [
             _duct_firing_to_openapi(block, unit_id, duct, refs) for
             (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)

@@ -11,11 +11,12 @@
             4.0,
             u"USD/MMBtu",
         )
+    # Unitful prints exponents differently by platform, so the expected text interpolates the unit.
     @test sprint(show, "text/plain", fc) ==
           sprint(show, "text/plain", fc; context = :compact => false) ==
-          "EnergyInputCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  energy_input_cost: 4.0\n  energy_input_cost_time_series: nothing\n  startup_energy_input_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  energy_input_type: EnergyInputType.FUEL = 0\n  power_units: NU\n  energy_input_units: MMBtu\n  energy_input_cost_units: USD MMBtu^-1"
+          "EnergyInputCurve:\n  value_curve: QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0\n  energy_input_cost: 4.0\n  energy_input_cost_time_series: nothing\n  startup_energy_input_offtake: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  vom_cost: LinearCurve (a type of InputOutputCurve) where function is: f(x) = 0.0 x + 0.0\n  energy_input_type: EnergyInputType.FUEL = 0\n  power_units: NU\n  energy_input_units: MMBtu\n  energy_input_cost_units: $(u"USD/MMBtu")"
     @test sprint(show, "text/plain", fc; context = :compact => true) ==
-          "EnergyInputCurve with power_units NU, energy_input_units MMBtu, energy_input_cost 4.0, energy_input_cost_units USD MMBtu^-1, energy_input_cost_time_series nothing, startup_energy_input_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), energy_input_type FUEL, and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
+          "EnergyInputCurve with power_units NU, energy_input_units MMBtu, energy_input_cost 4.0, energy_input_cost_units $(u"USD/MMBtu"), energy_input_cost_time_series nothing, startup_energy_input_offtake LinearCurve(0.0, 0.0), vom_cost LinearCurve(0.0, 0.0), energy_input_type FUEL, and value_curve:\n  QuadraticCurve (a type of InputOutputCurve) where function is: f(x) = 1.0 x^2 + 2.0 x + 3.0"
 end
 
 @testset "Test MarketBidCost direct struct creation and some scalar cost_function_timeseries interface" begin

@@ -254,29 +254,34 @@ function convert_cost(c::PC.CostCurve, store)
     end
 end
 
-# SiennaSchemas' `EnergyInputUnit` enum ⇄ Unitful. Add volume fuels here when the enum gains them.
-const _ENERGY_INPUT_UNITS_FROM_WIRE = Dict("MMBTU" => MMBtu, "GJ" => u"GJ")
+# The schema's unit vocabulary (`Core/units.json`) ⇄ Unitful, for energy input and its price.
+const _ENERGY_INPUT_UNITS_FROM_WIRE = Dict(
+    "MMBtu" => MMBtu,
+    "GJ" => u"GJ",
+    "m3" => u"m^3",
+    "km3" => u"km^3",
+    "L" => u"L",
+)
 const _ENERGY_INPUT_UNITS_TO_WIRE = Dict(v => k for (k, v) in _ENERGY_INPUT_UNITS_FROM_WIRE)
+const _ENERGY_INPUT_COST_UNITS_FROM_WIRE = Dict(
+    "USD/MMBtu" => CommodityUnits.USD / MMBtu,
+    "USD/GJ" => CommodityUnits.USD / u"GJ",
+    "USD/m3" => CommodityUnits.USD / u"m^3",
+    "USD/L" => CommodityUnits.USD / u"L",
+)
+const _ENERGY_INPUT_COST_UNITS_TO_WIRE =
+    Dict(v => k for (k, v) in _ENERGY_INPUT_COST_UNITS_FROM_WIRE)
 
-_energy_input_units_from_wire(f::PC.EnergyInputCurve) =
-    get(_ENERGY_INPUT_UNITS_FROM_WIRE, f.energy_input_units.value) do
-        throw(
-            ArgumentError(
-                "convert_cost: unknown EnergyInputCurve.energy_input_units $(f.energy_input_units.value)",
-            ),
-        )
+_energy_input_units_from_wire(units::String) =
+    get(_ENERGY_INPUT_UNITS_FROM_WIRE, units) do
+        throw(ArgumentError("convert_cost: unknown energy_input_units $units"))
     end
 
-# The price is in USD per one wire energy unit, so the wire names only that energy unit.
-const _ENERGY_INPUT_COST_UNITS_TO_WIRE =
-    Dict(CommodityUnits.USD / v => k for (k, v) in _ENERGY_INPUT_UNITS_FROM_WIRE)
-
 _energy_input_cost_units_from_wire(f::PC.EnergyInputCurve) =
-    CommodityUnits.USD /
-    get(_ENERGY_INPUT_UNITS_FROM_WIRE, f.energy_input_cost_units.value) do
+    get(_ENERGY_INPUT_COST_UNITS_FROM_WIRE, f.energy_input_cost_units) do
         throw(
             ArgumentError(
-                "convert_cost: unknown EnergyInputCurve.energy_input_cost_units $(f.energy_input_cost_units.value)",
+                "convert_cost: unknown EnergyInputCurve.energy_input_cost_units $(f.energy_input_cost_units)",
             ),
         )
     end
@@ -285,9 +290,8 @@ _energy_input_cost_units_to_wire(u) =
     get(_ENERGY_INPUT_COST_UNITS_TO_WIRE, u) do
         throw(
             ArgumentError(
-                "cannot export an EnergyInputCurve priced in $u: the schema states the price " *
-                "in USD per one of " *
-                join(sort!(collect(keys(_ENERGY_INPUT_UNITS_FROM_WIRE))), ", "),
+                "cannot export an EnergyInputCurve priced in $u: the schema allows only " *
+                join(sort!(collect(keys(_ENERGY_INPUT_COST_UNITS_FROM_WIRE))), ", "),
             ),
         )
     end
@@ -296,40 +300,30 @@ _energy_input_units_to_wire(u) =
     get(_ENERGY_INPUT_UNITS_TO_WIRE, u) do
         throw(
             ArgumentError(
-                "cannot export an EnergyInputCurve in $u: the schema's EnergyInputUnit enum has only " *
+                "cannot export energy_input_units $u: the schema allows only " *
                 join(sort!(collect(keys(_ENERGY_INPUT_UNITS_FROM_WIRE))), ", "),
             ),
         )
     end
 
-"""Resolve `EnergyInputCurve`'s two mutually exclusive fields. `store` is unused on the
-scalar branch, so a plain `energy_input_cost` converts with no active import at all."""
-_energy_input_cost_fields(::Any, energy_input_cost::Real, ::Nothing) =
-    (Float64(energy_input_cost), nothing)
-_energy_input_cost_fields(store, ::Nothing, energy_input_cost_time_series::Integer) =
-    (nothing, IS.get_time_series_key(store, energy_input_cost_time_series))
-_energy_input_cost_fields(::Any, ::Nothing, ::Nothing) = error(
-    "convert_cost: EnergyInputCurve requires exactly one of energy_input_cost or energy_input_cost_time_series",
-)
-_energy_input_cost_fields(::Any, ::Real, ::Integer) = error(
-    "convert_cost: EnergyInputCurve carries both energy_input_cost and energy_input_cost_time_series — exactly " *
-    "one is expected",
-)
+"""Split the wire `energy_input_cost` (a number or a time series reference) into PSY's fixed
+price and time series key. `store` is unused for a number, so a fixed price converts with no
+active import at all."""
+_energy_input_cost_fields(::Any, energy_input_cost::Float64) = (energy_input_cost, nothing)
+_energy_input_cost_fields(store, ref::PC.ScalarTimeSeriesReference) =
+    (nothing, IS.get_time_series_key(store, ref.association_id))
 
 function convert_cost(f::PC.EnergyInputCurve, store)
     value_curve =
         convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), store)
     vom_cost = _vom_cost(f.vom_cost)
-    energy_input_cost, energy_input_cost_time_series = _energy_input_cost_fields(
-        store,
-        _optional_from_wire(f.energy_input_cost),
-        _optional_from_wire(f.energy_input_cost_time_series),
-    )
+    energy_input_cost, energy_input_cost_time_series =
+        _energy_input_cost_fields(store, f.energy_input_cost.value)
     return _with_power_units(f.power_units) do units
         EnergyInputCurve(;
             value_curve = value_curve,
             power_units = units,
-            energy_input_units = _energy_input_units_from_wire(f),
+            energy_input_units = _energy_input_units_from_wire(f.energy_input_units),
             energy_input_cost_units = _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
@@ -342,43 +336,29 @@ function convert_cost(f::PC.EnergyInputCurve, store)
     end
 end
 
-"""Resolve `EnergyInputCurve`'s two mutually exclusive fields for the ambient 1-arg form: the
-store is pulled lazily, only inside the `energy_input_cost_time_series` branch, so a plain scalar
-`energy_input_cost` still needs no active import bound at all."""
-_energy_input_cost_fields_ambient(energy_input_cost::Real, ::Nothing) =
-    (Float64(energy_input_cost), nothing)
-_energy_input_cost_fields_ambient(::Nothing, energy_input_cost_time_series::Integer) =
-    (
-        nothing,
-        IS.get_time_series_key(_current_import_store(), energy_input_cost_time_series),
-    )
-_energy_input_cost_fields_ambient(::Nothing, ::Nothing) = error(
-    "convert_cost: EnergyInputCurve requires exactly one of energy_input_cost or energy_input_cost_time_series",
-)
-_energy_input_cost_fields_ambient(::Real, ::Integer) = error(
-    "convert_cost: EnergyInputCurve carries both energy_input_cost and energy_input_cost_time_series — exactly " *
-    "one is expected",
-)
+"""The ambient 1-arg form of `_energy_input_cost_fields`: the import store is pulled only for a
+time series reference, so a fixed price still needs no active import bound at all."""
+_energy_input_cost_fields_ambient(energy_input_cost::Float64) = (energy_input_cost, nothing)
+_energy_input_cost_fields_ambient(ref::PC.ScalarTimeSeriesReference) =
+    (nothing, IS.get_time_series_key(_current_import_store(), ref.association_id))
 
 """1-arg ambient form for callers with no `store` in hand (the generated per-device
 `from_openapi` methods — see `_current_import_store`). `value_curve` converts through the
 plain 1-arg `convert_cost` chain, exactly like `CostCurve`'s 1-arg form — a time-series-backed
 variant pulls the ambient store itself via its own 1-arg method, regardless of which form
-`energy_input_cost` takes. `energy_input_cost`/`energy_input_cost_time_series` resolve the same way: the store is
-only fetched when `energy_input_cost_time_series` is actually present, so a scalar `energy_input_cost` with a
-non-time-series value curve still converts with no active import bound at all."""
+`energy_input_cost` takes. `energy_input_cost` resolves the same way: the store is only
+fetched for a time series reference, so a fixed price with a non-time-series value curve still
+converts with no active import bound at all."""
 function convert_cost(f::PC.EnergyInputCurve)
     value_curve = convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"))
     vom_cost = _vom_cost(f.vom_cost)
-    energy_input_cost, energy_input_cost_time_series = _energy_input_cost_fields_ambient(
-        _optional_from_wire(f.energy_input_cost),
-        _optional_from_wire(f.energy_input_cost_time_series),
-    )
+    energy_input_cost, energy_input_cost_time_series =
+        _energy_input_cost_fields_ambient(f.energy_input_cost.value)
     return _with_power_units(f.power_units) do units
         EnergyInputCurve(;
             value_curve = value_curve,
             power_units = units,
-            energy_input_units = _energy_input_units_from_wire(f),
+            energy_input_units = _energy_input_units_from_wire(f.energy_input_units),
             energy_input_cost_units = _energy_input_cost_units_from_wire(f),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,

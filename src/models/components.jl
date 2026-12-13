@@ -597,12 +597,17 @@ _loss_x_category(units) = throw(
 )
 
 # Energy input has no per-unit base whatever its unit; checked only so `u"MW*hr"` can't pass.
-_energy_input_category(::Union{typeof(MMBtu), typeof(u"GJ")}) = nothing
-_energy_input_category(units) = throw(
-    ArgumentError(
-        "an EnergyInputCurve's energy_input_units must be u\"MMBtu\" or u\"GJ\" to rebase; got $units",
-    ),
-)
+const _ENERGY_INPUT_UNITS = (MMBtu, u"GJ", u"m^3", u"km^3", u"L")
+function _energy_input_category(units::Unitful.Units)
+    if !(units in _ENERGY_INPUT_UNITS)
+        throw(
+            ArgumentError(
+                "energy_input_units must be one of $(join(_ENERGY_INPUT_UNITS, ", ")) to rebase; got $units",
+            ),
+        )
+    end
+    return nothing
+end
 
 # `NU` needs no component: its base is 1.0 by definition.
 _axis_base_value(_, ::UnitCategory, ::NaturalUnit) = 1.0
@@ -644,7 +649,7 @@ Works for any curve family: a [`CostCurve`](@ref) or `EnergyInputCurve` has a cu
 y-axis that no basis touches, a `LossCurve`'s y-axis is power, and a converter's
 `LossCurve` has a current x-axis whose base is the component's base power over its base
 voltage. Throws an `ArgumentError` for a `LossCurve` x-axis other than `u"MW"`/`u"kA"` or
-an `EnergyInputCurve` energy input unit other than `u"MMBtu"`/`u"GJ"`.
+an `EnergyInputCurve` energy input unit outside MMBtu, GJ, m^3, km^3 and L.
 """
 function IS.convert_power_units(
     c::Component,

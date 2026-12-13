@@ -206,10 +206,14 @@ function convert_cost_to_openapi(curve::TimeSeriesAverageRateCurve)
     )
 end
 
-# ── energy_input_cost: PSY splits it into `energy_input_cost`/`energy_input_cost_time_series` — exactly one set ──
+# ── energy_input_cost: PSY's fixed price or time series key, one wire field ──
 
-_energy_input_cost_time_series_id(energy_input_cost) =
-    _key_association_id(energy_input_cost)
+_energy_input_cost_to_wire(energy_input_cost::Real, ::Nothing) =
+    PC.EnergyInputCurveEnergyInputCost(Float64(energy_input_cost))
+_energy_input_cost_to_wire(::Nothing, key::IS.TimeSeriesKey) =
+    PC.EnergyInputCurveEnergyInputCost(
+        PC.ScalarTimeSeriesReference(; association_id = _key_association_id(key)),
+    )
 
 # ── ProductionVariableCostCurve: CostCurve / EnergyInputCurve ─────────────────────────
 
@@ -225,15 +229,13 @@ function convert_cost_to_openapi(cost::EnergyInputCurve)
     return PC.EnergyInputCurve(;
         power_units = _power_units_to_string(get_power_units(cost), cost),
         value_curve = PC.ValueCurve(convert_cost_to_openapi(get_value_curve(cost))),
-        energy_input_cost = get_energy_input_cost(cost),
-        energy_input_units = PC.EnergyInputUnit(
-            _energy_input_units_to_wire(get_energy_input_units(cost)),
-        ),
-        energy_input_cost_units = PC.EnergyInputUnit(
-            _energy_input_cost_units_to_wire(get_energy_input_cost_units(cost)),
-        ),
-        energy_input_cost_time_series = _energy_input_cost_time_series_id(
+        energy_input_cost = _energy_input_cost_to_wire(
+            get_energy_input_cost(cost),
             IS.get_energy_input_cost_time_series(cost),
+        ),
+        energy_input_units = _energy_input_units_to_wire(get_energy_input_units(cost)),
+        energy_input_cost_units = _energy_input_cost_units_to_wire(
+            get_energy_input_cost_units(cost),
         ),
         startup_energy_input_offtake = convert_cost_to_openapi(
             get_startup_energy_input_offtake(cost),

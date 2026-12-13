@@ -474,8 +474,16 @@ function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     )
 end
 
-_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = 0.0
-_hrsg_heat_loss_from_wire(value::Real) = Float64(value)
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) =
+    HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu)
+function _hrsg_heat_loss_from_wire(c::PC.HeatLossCurve)
+    units = _power_units_marker("HeatLossCurve", "", c.power_units.value)
+    return HeatLossCurve(
+        convert_cost(_unwrap_oneof(c.value_curve)),
+        units,
+        _energy_input_units_from_wire(c.energy_input_units),
+    )
+end
 
 _duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
     Dict{Int, DuctFiring}()

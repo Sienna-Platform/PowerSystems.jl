@@ -1559,13 +1559,22 @@ end
 end
 
 @testset "CombinedCycleBlock hrsg_heat_loss and duct firing" begin
+    block_with(heat_loss) = CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other,
+        hrsg_heat_loss = heat_loss)
+    heat_loss(vc; units = NaturalUnit(), heat = u"MMBtu") = HeatLossCurve(vc, units, heat)
     @test get_hrsg_heat_loss(
         CombinedCycleBlock(; name = "b", configuration = CombinedCycleConfiguration.Other),
-    ) == 0.0
-    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
-        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
-    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
-        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+    ) == heat_loss(LinearCurve(0.0, 0.0))
+    @test get_hrsg_heat_loss(block_with(heat_loss(LinearCurve(0.2, 15.0); heat = u"GJ"))) ==
+          heat_loss(LinearCurve(0.2, 15.0); heat = u"GJ")
+    for bad in (LinearCurve(0.2, -1.0), LinearCurve(-0.2, 15.0), LinearCurve(NaN, 15.0))
+        @test_throws r"terms must be finite and not negative" block_with(heat_loss(bad))
+    end
+    @test_throws r"linear input-output curve on natural units" block_with(
+        heat_loss(QuadraticCurve(0.1, 0.2, 15.0)))
+    @test_throws r"linear input-output curve on natural units" block_with(
+        heat_loss(LinearCurve(0.2, 15.0); units = IS.ComponentBaseUnit()))
     @test_throws r"CT unit id 7 is mapped to HRSGs \[1, 2\]" CombinedCycleBlock(;
         name = "b", configuration = CombinedCycleConfiguration.Other,
         hrsg_ct_map = Dict(1 => [7], 2 => [7, 8]))
