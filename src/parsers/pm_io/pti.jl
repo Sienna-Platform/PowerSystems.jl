@@ -942,6 +942,47 @@ const _pti_dtypes_v35 = Dict{String, Array}(
     "SUBSTATION DATA" => _substation_dtypes_v35,
 )
 
+# PSS/E v34, ported from PowerFlowFileParser.jl#61. v34 shares the v35 section layout;
+# these records carry v34's own field order.
+_node_field_last(dtypes::Vector) = vcat(
+    filter(e -> !startswith(first(e), "NOD"), dtypes),
+    filter(e -> startswith(first(e), "NOD"), dtypes),
+)  # PSS/E 34 writes NODn after CNXAn; v35 moves it after CONTn
+
+const _pti_dtypes_v34 = merge(
+    _pti_dtypes_v35,
+    Dict{String, Array}(
+        # v34 appends the distributed-generation fields to v33; LOADTYPE arrives in v35
+        "LOAD" => _load_dtypes_v35[1:17],
+        # v34 appends NREG to v33; v35 moves it after IREG and adds BASLOD
+        "GENERATOR" => vcat(_generator_dtypes, [("NREG", Int64)]),
+        "TRANSFORMER TWO-WINDING LINE 2" =>
+            _node_field_last(_transformer_2_2_dtypes_v35),
+        "TRANSFORMER THREE-WINDING LINE 2" =>
+            _node_field_last(_transformer_3_2_dtypes_v35),
+        "TRANSFORMER THREE-WINDING LINE 3" =>
+            _node_field_last(_transformer_3_3_dtypes_v35),
+        "TRANSFORMER THREE-WINDING LINE 4" =>
+            _node_field_last(_transformer_3_4_dtypes_v35),
+        # NDR after XCAPR, NDI after XCAPI; v35 moves them after ICR and ICI
+        "TWO-TERMINAL DC" => vcat(
+            _two_terminal_line_dtypes[1:29],
+            [("NDR", Int64)],
+            _two_terminal_line_dtypes[30:end],
+            [("NDI", Int64)],
+        ),
+        "VOLTAGE SOURCE CONVERTER SUBLINES" =>
+            vcat(_vsc_subline_dtypes, [("NREG", Int64)]),
+        # v34 order is FCREG, MNAME, NREG; v35 swaps the last two
+        "FACTS CONTROL DEVICE" => vcat(
+            _FACTS_dtypes[1:19],
+            [("FCREG", Int64), ("MNAME", String), ("NREG", Int64)],
+        ),
+        # v34 keeps the v33 layout and appends NREG
+        "SWITCHED SHUNT" => vcat(_switched_shunt_dtypes, [("NREG", Int64)]),
+    ),
+)
+
 const _default_case_identification = Dict(
     "IC" => 0,
     "SBASE" => 100.0,
@@ -1513,6 +1554,23 @@ const _pti_defaults_v35 = Dict(
     "SUBSTATION DATA" => _default_substation_data_v35,
 )
 
+const _pti_defaults_v34 = merge(
+    _pti_defaults_v35,
+    Dict{String, Dict}(
+        "LOAD" =>
+            merge(_default_load, Dict("DGENP" => 0.0, "DGENQ" => 0.0, "DGENM" => 0.0)),
+        "GENERATOR" => merge(_default_generator, Dict("NREG" => 0)),
+        "SWITCHED SHUNT" => merge(_default_switched_shunt, Dict("NREG" => 0)),
+        "VOLTAGE SOURCE CONVERTER" => merge(
+            _default_vsc_dc,
+            Dict(
+                "CONVERTER BUSES" =>
+                    merge(_default_vsc_dc["CONVERTER BUSES"], Dict("NREG" => 0)),
+            ),
+        ),
+    ),
+)
+
 function _correct_nothing_values!(data::Dict)
     if !haskey(data, "BUS")
         return
@@ -1642,11 +1700,7 @@ function _parse_elements(
         element = strip(element)
 
         if dtype == String
-            if startswith(element, "'") && endswith(element, "'")
-                data[field] = element[2:(end - 1)]
-            else
-                data[field] = element
-            end
+            data[field] = _strip_quote_pair(element)
         else
             if length(element) <= 0
                 # this will be set to a default in the cleanup phase
@@ -1689,6 +1743,16 @@ function _parse_elements(
     return data
 end
 
+"""Drop one matching pair of single or double quotes around `element`, keeping inner padding."""
+function _strip_quote_pair(element::AbstractString)
+    length(element) < 2 && return element
+    q = first(element)
+    if (q == '\'' || q == '"') && last(element) == q
+        return chop(element[nextind(element, 1):end])
+    end
+    return element
+end
+
 """
     _parse_line_element!(data, elements, section)
 
@@ -1717,8 +1781,8 @@ function _parse_line_element!(
             if dtype != String && element != ""
                 data[field] = parse(dtype, element)
             else
-                if dtype == String && startswith(element, "'") && endswith(element, "'")
-                    data[field] = chop(element[nextind(element, 1):end])
+                if dtype == String
+                    data[field] = _strip_quote_pair(element)
                 else
                     data[field] = element
                 end
@@ -1973,7 +2037,19 @@ function _parse_pti_data(data_io::IO)
         4 # Start for all v33 files
     end
 
-    current_dtypes = is_v35 ? _pti_dtypes_v35 : _pti_dtypes
+    # `is_v35` (any `@!` line) means the v34+ section layout; v34 records have their own
+    # field order, so pick the field tables by the header's REV field.
+    rev = tryparse(
+        Int,
+        strip(get(split(split(data_lines[header_line_start], '/')[1], ','), 3, "")),
+    )
+    current_dtypes = if is_v35 && rev == 34
+        _pti_dtypes_v34
+    elseif is_v35
+        _pti_dtypes_v35
+    else
+        _pti_dtypes
+    end
 
     line_index = 1
     while line_index <= length(data_lines)
@@ -2169,7 +2245,7 @@ function _parse_pti_data(data_io::IO)
                     throw(
                         @error(
                             "Parsing failed at line $line_index: $(sprint(showerror, message))"
-                        )
+                        ),
                     )
                 end
                 line_index += 1
@@ -2326,15 +2402,13 @@ function _parse_pti_data(data_io::IO)
                     skip_sublines -= 1
                     subsection_data = Dict{String, Any}()
 
-                    for (field, dtype) in _pti_dtypes["$section SUBLINES"]
-                        element = popfirst!(elements)
-                        if element != ""
-                            subsection_data[field] = parse(dtype, element)
-                        else
-                            line_index += 1
-                            subsection_data[field] = ""
-                        end
-                    end
+                    # per-version table: v34 appends NREG (ported from PowerFlowFileParser.jl#61)
+                    _parse_line_element!(
+                        subsection_data,
+                        elements,
+                        "$section SUBLINES",
+                        current_dtypes,
+                    )
 
                     if haskey(section_data, "CONVERTER BUSES")
                         push!(section_data["CONVERTER BUSES"], subsection_data)
@@ -2551,7 +2625,7 @@ function _parse_pti_data(data_io::IO)
 
         if haskey(pti_data, section)
             if section == "IMPEDANCE CORRECTION" &&
-               pti_data["CASE IDENTIFICATION"][1]["REV"] == 35
+               pti_data["CASE IDENTIFICATION"][1]["REV"] in (34, 35)
                 continue
             else
                 push!(pti_data[section], section_data)
@@ -2635,11 +2709,15 @@ NREG/BASLOD — that have no v33 default; using the v33 set there leaves them as
 the downstream numeric conversions).
 """
 function _populate_defaults!(data::Dict)
-    is_v35 =
-        haskey(data, "CASE IDENTIFICATION") &&
-        data["CASE IDENTIFICATION"][1]["REV"] == 35
-    sections = is_v35 ? _pti_sections_v35 : _pti_sections
-    defaults = is_v35 ? _pti_defaults_v35 : _pti_defaults
+    rev = haskey(data, "CASE IDENTIFICATION") ? data["CASE IDENTIFICATION"][1]["REV"] : 33
+    sections = rev in (34, 35) ? _pti_sections_v35 : _pti_sections
+    defaults = if rev == 34
+        _pti_defaults_v34
+    elseif rev == 35
+        _pti_defaults_v35
+    else
+        _pti_defaults
+    end
     for section in sections
         if haskey(data, section)
             component_defaults = defaults[section]

@@ -199,7 +199,7 @@ function _psse2pm_branch!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                     sub_data["rate_a"] = pop!(branch, "RATEA")
                     sub_data["rate_b"] = pop!(branch, "RATEB")
                     sub_data["rate_c"] = pop!(branch, "RATEC")
-                elseif pm_data["source_version"] == "35"
+                elseif pm_data["source_version"] ∈ ("34", "35")
                     sub_data["rate_a"] = pop!(branch, "RATE1")
                     sub_data["rate_b"] = pop!(branch, "RATE2")
                     sub_data["rate_c"] = pop!(branch, "RATE3")
@@ -421,6 +421,9 @@ function _psse2pm_generator!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                     "NREG" => pop!(gen, "NREG"),
                     "BASLOD" => pop!(gen, "BASLOD"),
                 )
+            elseif pm_data["source_version"] == "34"
+                # v34 has NREG but not yet BASLOD
+                sub_data["ext"] = Dict{String, Any}("NREG" => pop!(gen, "NREG"))
             elseif pm_data["source_version"] ∈ ("32", "33")
                 sub_data["ext"] = Dict{String, Any}(
                     "IREG" => pop!(gen, "IREG"),
@@ -586,7 +589,7 @@ function _psse2pm_load!(pm_data::Dict, pti_data::Dict, import_all::Bool)
             dgenp = 0.0
             dgenq = 0.0
             dgenm = 0.0
-            if pm_data["source_version"] == "35"
+            if pm_data["source_version"] ∈ ("34", "35")
                 dgenp = pop!(load, "DGENP", 0.0)
                 dgenq = pop!(load, "DGENQ", 0.0)
                 dgenm = pop!(load, "DGENM", 0.0)
@@ -611,7 +614,7 @@ function _psse2pm_load!(pm_data::Dict, pti_data::Dict, import_all::Bool)
             sub_data["interruptible"] = pop!(load, "INTRPT")
             sub_data["ext"] = Dict{String, Any}()
 
-            if pm_data["source_version"] ∈ ("32", "33")
+            if pm_data["source_version"] ∈ ("32", "33", "34")  # LOADTYPE first appears in v35
                 sub_data["ext"]["LOADTYPE"] = ""
             elseif pm_data["source_version"] == "35"
                 sub_data["ext"]["LOADTYPE"] = pop!(load, "LOADTYPE", "")
@@ -732,9 +735,13 @@ function _psse2pm_shunt!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                     sub_data["initial_status"][1:length(sub_data["step_number"])]
 
                 sub_data["ext"]["NREG"] = pop!(switched_shunt, "NREG")
-            elseif pm_data["source_version"] ∈ ("32", "33")
+            elseif pm_data["source_version"] ∈ ("32", "33", "34")
+                # v34 keeps the v33 record and appends NREG
                 sub_data["ext"]["SWREM"] = switched_shunt["SWREM"]
                 sub_data["initial_status"] = ones(Int, length(sub_data["y_increment"]))
+                if pm_data["source_version"] == "34"
+                    sub_data["ext"]["NREG"] = pop!(switched_shunt, "NREG")
+                end
             else
                 error("Unsupported PSS(R)E source version: $(pm_data["source_version"])")
             end
@@ -1004,7 +1011,7 @@ function _psse2pm_transformer!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                     sub_data["rate_a"] = pop!(transformer, "RATA1")
                     sub_data["rate_b"] = pop!(transformer, "RATB1")
                     sub_data["rate_c"] = pop!(transformer, "RATC1")
-                elseif pm_data["source_version"] == "35"
+                elseif pm_data["source_version"] ∈ ("34", "35")
                     sub_data["rate_a"] = pop!(transformer, "RATE11")
                     sub_data["rate_b"] = pop!(transformer, "RATE12")
                     sub_data["rate_c"] = pop!(transformer, "RATE13")
@@ -1397,7 +1404,7 @@ function _psse2pm_transformer!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                         sub_data["rating_secondary"],
                         sub_data["rating_tertiary"],
                     )
-                elseif pm_data["source_version"] == "35"
+                elseif pm_data["source_version"] ∈ ("34", "35")
                     sub_data["rating_primary"] =
                         min(
                             transformer["RATE11"],
@@ -1742,7 +1749,7 @@ function _psse2pm_dcline!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                 sub_data["ext"] = Dict{String, Any}(
                     "psse_name" => dcline["NAME"],
                 )
-            elseif pm_data["source_version"] == "35"
+            elseif pm_data["source_version"] ∈ ("34", "35")
                 sub_data["ext"] = Dict{String, Any}(
                     "NDR" => dcline["NDR"],
                     "NDI" => dcline["NDI"],
@@ -1974,7 +1981,7 @@ function _psse2pm_facts!(pm_data::Dict, pti_data::Dict, import_all::Bool)
                 "RMPCT" => facts["RMPCT"],
             )
 
-            if pm_data["source_version"] == "35"
+            if pm_data["source_version"] ∈ ("34", "35")
                 sub_data["regulated_bus_number"] = facts["FCREG"]
                 sub_data["ext"]["NREG"] = facts["NREG"]
                 sub_data["ext"]["MNAME"] = facts["MNAME"]
@@ -2031,7 +2038,7 @@ function _build_switch_breaker_sub_data(
         sub_data["state"] = 0.0
     end
 
-    if pm_data["source_version"] == ("35")
+    if pm_data["source_version"] ∈ ("34", "35")
         # SWITCHING DEVICE records (v35 dedicated section) have no R field; legacy
         # BRANCH records parsed as switches/breakers (CKT starts with '@' or '*') do.
         sub_data["r"] = pop!(dict_object, "R", 0.0)
@@ -2096,7 +2103,7 @@ function _psse2pm_switch_breaker!(pm_data::Dict, pti_data::Dict, import_all::Boo
     end
 
     if haskey(pti_data, "SWITCHING DEVICE")
-        if pm_data["source_version"] == "35"
+        if pm_data["source_version"] ∈ ("34", "35")
             for switching_device in pti_data["SWITCHING DEVICE"]
                 stype = get(switching_device, "STYPE", nothing)
                 type_mapping = get(mapping_v35, stype, nothing)
