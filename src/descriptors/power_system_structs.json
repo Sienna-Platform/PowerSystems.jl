@@ -108,7 +108,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "scheduled_transfer"
                 },
                 {
                     "null_value": "Area(nothing)",
@@ -326,7 +327,8 @@
                     "name": "angle",
                     "comment": "angle of the bus in radians",
                     "null_value": "0.0",
-                    "data_type": "Union{Nothing, Float64}"
+                    "data_type": "Union{Nothing, Float64}",
+                    "openapi_absent": "0.0"
                 },
                 {
                     "name": "magnitude",
@@ -336,7 +338,8 @@
                     "valid_range": "voltage_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":kv"
+                    "conversion_unit": ":kv",
+                    "openapi_absent": "_or_default(po.voltage_setpoint, 1.0)"
                 },
                 {
                     "name": "voltage_limits",
@@ -4820,7 +4823,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -4830,7 +4834,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -5002,7 +5007,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -5012,7 +5018,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -5248,7 +5255,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -5258,7 +5266,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -5401,7 +5410,8 @@
                     "default": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_pump_setpoint"
                 },
                 {
                     "name": "efficiency",
@@ -5655,7 +5665,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -5663,7 +5674,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -5792,7 +5804,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -5800,7 +5813,8 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -5916,7 +5930,8 @@
                     "valid_range": "active_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -5926,7 +5941,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -6119,7 +6135,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",
@@ -6247,7 +6264,8 @@
                     "valid_range": "active_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_name": "active_power_setpoint"
                 },
                 {
                     "name": "reactive_power",
@@ -6257,7 +6275,8 @@
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_name": "reactive_power_setpoint"
                 },
                 {
                     "name": "rating",

@@ -366,6 +366,10 @@ function openapi_classify_field(struct_name, field, struct_names)
     if name in OPENAPI_SKIP_FIELDS || haskey(field, "internal_default")
         return (:skip, field["data_type"], false)
     end
+    # A field the schema does not carry: import fills it from the `openapi_absent` expression.
+    if haskey(field, "openapi_absent")
+        return (:absent, field["data_type"], false)
+    end
     if name in ("operation_cost", "spread_bid")
         return (:cost, field["data_type"], false)
     end
@@ -690,6 +694,12 @@ function compute_openapi_converter!(item, struct_names)
         kind, bare, nullable = openapi_classify_field(struct_name, field, struct_names)
         pu_override = openapi_validate_unit_override(struct_name, field)
         if kind == :skip
+            continue
+        end
+        if kind == :absent
+            entry = Dict("name" => name, "expr" => field["openapi_absent"])
+            push!(kwargs_device, entry)
+            push!(kwargs_natural, entry)
             continue
         end
         if kind == :cost
@@ -1066,7 +1076,7 @@ function compute_openapi_export_converter!(item, struct_names)
         name = openapi_po_field_name(field)
         kind, bare, nullable = openapi_classify_field(struct_name, field, struct_names)
         pu_override = openapi_validate_unit_override(struct_name, field)
-        if kind == :skip
+        if kind in (:skip, :absent)
             continue
         end
         if kind == :cost

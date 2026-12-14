@@ -14,7 +14,6 @@ end
 _bus_po(id; area = 1, load_zone = 2, bustype = "REF") = PSY.PO.ACBus(;
     id = id, number = id, name = "bus$id", available = true,
     bustype = PSY.PC.ACBusType(bustype),
-    angle = 0.0, magnitude = 1.0,
     voltage_limits = PSY.IC.MinMax(; min = 0.9, max = 1.1),
     base_voltage = 138.0, area = area, load_zone = load_zone,
 )
@@ -45,9 +44,9 @@ overridable by keyword, since the PO struct is immutable.
 function _vsc_po_minimal(; overrides...)
     defaults = (
         id = 20, name = "vsc1", available = true, arc = 10,
-        active_power_flow = 50.0, rating = 200.0,
+        rating = 200.0,
         g = 0.5,
-        dc_current = 0.3, reactive_power_from = 10.0,
+        reactive_power_setpoint_from = 10.0,
         dc_control_from = PSY.PO.VSCDCControlModes("DC_POWER"),
         ac_control_from = PSY.PO.VSCACControlModes("AC_REACTIVE_POWER"),
         dc_power_setpoint_from = 40.0, power_factor_setpoint_from = 0.95,
@@ -56,7 +55,7 @@ function _vsc_po_minimal(; overrides...)
         reactive_power_limits_from = PSY.IC.MinMax(; min = -100.0, max = 100.0),
         power_factor_weighting_fraction_from = 0.5,
         voltage_limits_from = PSY.IC.MinMax(; min = 0.9, max = 1.1),
-        dc_voltage_droop_from = 0.0, reactive_power_to = 20.0,
+        dc_voltage_droop_from = 0.0, reactive_power_setpoint_to = 20.0,
         dc_control_to = PSY.PO.VSCDCControlModes("DC_POWER"),
         ac_control_to = PSY.PO.VSCACControlModes("AC_REACTIVE_POWER"),
         dc_power_setpoint_to = 40.0, power_factor_setpoint_to = 0.98,
@@ -258,8 +257,7 @@ end
     refs[10] = arc
 
     line_po = PSY.PO.Line(;
-        id = 20, name = "line1", available = true,
-        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        id = 20, name = "line1", available = true, arc = 10,
         r = 0.01, x = 0.1, base_power = 100.0,
         b = PSY.IC.FromTo(; from = 0.001, to = 0.002),
         rating = 175.0, rating_b = 175.0, rating_c = nothing,
@@ -287,8 +285,8 @@ end
     @test line_po_back.operational_flow_limit.from_to_max ≈ 100.0
     @test line_po_back.operational_flow_limit.to_from_min ≈ 20.0
     @test get_rating(line_natural, u"SU") == 1.75
-    @test get_active_power_flow(line_natural, u"SU") == 0.1
-    @test get_reactive_power_flow(line_natural, u"SU") == 0.02
+    @test iszero(get_active_power_flow(line_natural, u"SU"))
+    @test iszero(get_reactive_power_flow(line_natural, u"SU"))
     @test get_rating_b(line_natural, u"SU") == 1.75
     @test isnothing(get_rating_c(line_natural, u"SU"))
     @test get_r(line_natural, u"SU") == 0.01
@@ -299,8 +297,7 @@ end
     @test get_base_power(line_natural) == 100.0
 
     line_po_device = PSY.PO.Line(;
-        id = 21, name = "line2", available = true,
-        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        id = 21, name = "line2", available = true, arc = 10,
         r = 0.01, x = 0.1, base_power = 100.0,
         b = PSY.IC.FromTo(; from = 0.001, to = 0.002),
         rating = 175.0, rating_b = 175.0, rating_c = nothing,
@@ -311,8 +308,8 @@ end
     line_device = PSY.from_openapi(line_po_device, refs, CU)
     add_component!(sys, line_device)
     @test get_rating(line_device, u"SU") == 175.0
-    @test get_active_power_flow(line_device, u"SU") == 10.0
-    @test get_reactive_power_flow(line_device, u"SU") == 2.0
+    @test iszero(get_active_power_flow(line_device, u"SU"))
+    @test iszero(get_reactive_power_flow(line_device, u"SU"))
     @test get_r(line_device, u"SU") == 0.01
     @test get_x(line_device, u"SU") == 0.1
     @test get_b(line_device, u"SU") == (from = 0.001, to = 0.002)
@@ -322,8 +319,7 @@ end
     # `base_power`/`power_units` are non-defaulted fields on the wire type itself —
     # omitting either fails at construction, not at `from_openapi`.
     @test_throws UndefKeywordError PSY.PO.Line(;
-        id = 22, name = "line3", available = true,
-        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        id = 22, name = "line3", available = true, arc = 10,
         r = 0.01, x = 0.1,
         b = PSY.IC.FromTo(; from = 0.001, to = 0.002),
         rating = 175.0, rating_b = 175.0, rating_c = nothing,
@@ -335,8 +331,7 @@ end
     # above); PSY has no `Union{Nothing, ...}` slot for either, so a document that omits them
     # must still build a zero-shunt `Line` rather than erroring on `Absent.from`.
     line_po_no_shunts = PSY.PO.Line(;
-        id = 23, name = "line4", available = true,
-        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        id = 23, name = "line4", available = true, arc = 10,
         r = 0.01, x = 0.1, base_power = 100.0,
         rating = 175.0, rating_b = nothing, rating_c = nothing,
         angle_limits = PSY.IC.MinMax(; min = -1.57, max = 1.57),
@@ -353,8 +348,7 @@ end
     refs = _refs_with_area_bus()
     refs[10] = PSY.from_openapi(PSY.PO.Arc(; id = 10, from_id = 3, to_id = 4), refs, NU)
     po = PSY.PO.GenericArcImpedance(;
-        id = 20, name = "gai1", available = true,
-        active_power_flow = 10.0, reactive_power_flow = 2.0, arc = 10,
+        id = 20, name = "gai1", available = true, arc = 10,
         r = 0.01, x = 0.1, base_power = 100.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
     )
@@ -365,7 +359,7 @@ end
     add_component!(sys, refs[10])
     branch = PSY.from_openapi(po, refs, NU)
     add_component!(sys, branch)
-    @test get_active_power_flow(branch, u"SU") == 0.1
+    @test iszero(get_active_power_flow(branch, u"SU"))
     @test get_r(branch, u"SU") == 0.01
     @test get_x(branch, u"SU") == 0.1
     refs[20] = branch
@@ -377,7 +371,7 @@ end
         add_component!(sys, round_tripped)
         @test get_r(round_tripped, u"SU") == 0.01
         @test get_x(round_tripped, u"SU") == 0.1
-        @test get_active_power_flow(round_tripped, u"SU") ≈ 0.1
+        @test iszero(get_active_power_flow(round_tripped, u"SU"))
         @test get_arc(round_tripped) === get_arc(branch)
     end
 end
@@ -394,7 +388,6 @@ end
         control_objective = PSY.PO.TransformerControlObjective("UNDEFINED"),
         number_of_tap_positions = 33,
         rating = 100.0, rating_b = nothing, rating_c = nothing,
-        active_power_flow = 5.0, reactive_power_flow = 1.0,
         base_power = 50.0, base_voltage_primary = 138.0, base_voltage_secondary = 69.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
     )
@@ -405,15 +398,15 @@ end
     @test get_x(circuit_natural, u"CU") == 0.1
     @test get_rating(circuit_natural, u"CU") == 2.0
     @test isnothing(get_rating_b(circuit_natural, u"CU"))
-    @test get_active_power_flow(circuit_natural, u"CU") == 0.1
-    @test get_reactive_power_flow(circuit_natural, u"CU") == 0.02
+    @test iszero(get_active_power_flow(circuit_natural, u"CU"))
+    @test iszero(get_reactive_power_flow(circuit_natural, u"CU"))
     @test get_control_objective(circuit_natural) == TransformerControlObjective.UNDEFINED
 
     circuit_device =
         PSY.from_openapi(circuit_po, refs, CU)
     @test get_rating(circuit_device, u"CU") == 100.0
-    @test get_active_power_flow(circuit_device, u"CU") == 5.0
-    @test get_reactive_power_flow(circuit_device, u"CU") == 1.0
+    @test iszero(get_active_power_flow(circuit_device, u"CU"))
+    @test iszero(get_reactive_power_flow(circuit_device, u"CU"))
 
     bad_circuit_po = PSY.PO.TransformerCircuit(;
         id = 21, available = true, arc = 10, tap = 1.0, alpha = 0.0,
@@ -421,7 +414,6 @@ end
         control_objective = PSY.PO.TransformerControlObjective("UNDEFINED"),
         number_of_tap_positions = 33,
         rating = 100.0, rating_b = nothing, rating_c = nothing,
-        active_power_flow = 0.0, reactive_power_flow = 0.0,
         base_power = 50.0, base_voltage_primary = 138.0, base_voltage_secondary = 69.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
     )
@@ -462,7 +454,6 @@ end
         control_objective = PSY.PO.TransformerControlObjective("UNDEFINED"),
         number_of_tap_positions = 33,
         rating = 100.0, rating_b = nothing, rating_c = nothing,
-        active_power_flow = 5.0, reactive_power_flow = 1.0,
         base_power = 50.0, base_voltage_primary = 138.0, base_voltage_secondary = 69.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
     )
@@ -529,7 +520,6 @@ end
         control_objective = PSY.PO.TransformerControlObjective("UNDEFINED"),
         number_of_tap_positions = 33,
         rating = 100.0, rating_b = nothing, rating_c = nothing,
-        active_power_flow = 0.0, reactive_power_flow = 0.0,
         base_power = 100.0, base_voltage_primary = 138.0,
         base_voltage_secondary = 138.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
@@ -651,7 +641,7 @@ end
     thermal_po = PSY.PO.ThermalStandard(;
         id = 20, name = "gen1", available = true,
         status = PSY.PO.OperationalStates("ONLINE"), bus = 3,
-        active_power = 50.0, reactive_power = 10.0, rating = 100.0,
+        active_power_setpoint = 50.0, reactive_power_setpoint = 10.0, rating = 100.0,
         active_power_limits = PSY.IC.MinMax(; min = 10.0, max = 100.0),
         reactive_power_limits = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         ramp_limits = PSY.IC.UpDown(; up = 20.0, down = 20.0),
@@ -837,7 +827,7 @@ end
     )
     turbine_po = PSY.PO.HydroTurbine(;
         id = 20, name = "turb1", available = true, bus = 3,
-        active_power = 20.0, reactive_power = 5.0, rating = 50.0,
+        active_power_setpoint = 20.0, reactive_power_setpoint = 5.0, rating = 50.0,
         active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 50.0),
         reactive_power_limits = PSY.IC.MinMax(; min = -20.0, max = 20.0),
         base_power = 100.0,
@@ -998,7 +988,7 @@ end
 
     ror_po = PSY.PO.HydroDispatch(;
         id = 22, name = "ror1", available = true, bus = 3,
-        active_power = 15.0, reactive_power = 3.0, rating = 40.0,
+        active_power_setpoint = 15.0, reactive_power_setpoint = 3.0, rating = 40.0,
         prime_mover_type = PSY.PC.PrimeMovers("HY"),
         active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 40.0),
         reactive_power_limits = PSY.IC.MinMax(; min = -15.0, max = 15.0),
@@ -1037,7 +1027,7 @@ end
     )
     wind_po = PSY.PO.RenewableDispatch(;
         id = 20, name = "wind1", available = true, bus = 4,
-        active_power = 25.0, reactive_power = 5.0, rating = 50.0,
+        active_power_setpoint = 25.0, reactive_power_setpoint = 5.0, rating = 50.0,
         prime_mover_type = PSY.PC.PrimeMovers("WT"),
         reactive_power_limits = PSY.IC.MinMax(; min = -20.0, max = 20.0),
         power_factor = 0.95,
@@ -1053,7 +1043,7 @@ end
 
     solar_po = PSY.PO.RenewableNonDispatch(;
         id = 21, name = "solar1", available = true, bus = 4,
-        active_power = 15.0, reactive_power = 2.0, rating = 30.0,
+        active_power_setpoint = 15.0, reactive_power_setpoint = 2.0, rating = 30.0,
         prime_mover_type = PSY.PC.PrimeMovers("PVe"), power_factor = 0.98,
         base_power = 100.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
@@ -1064,7 +1054,7 @@ end
 
     condenser_po = PSY.PO.SynchronousCondenser(;
         id = 22, name = "syncon1", available = true, bus = 3,
-        reactive_power = 5.0, rating = 20.0,
+        reactive_power_setpoint = 5.0, rating = 20.0,
         reactive_power_limits = PSY.IC.MinMax(; min = -20.0, max = 20.0),
         base_power = 100.0, active_power_losses = 1.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
@@ -1091,11 +1081,11 @@ end
         storage_capacity = 400.0, energy_units = PSY.PO.EnergyUnitBasis("MWH"),
         storage_level_limits = PSY.IC.MinMax(; min = 0.0, max = 1.0),
         initial_storage_capacity_level = 0.5,
-        rating = 100.0, active_power = 20.0,
+        rating = 100.0, active_power_setpoint = 20.0,
         input_active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 100.0),
         output_active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 100.0),
         efficiency = PSY.IC.InOut(; in = 0.9, out = 0.9),
-        reactive_power = 5.0,
+        reactive_power_setpoint = 5.0,
         reactive_power_limits = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         base_power = 200.0,
         operation_cost = PSY.PO.EnergyReservoirStorageOperationCost(storage_cost_po),
@@ -1137,11 +1127,11 @@ end
         storage_capacity = 400.0, energy_units = PSY.PO.EnergyUnitBasis("MWMIN"),
         storage_level_limits = PSY.IC.MinMax(; min = 0.0, max = 1.0),
         initial_storage_capacity_level = 0.5,
-        rating = 100.0, active_power = 20.0,
+        rating = 100.0, active_power_setpoint = 20.0,
         input_active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 100.0),
         output_active_power_limits = PSY.IC.MinMax(; min = 0.0, max = 100.0),
         efficiency = PSY.IC.InOut(; in = 0.9, out = 0.9),
-        reactive_power = 5.0,
+        reactive_power_setpoint = 5.0,
         reactive_power_limits = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         base_power = 200.0,
         operation_cost = PSY.PO.EnergyReservoirStorageOperationCost(storage_cost_po),
@@ -1160,7 +1150,8 @@ end
     refs[10] = PSY.from_openapi(arc_po, refs, NU)
 
     hvdc_po = PSY.PO.TwoTerminalGenericHVDCLine(;
-        id = 20, name = "hvdc1", available = true, active_power_flow = 50.0, arc = 10,
+        id = 20, name = "hvdc1", available = true, active_power_setpoint = 50.0,
+        arc = 10,
         rating = 100.0,
         reactive_power_limits_from = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         reactive_power_limits_to = PSY.IC.MinMax(; min = -50.0, max = 50.0),
@@ -1198,7 +1189,7 @@ end
 
     # The loss keeps the basis its blob states instead of being rebuilt as natural units.
     hvdc_po_cu_loss = PSY.PO.TwoTerminalGenericHVDCLine(;
-        id = 22, name = "hvdc_cu_loss", available = true, active_power_flow = 50.0,
+        id = 22, name = "hvdc_cu_loss", available = true, active_power_setpoint = 50.0,
         arc = 10,
         rating = 100.0,
         reactive_power_limits_from = PSY.IC.MinMax(; min = -50.0, max = 50.0),
@@ -1215,7 +1206,7 @@ end
     # construction instead of reaching `from_openapi`. `_require_base_power` still guards the
     # converter for blobs that arrive from elsewhere.
     @test_throws UndefKeywordError PSY.PO.TwoTerminalGenericHVDCLine(;
-        id = 25, name = "hvdc_missing_base", available = true, active_power_flow = 50.0,
+        id = 25, name = "hvdc_missing_base", available = true, active_power_setpoint = 50.0,
         arc = 10,
         rating = 100.0,
         reactive_power_limits_from = PSY.IC.MinMax(; min = -50.0, max = 50.0),
@@ -1223,7 +1214,8 @@ end
     )
 
     hvdc_po_device = PSY.PO.TwoTerminalGenericHVDCLine(;
-        id = 21, name = "hvdc2", available = true, active_power_flow = 50.0, arc = 10,
+        id = 21, name = "hvdc2", available = true, active_power_setpoint = 50.0,
+        arc = 10,
         rating = 100.0,
         reactive_power_limits_from = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         reactive_power_limits_to = PSY.IC.MinMax(; min = -50.0, max = 50.0),
@@ -1282,7 +1274,7 @@ end
     end
 
     tmodel_po = PSY.PO.TModelHVDCLine(;
-        id = 33, name = "tmodel1", available = true, active_power_flow = 125.0,
+        id = 33, name = "tmodel1", available = true,
         arc = 32,
         base_current = 0.2,
         r = 0.01, l = 0.02, c = 0.03,
@@ -1300,7 +1292,7 @@ end
     add_component!(sys_100, refs_100[31])
     tmodel_100 = PSY.from_openapi(tmodel_po, refs_100)
     add_component!(sys_100, tmodel_100)
-    @test get_active_power_flow(tmodel_100, u"MW") == 125.0
+    @test iszero(get_active_power_flow(tmodel_100, u"MW"))
     @test get_operational_flow_limit(tmodel_100, u"MW") ==
           (from_to = (min = 0.0, max = 250.0), to_from = (min = 0.0, max = 250.0))
     @test get_base_current(tmodel_100) == 0.2
@@ -1314,7 +1306,7 @@ end
     add_component!(sys_250, refs_250[31])
     tmodel_250 = PSY.from_openapi(tmodel_po, refs_250)
     add_component!(sys_250, tmodel_250)
-    @test get_active_power_flow(tmodel_250, u"MW") == 125.0
+    @test iszero(get_active_power_flow(tmodel_250, u"MW"))
     @test get_operational_flow_limit(tmodel_250, u"MW") ==
           (from_to = (min = 0.0, max = 250.0), to_from = (min = 0.0, max = 250.0))
 end
@@ -1328,7 +1320,7 @@ end
         id = 20, name = "sw1", available = true, bus = 4,
         admittance_units = PSY.PO.ShuntAdmittanceUnitBasis("COMPONENT_MVAR"),
         y_increase = [PSY.IC.ComplexNumber(; real = 0.0, imag = -10.0)],
-        solved_admittance = nothing,
+        admittance_setting = nothing,
     )
     for val in (CU, NU)
         sh = PSY.from_openapi(sh_po, refs, val)
@@ -1358,12 +1350,12 @@ end
         @test isnothing(get_voltage_limits(sh_q))
     end
 
-    # `y_increase` and `solved_admittance` are both `Absent`-by-omission; PSY defaults them to
-    # an empty vector and `nothing` respectively — a document omitting either must still build
-    # rather than erroring on `iterate(::Absent)`/`Absent / base_power`.
+    # `y_increase` is `Absent`-by-omission and `admittance_setting` is `null`; PSY defaults
+    # them to an empty vector and `nothing` respectively.
     sh_po_no_optional = PSY.PO.SwitchedAdmittance(;
         id = 21, name = "sw2", available = true, bus = 4,
         admittance_units = PSY.PO.ShuntAdmittanceUnitBasis("COMPONENT_MVAR"),
+        admittance_setting = nothing,
     )
     for val in (CU, NU)
         sh_no_optional = PSY.from_openapi(sh_po_no_optional, refs, val)
@@ -1389,8 +1381,7 @@ end
     # `Absent`-by-omission but PSY declares a real default for each — a document omitting them
     # must still build rather than erroring on `Absent.min`.
     lcc_po = PSY.PO.TwoTerminalLCCLine(;
-        id = 20, name = "lcc1", available = true, arc = 10,
-        active_power_flow = 50.0, rating = 100.0, r = 0.01,
+        id = 20, name = "lcc1", available = true, arc = 10, rating = 100.0, r = 0.01,
         control_mode = PSY.PO.LCCControlMode("POWER"), power_transfer_setpoint = 50.0,
         scheduled_dc_voltage = 200.0,
         rectifier_bridges = 2, rectifier_rc = 0.001, rectifier_xc = 0.01,
@@ -1431,8 +1422,7 @@ end
     # likewise `Absent`-by-omission and defaults to `BLOCKED`, under which both setpoints
     # stay nothing.
     lcc_po_no_optional = PSY.PO.TwoTerminalLCCLine(;
-        id = 21, name = "lcc2", available = true, arc = 10,
-        active_power_flow = 50.0, rating = 100.0, r = 0.01,
+        id = 21, name = "lcc2", available = true, arc = 10, rating = 100.0, r = 0.01,
         scheduled_dc_voltage = 200.0,
         rectifier_bridges = 2, rectifier_rc = 0.001, rectifier_xc = 0.01,
         rectifier_base_voltage = 138.0,
@@ -1537,8 +1527,7 @@ end
     # regardless of whether `loss_function` was omitted. `remote_regulated_bus` is the same "raw
     # `Absent` passthrough" bug as `Source.base_voltage`, a few fields below `loss_function`.
     ic_po = PSY.PO.InterconnectingConverter(;
-        id = 20, name = "ic1", available = true, bus = 4, dc_bus = 30,
-        active_power = 10.0, rating = 100.0,
+        id = 20, name = "ic1", available = true, bus = 4, dc_bus = 30, rating = 100.0,
         active_power_limits = PSY.IC.MinMax(; min = -100.0, max = 100.0),
         base_power = 100.0,
         dc_control = PSY.PO.VSCDCControlModes("DC_VOLTAGE"), dc_voltage_setpoint = 1.0,
@@ -1575,7 +1564,7 @@ end
     # A quadratic `loss_function` authored on the component base keeps that basis.
     ic_po_cu_loss = PSY.PO.InterconnectingConverter(;
         id = 21, name = "ic_cu_loss", available = true, bus = 4, dc_bus = 30,
-        active_power = 10.0, rating = 100.0,
+        rating = 100.0,
         active_power_limits = PSY.IC.MinMax(; min = -100.0, max = 100.0),
         base_power = 100.0,
         dc_control = PSY.PO.VSCDCControlModes("DC_VOLTAGE"), dc_voltage_setpoint = 1.0,
@@ -1603,12 +1592,12 @@ end
 
     # Currents (kA) and `dc_voltage_droop` (kV/MW) pass through in both unit systems.
     ic_po_current = _po_with(
-        ic_po; id = 25, name = "ic_current", dc_current = 0.3, max_dc_current = 0.9,
+        ic_po; id = 25, name = "ic_current", max_dc_current = 0.9,
         dc_voltage_droop = 0.5,
     )
     for val in (CU, NU)
         ic_current = PSY.from_openapi(ic_po_current, refs, val)
-        @test get_dc_current(ic_current) == 0.3
+        @test iszero(get_dc_current(ic_current))
         @test get_max_dc_current(ic_current) == 0.9
         @test get_dc_voltage_droop(ic_current) == 0.5
     end
@@ -1632,7 +1621,7 @@ end
     refs[20] = PSY.from_openapi(area2_po, refs, NU)
 
     interchange_po = PSY.PO.AreaInterchange(;
-        id = 10, name = "flow12", available = true, active_power_flow = 25.0,
+        id = 10, name = "flow12", available = true, scheduled_transfer = 25.0,
         from_area = 1, to_area = 20,
         flow_limits = PSY.IC.FromToToFrom(; from_to = 100.0, to_from = -100.0),
         base_power = 100.0,
@@ -1652,7 +1641,7 @@ end
 
     @test_throws ErrorException PSY.from_openapi(
         PSY.PO.AreaInterchange(;
-            id = 11, name = "bad", available = true, active_power_flow = 1.0,
+            id = 11, name = "bad", available = true, scheduled_transfer = 1.0,
             from_area = 999, to_area = 20,
             flow_limits = PSY.IC.FromToToFrom(; from_to = 0.0, to_from = 0.0),
             base_power = 100.0,
@@ -1809,10 +1798,8 @@ end
 
     # g is stored in S as given; rated_dc_voltage = 200 kV makes a 204 kV DC setpoint 1.02 pu.
     vsc_po = PSY.PO.TwoTerminalVSCLine(;
-        id = 20, name = "vsc1", available = true, arc = 10,
-        active_power_flow = 50.0, rating = 200.0,
-        g = 0.5,
-        dc_current = 0.3, reactive_power_from = 10.0,
+        id = 20, name = "vsc1", available = true, arc = 10, rating = 200.0,
+        g = 0.5, reactive_power_setpoint_from = 10.0,
         dc_control_from = PSY.PO.VSCDCControlModes("DC_POWER"),
         ac_control_from = PSY.PO.VSCACControlModes("AC_REACTIVE_POWER"),
         dc_power_setpoint_from = 40.0, power_factor_setpoint_from = 0.95,
@@ -1822,7 +1809,7 @@ end
         power_factor_weighting_fraction_from = 0.5,
         # `dc_voltage_setpoint_to` below is kV, divided by `rated_dc_voltage`.
         voltage_limits_from = PSY.IC.MinMax(; min = 0.9, max = 1.1),
-        dc_voltage_droop_from = 0.0, reactive_power_to = 20.0,
+        dc_voltage_droop_from = 0.0, reactive_power_setpoint_to = 20.0,
         dc_control_to = PSY.PO.VSCDCControlModes("DC_VOLTAGE"),
         ac_control_to = PSY.PO.VSCACControlModes("AC_REACTIVE_POWER"),
         dc_voltage_setpoint_to = 204.0, power_factor_setpoint_to = 0.98,
@@ -1845,7 +1832,7 @@ end
 
     natural = PSY.from_openapi(vsc_po, refs, NU)
     add_component!(sys, natural)
-    @test get_active_power_flow(natural, u"SU") == 0.5
+    @test iszero(get_active_power_flow(natural, u"SU"))
     @test get_rating(natural, u"SU") == 2.0
     @test get_rating_from(natural, u"SU") == 2.0
     @test get_reactive_power_limits_to(natural, u"SU") == (min = -1.0, max = 1.0)
@@ -1857,7 +1844,7 @@ end
     @test isnothing(get_dc_power_setpoint_to(natural, u"SU"))
     @test get_g(natural) == 0.5
     # Amperes, dimensionless, and kV fields have no base to convert against.
-    @test get_dc_current(natural) == 0.3
+    @test iszero(get_dc_current(natural))
     @test get_power_factor_setpoint_from(natural) == 0.95
     @test get_voltage_limits_from(natural) == (min = 0.9, max = 1.1)
     @test get_rated_dc_voltage(natural) == 200.0
@@ -1869,7 +1856,7 @@ end
     vsc_po2 = _po_with(vsc_po; id = 21, name = "vsc2")
     device = PSY.from_openapi(vsc_po2, refs, CU)
     add_component!(sys, device)
-    @test get_active_power_flow(device, u"SU") == 50.0
+    @test iszero(get_active_power_flow(device, u"SU"))
     @test get_rating_from(device, u"SU") == 200.0
     @test get_dc_power_setpoint_from(device, u"SU") == 40.0
     @test get_dc_voltage_setpoint_to(device) == 1.02

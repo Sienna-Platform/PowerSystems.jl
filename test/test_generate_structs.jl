@@ -124,6 +124,11 @@ end
                 Dict{String, Any}("name" => "base_power", "data_type" => "Float64"),
                 Dict{String, Any}("name" => "base_voltage", "data_type" => "Float64"),
                 Dict{String, Any}(
+                    "name" => "solved_angle",
+                    "data_type" => "Float64",
+                    "openapi_absent" => "0.0",
+                ),
+                Dict{String, Any}(
                     "name" => "impedance_limits",
                     "data_type" => "MinMax",
                     "needs_conversion" => true,
@@ -196,6 +201,12 @@ end
         "operation_cost = convert_cost(po.operation_cost.value)::OperationalCost,",
         natural_body,
     )
+
+    # A field the schema does not carry is filled from `openapi_absent` on import and
+    # never written on export.
+    @test occursin("solved_angle = 0.0,", device_body)
+    @test occursin("solved_angle = 0.0,", natural_body)
+    @test !occursin("solved_angle = get_", gen)
 
     # skip fields never appear as constructor kwargs inside either method.
     @test !occursin("ext =", device_body)
