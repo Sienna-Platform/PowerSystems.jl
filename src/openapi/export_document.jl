@@ -100,6 +100,17 @@ _optional_po(value) = value
 _optional_cost_po(::Nothing) = IC.ABSENT
 _optional_cost_po(cost::MarketBidCost) = convert_cost_to_openapi(cost)
 
+# The document fills service offer ids for components only, so a plant's offers would be
+# written empty.
+_check_exportable_plant_cost(::HybridPowerPlant, ::Nothing) = nothing
+function _check_exportable_plant_cost(plant::HybridPowerPlant, cost::MarketBidCost)
+    isempty(get_ancillary_service_offers(cost)) || error(
+        "to_openapi: the operation_cost of HybridPowerPlant $(get_name(plant)) holds " *
+        "ancillary service offers, which the document cannot carry for a plant",
+    )
+    return nothing
+end
+
 # The plant stores MW, MVA and MVAr, as the document does, and the bus as its id, which is
 # the bus's document id.
 function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
@@ -108,6 +119,7 @@ function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
         "to_openapi: HybridPowerPlant $(get_name(plant)) names bus id $bus_id, which is " *
         "not a component of the exported system",
     )
+    _check_exportable_plant_cost(plant, get_operation_cost(plant))
     return PO.HybridPowerPlant(;
         id = component_id(refs, plant),
         name = get_name(plant),

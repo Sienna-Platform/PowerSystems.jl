@@ -1665,6 +1665,35 @@ end
             sys, first(get_components(Line, sys)), plant)
     end
 
+    @testset "The document attach path refuses what the API refuses" begin
+        sys, plant, members, bus = _hybrid_plant_system()
+        free = last(collect(get_components(ThermalStandard, sys)))
+        pairs = Set{Tuple{Int, Int}}()
+        other = HybridPowerPlant(; name = "other", bus = bus)
+        @test_throws IS.ArgumentError PSY._attach_attribute!(
+            sys, pairs, first(get_components(Line, sys)), other, [1])
+        @test_throws IS.ArgumentError PSY._attach_attribute!(sys, pairs, free, other, [2])
+        ghost = HybridPowerPlant(
+            "ghost", IS.get_id(members[1]), nothing, nothing, nothing, nothing, nothing,
+            nothing, IS.InfrastructureSystemsInternal())
+        @test_throws IS.ArgumentError PSY._attach_attribute!(sys, pairs, free, ghost, [1])
+        # Nothing was attached by the refused calls.
+        @test isempty(get_supplemental_attributes(HybridPowerPlant, free))
+        PSY._attach_attribute!(sys, pairs, free, other, [1])
+        @test get_name.(get_associated_components(sys, other)) == [get_name(free)]
+        PSY._check_hybrid_memberships(sys)
+        # A unit in two hybrid plants is caught once the document is attached.
+        PSY._attach_attribute!(sys, pairs, members[1], other, [1])
+        @test_throws IS.ArgumentError PSY._check_hybrid_memberships(sys)
+    end
+
+    @testset "A plant built from a bus outside a system is refused" begin
+        @test_throws IS.ArgumentError HybridPowerPlant(;
+            name = "loose",
+            bus = ACBus(nothing),
+        )
+    end
+
     @testset "A member can leave, and a removed component leaves with it" begin
         sys, plant, members, _ = _hybrid_plant_system()
         remove_supplemental_attribute!(sys, members[4], plant)

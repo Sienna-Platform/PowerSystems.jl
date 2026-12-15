@@ -291,7 +291,7 @@ end
     end
 end
 
-@testset "to_file: warns on subsystems and masked components" begin
+@testset "to_file: warns on subsystems" begin
     # A user-defined subsystem is any component added to one via `IS.add_component_to_subsystem!`
     # (the primitive `add_subsystem!`/`add_component_to_subsystem!` wrap) — no PSB fixture
     # needed to exercise the warning, so build the smallest System that can hold one.
@@ -1025,5 +1025,20 @@ end
         rows = document["plant_associations"]
         @test length(rows) == 5
         @test all(row -> row["group_index"] == 1, rows)
+    end
+end
+
+@testset "A HybridPowerPlant cost with service offers is refused on export" begin
+    sys = deepcopy(PSB.build_system(PSB.PSITestSystems, "c_sys5_bat"; add_reserves = true))
+    reserve = first(get_components(OnlineReserve, sys))
+    member = first(get_components(ThermalStandard, sys))
+    plant = HybridPowerPlant(;
+        name = "bidder",
+        bus = get_bus(member),
+        operation_cost = MarketBidCost(; ancillary_service_offers = [reserve]),
+    )
+    add_supplemental_attribute!(sys, member, plant)
+    mktempdir() do dir
+        @test_throws "ancillary service offers" to_file(sys, joinpath(dir, "case"))
     end
 end

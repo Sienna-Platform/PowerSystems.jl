@@ -463,29 +463,21 @@ end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
-"""`(in, out)` passed through unconverted, or `nothing` when absent."""
-_opt_inout(::Union{Nothing, IC.Absent}) = nothing
-_opt_inout(m) = _from_wire(m)
-
 _optional_market_bid_cost(::Union{Nothing, IC.Absent}) = nothing
 _optional_market_bid_cost(po) = convert_cost(po)::MarketBidCost
 
 # Components are imported under their document ids, so `bus` is the bus's IS id. The
 # members arrive through the PlantAssociation rows.
 function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
-    bus_id = Int(po.bus)
-    has_ref(refs, bus_id) || error(
-        "from_openapi: HybridPowerPlant $(po.name) names unresolved bus=$bus_id",
-    )
     return HybridPowerPlant(
         po.name,
-        bus_id,
+        IS.get_id(resolve_ref(refs, po.bus, ACBus)),
         _optional_market_bid_cost(po.operation_cost),
         _or_default(po.interconnection_rating, nothing),
         _or_default(po.input_active_power_limits, nothing),
         _or_default(po.output_active_power_limits, nothing),
         _or_default(po.reactive_power_limits, nothing),
-        _opt_inout(po.interconnection_efficiency),
+        _or_default(po.interconnection_efficiency, nothing),
         InfrastructureSystemsInternal(),
     )
 end
@@ -586,6 +578,9 @@ end
 # never saw) carries none, so those pairs need writing. Which case a row falls in is read
 # from `stored_pairs` rather than from a caller-supplied mode flag.
 
+"""Attach-time checks an attribute type asks for; most attributes ask for none."""
+_check_attachable(::System, component, ::SupplementalAttribute, group_indices) = nothing
+
 """No group index: the plain attribute path needs no map update."""
 _push_group_indices!(component, attribute, ::Nothing) =
     _push_group_index!(component, attribute, nothing)
@@ -616,6 +611,7 @@ function _attach_attribute!(
     attribute,
     group_indices,
 )
+    _check_attachable(sys, component, attribute, group_indices)
     pair = (IS.get_id(component), IS.get_id(attribute))
     if pair in stored_pairs
         IS.attach_supplemental_attribute!(

@@ -2,8 +2,8 @@
 Supertype for power plant supplemental attributes that group generating units.
 
 Concrete subtypes include [`ThermalPowerPlant`](@ref), [`HydroPowerPlant`](@ref),
-[`RenewablePowerPlant`](@ref), [`CombinedCycleBlock`](@ref), and
-[`CombinedCycleFractional`](@ref).
+[`RenewablePowerPlant`](@ref), [`HybridPowerPlant`](@ref), [`CombinedCycleBlock`](@ref),
+and [`CombinedCycleFractional`](@ref).
 """
 abstract type PowerPlant <: SupplementalAttribute end
 
@@ -1256,6 +1256,15 @@ struct HybridPowerPlant <: PowerPlant
     internal::InfrastructureSystemsInternal
 end
 
+"""
+    HybridPowerPlant(; name, bus::ACBus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency)
+
+Build a [`HybridPowerPlant`](@ref) at `bus`. The bus must already be in a `System`, since
+the plant stores its id. Only `name` and `bus` are required.
+
+# Throws
+- `ArgumentError`: If `bus` is not in a `System`
+"""
 function HybridPowerPlant(;
     name::String,
     bus::ACBus,
@@ -1302,17 +1311,8 @@ get_reactive_power_limits(value::HybridPowerPlant) = value.reactive_power_limits
 """Get [`HybridPowerPlant`](@ref) `interconnection_efficiency`."""
 get_interconnection_efficiency(value::HybridPowerPlant) = value.interconnection_efficiency
 
-"""A hybrid plant has one group, its interconnection, and keeps no group map."""
-function _push_group_index!(::Any, attribute::HybridPowerPlant, group_index::Integer)
-    if group_index != 1
-        throw(
-            IS.ArgumentError(
-                "HybridPowerPlant $(get_name(attribute)) has one group, 1; got group_index=$group_index",
-            ),
-        )
-    end
-    return nothing
-end
+"""A hybrid plant keeps no group map: every member shares its one interconnection."""
+_push_group_index!(::Any, ::HybridPowerPlant, ::Integer) = nothing
 
 """
     get_bus(sys::System, plant::HybridPowerPlant)
@@ -1322,61 +1322,115 @@ Get the [`ACBus`](@ref) at the point of interconnection of a [`HybridPowerPlant`
 # Throws
 - `ArgumentError`: If the plant's bus id is not an `ACBus` of `sys`
 """
-function get_bus(sys::System, plant::HybridPowerPlant)
-    id = get_bus(plant)
-    buses = get_components(b -> IS.get_id(b) == id, ACBus, sys)
-    if length(buses) != 1
+get_bus(sys::System, plant::HybridPowerPlant) =
+    _plant_bus(IS.get_component(sys, get_bus(plant)), plant)
+
+_plant_bus(bus::ACBus, ::HybridPowerPlant) = bus
+function _plant_bus(component, plant::HybridPowerPlant)
+    throw(
+        IS.ArgumentError(
+            "HybridPowerPlant $(get_name(plant)) names bus id $(get_bus(plant)), which is a $(nameof(typeof(component))), not an ACBus",
+        ),
+    )
+end
+
+_check_hybrid_group(::HybridPowerPlant, ::Nothing) = nothing
+function _check_hybrid_group(plant::HybridPowerPlant, group_indices::Vector{Int})
+    if group_indices != [1]
         throw(
             IS.ArgumentError(
-                "HybridPowerPlant $(get_name(plant)) names bus id $id, which is not an ACBus of the system",
+                "HybridPowerPlant $(get_name(plant)) has one group, 1; got group indices $group_indices",
             ),
         )
     end
-    return only(buses)
+    return
 end
 
 """
-    add_supplemental_attribute!(sys::System, component::Union{ThermalGen, RenewableGen, Storage, ElectricLoad}, attribute::HybridPowerPlant)
+A member of a hybrid plant is a thermal unit, renewable unit, storage or load of a system
+that holds the plant's bus.
+"""
+function _check_hybrid_member(
+    sys::System,
+    ::Union{ThermalGen, RenewableGen, Storage, ElectricLoad},
+    plant::HybridPowerPlant,
+)
+    get_bus(sys, plant)
+    return
+end
+
+function _check_hybrid_member(::System, component::Component, ::HybridPowerPlant)
+    throw(
+        IS.ArgumentError(
+            "$(nameof(typeof(component))) $(get_name(component)) is not supported in a HybridPowerPlant. Members are thermal units, renewable units, storage and loads.",
+        ),
+    )
+end
+
+"""
+The checks both attach paths run before attaching: the public one and the document import.
+"""
+function _check_attachable(
+    sys::System,
+    component::Component,
+    plant::HybridPowerPlant,
+    group_indices,
+)
+    _check_hybrid_group(plant, group_indices)
+    _check_hybrid_member(sys, component, plant)
+    return
+end
+
+"""
+A component belongs to one hybrid plant at most. The document import checks it here, once
+every attribute is attached: a stored association cannot be read back before that.
+"""
+function _check_hybrid_memberships(sys::System)
+    owners = Dict{Int, String}()
+    for plant in get_supplemental_attributes(HybridPowerPlant, sys)
+        for member in get_associated_components(sys, plant)
+            id = IS.get_id(member)
+            if haskey(owners, id)
+                throw(
+                    IS.ArgumentError(
+                        "$(get_name(member)) is part of hybrid plants $(owners[id]) and $(get_name(plant))",
+                    ),
+                )
+            end
+            owners[id] = get_name(plant)
+        end
+    end
+    return
+end
+
+"""
+    add_supplemental_attribute!(sys::System, component::Component, attribute::HybridPowerPlant)
 
 Add a thermal unit, renewable unit, storage or load to a [`HybridPowerPlant`](@ref).
 The plant's bus must be in `sys`, and a component belongs to one hybrid plant at most.
 
 # Arguments
 - `sys::System`: The system containing the component
-- `component::Union{ThermalGen, RenewableGen, Storage, ElectricLoad}`: The component to add to the plant
+- `component::Component`: The thermal unit, renewable unit, storage or load to add to the plant
 - `attribute::HybridPowerPlant`: The hybrid power plant
 
 # Throws
+- `ArgumentError`: If the component is of another type
 - `ArgumentError`: If the plant's bus is not an `ACBus` of `sys`
-- `ArgumentError`: If the component is already in a hybrid plant
+- `ArgumentError`: If the component is already in another hybrid plant
 """
 function add_supplemental_attribute!(
     sys::System,
-    component::Union{ThermalGen, RenewableGen, Storage, ElectricLoad},
+    component::Component,
     attribute::HybridPowerPlant,
 )
-    get_bus(sys, attribute)
-    existing = collect(get_supplemental_attributes(HybridPowerPlant, component))
-    if !isempty(existing)
+    _check_hybrid_member(sys, component, attribute)
+    for existing in get_supplemental_attributes(HybridPowerPlant, component)
         throw(
             IS.ArgumentError(
-                "$(get_name(component)) is already part of hybrid plant $(get_name(first(existing)))",
+                "$(get_name(component)) is already part of hybrid plant $(get_name(existing))",
             ),
         )
     end
     return IS.add_supplemental_attribute!(sys.data, component, attribute)
-end
-
-"""
-    add_supplemental_attribute!(sys::System, component::Component, attribute::HybridPowerPlant)
-
-Error-throwing overload. A [`HybridPowerPlant`](@ref) takes thermal units, renewable units,
-storage and loads.
-"""
-function add_supplemental_attribute!(::System, component::Component, ::HybridPowerPlant)
-    throw(
-        IS.ArgumentError(
-            "$(nameof(typeof(component))) $(get_name(component)) is not supported in a HybridPowerPlant. Members are thermal units, renewable units, storage and loads.",
-        ),
-    )
 end
