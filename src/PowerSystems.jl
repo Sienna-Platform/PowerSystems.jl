@@ -43,6 +43,8 @@ export get_grounding_resistance
 export HydroPowerPlant
 export RenewablePowerPlant
 export HybridPowerPlant
+export get_interconnection_rating
+export get_interconnection_efficiency
 export get_shaft_map
 export get_reverse_shaft_map
 export get_components_in_shaft
@@ -82,7 +84,6 @@ export get_high_voltage
 export get_low_voltage
 export Branch
 export StaticInjection
-export StaticInjectionSubsystem
 export DiscreteControlledACBranch
 export SeriesCompensator
 export ACBranch
@@ -194,7 +195,6 @@ export DynamicInjection
 export DynamicGenerator
 
 export DynamicInverter
-export HybridSystem
 
 export GenericDER
 export AggregateDistributedGenerationA
@@ -478,7 +478,6 @@ export check_time_series_consistency
 export clear_time_series!
 export compact_time_series!
 export copy_time_series!
-export copy_subcomponent_time_series!
 export add_component!
 export add_components!
 export replace_dynamic_injector!
@@ -527,7 +526,6 @@ export get_associated_buses
 export show_components
 export show_component
 export show_device_parameter
-export get_subcomponents
 export get_components_by_name
 export get_available
 export set_available!
@@ -1046,7 +1044,6 @@ include("definitions.jl")
 include("models/static_models.jl")
 include("models/dynamic_models.jl")
 include("models/injection.jl")
-include("models/static_injection_subsystem.jl")
 
 # PowerSystems models
 include("models/topological_elements.jl")

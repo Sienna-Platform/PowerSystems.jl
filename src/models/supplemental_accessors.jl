@@ -255,24 +255,12 @@ supports_reactive_power(d::FACTSControlDevice) = _facts_is_active(d)
 supports_voltage_control(::Generator) = true
 supports_voltage_control(::Source) = true
 supports_voltage_control(::Storage) = true
-supports_voltage_control(::StaticInjectionSubsystem) = true
 
 supports_voltage_control(d::FACTSControlDevice) = _facts_is_active(d)
 
 function supports_voltage_control(d::SynchronousCondenser)
     bustype = get_bustype(get_bus(d))
     return bustype ∈ (ACBusTypes.PV, ACBusTypes.REF, ACBusTypes.SLACK)
-end
-
-function set_units_setting!(
-    value::HybridSystem,
-    settings::Union{Float64, Nothing},
-)
-    IS.set_base_value!(value, settings)
-    for component in get_subcomponents(value)
-        IS.set_base_value!(component, settings)
-    end
-    return
 end
 
 function set_units_setting!(
@@ -284,26 +272,4 @@ function set_units_setting!(
         IS.set_base_value!(w, value)
     end
     return
-end
-
-"""
-Return an iterator over the subcomponents in the HybridSystem.
-
-# Examples
-```julia
-for subcomponent in get_subcomponents(hybrid_sys)
-    @show subcomponent
-end
-subcomponents = collect(get_subcomponents(hybrid_sys))
-```
-"""
-function get_subcomponents(hybrid::HybridSystem)
-    return (
-        sc for sc in (
-            hybrid.thermal_unit,
-            hybrid.electric_load,
-            hybrid.storage,
-            hybrid.renewable_unit,
-        ) if !isnothing(sc)
-    )
 end

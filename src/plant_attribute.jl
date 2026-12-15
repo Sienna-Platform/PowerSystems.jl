@@ -878,7 +878,8 @@ function _push_group_index!(::Any, attribute::SupplementalAttribute, group_index
     error(
         "$(nameof(typeof(attribute))) carries group_index=$group_index but has no " *
         "group-index dispatch — only ThermalPowerPlant, HydroPowerPlant, " *
-        "RenewablePowerPlant, CombinedCycleBlock, and CombinedCycleFractional accept one",
+        "RenewablePowerPlant, HybridPowerPlant, CombinedCycleBlock, and " *
+        "CombinedCycleFractional accept one",
     )
 end
 
@@ -1300,6 +1301,18 @@ get_output_active_power_limits(value::HybridPowerPlant) = value.output_active_po
 get_reactive_power_limits(value::HybridPowerPlant) = value.reactive_power_limits
 """Get [`HybridPowerPlant`](@ref) `interconnection_efficiency`."""
 get_interconnection_efficiency(value::HybridPowerPlant) = value.interconnection_efficiency
+
+"""A hybrid plant has one group, its interconnection, and keeps no group map."""
+function _push_group_index!(::Any, attribute::HybridPowerPlant, group_index::Integer)
+    if group_index != 1
+        throw(
+            IS.ArgumentError(
+                "HybridPowerPlant $(get_name(attribute)) has one group, 1; got group_index=$group_index",
+            ),
+        )
+    end
+    return nothing
+end
 
 """
     get_bus(sys::System, plant::HybridPowerPlant)

@@ -110,7 +110,6 @@ end
     @test supports_active_power(ExponentialLoad(nothing)) == true
     @test supports_active_power(InterruptiblePowerLoad(nothing)) == true
     @test supports_active_power(ShiftablePowerLoad(nothing)) == true
-    @test supports_active_power(HybridSystem(nothing)) == true
     @test supports_active_power(SynchronousCondenser(nothing)) == false
     @test supports_active_power(FixedAdmittance(nothing)) == false  # Y = 0
     @test supports_active_power(
@@ -161,7 +160,6 @@ end
     @test supports_reactive_power(SynchronousCondenser(nothing)) == true
     @test supports_reactive_power(PowerLoad(nothing)) == true
     @test supports_reactive_power(EnergyReservoirStorage(nothing)) == true
-    @test supports_reactive_power(HybridSystem(nothing)) == true
     @test supports_reactive_power(InterconnectingConverter(nothing)) == false
     @test supports_reactive_power(FixedAdmittance(nothing)) == false  # Y = 0
     @test supports_reactive_power(
@@ -217,7 +215,6 @@ end
     @test supports_voltage_control(HydroDispatch(nothing)) == true
     @test supports_voltage_control(Source(nothing)) == true
     @test supports_voltage_control(EnergyReservoirStorage(nothing)) == true
-    @test supports_voltage_control(HybridSystem(nothing)) == true
     @test supports_voltage_control(PowerLoad(nothing)) == false
     @test supports_voltage_control(StandardLoad(nothing)) == false
     @test supports_voltage_control(ExponentialLoad(nothing)) == false

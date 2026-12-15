@@ -401,34 +401,6 @@ end
     @test get_active_power(gen2, u"SU") ≈ get_active_power(gen, u"SU")
 end
 
-@testset "HybridSystem attach/detach propagates base value to subcomponents" begin
-    sys = System(100.0)
-    bus = ACBus(; input_basis = u"CU",
-        number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
-        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
-    )
-    add_component!(sys, bus)
-    h_sys = HybridSystem(;
-        name = "h1", available = true, status = OperationalStates.ONLINE, bus = bus,
-        active_power = 1.0, reactive_power = 1.0,
-        thermal_unit = ThermalStandard(nothing),
-        electric_load = PowerLoad(nothing),
-        storage = EnergyReservoirStorage(nothing),
-        renewable_unit = RenewableDispatch(nothing),
-        base_power = 100.0,
-        operation_cost = MarketBidCost(nothing),
-        input_basis = u"CU",
-    )
-    subcomponents = collect(get_subcomponents(h_sys))
-    @test length(subcomponents) == 4
-    add_component!(sys, h_sys)
-    @test all(c -> IS.get_base_value(c) !== nothing, subcomponents)
-
-    remove_component!(sys, h_sys)
-    @test all(c -> IS.get_base_value(c) === nothing, subcomponents)
-end
-
 @testset "convert_units rejects per-unit targets with the wrong residual" begin
     sys, gen = _sys_with_thermal()
     @test_throws ArgumentError convert_units(gen, 0.5u"CU", ACTIVE_POWER, u"CU/hr")

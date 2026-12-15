@@ -2576,21 +2576,6 @@ function handle_component_addition!(sys::System, dyn_injector::DynamicInjection;
     return
 end
 
-function handle_component_addition!(
-    sys::System,
-    subsystem::StaticInjectionSubsystem;
-    kwargs...,
-)
-    for subcomponent in get_subcomponents(subsystem)
-        if is_attached(subcomponent, sys)
-            IS.mask_component!(sys.data, subcomponent)
-            copy_subcomponent_time_series!(subsystem, subcomponent)
-        else
-            IS.add_masked_component!(sys.data, subcomponent)
-        end
-    end
-end
-
 function _handle_branch_addition_common!(sys::System, component::Branch)
     # If this arc is already attached to the system, assign it to the branch.
     # Else, add it to the system.
@@ -2664,15 +2649,6 @@ function handle_component_removal!(sys::System, hub::TradingHub)
     _handle_component_removal_common!(hub)
     for vp in get_components(VirtualParticipant, sys)
         _remove_trading_hub!(vp, hub)
-    end
-end
-
-function handle_component_removal!(sys::System, component::StaticInjectionSubsystem)
-    _handle_component_removal_common!(component)
-    subcomponents = collect(get_subcomponents(component))
-    for subcomponent in subcomponents
-        clear_units!(subcomponent)
-        IS.remove_masked_component!(sys.data, subcomponent)
     end
 end
 

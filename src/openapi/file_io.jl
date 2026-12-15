@@ -47,8 +47,7 @@ const TIME_SERIES_CATALOG_SUFFIX = ".sqlite"
 
 """
 Archive member holding subsystem membership — the only System state the document cannot
-represent. Masked components need no entry: `add_component!` re-masks them on read, and
-recording them would give one truth two writers.
+represent.
 """
 const SIENNA_EXTRAS_FILE = "sienna_extras.json"
 
@@ -169,8 +168,7 @@ A write is uniform, a read is not: PSY records no per-component unit system, so 
 here applies to the whole document, while `from_openapi` honors whatever each component
 records. A mixed-unit document from another client therefore reads back correctly.
 
-Subsystems survive only the archive form; both document forms warn. Masked components always
-round-trip.
+Subsystems survive only the archive form; both document forms warn.
 """
 function to_file(
     sys::System,

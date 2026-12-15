@@ -95,6 +95,38 @@ end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 
+_optional_po(::Nothing) = IC.ABSENT
+_optional_po(value) = value
+_optional_cost_po(::Nothing) = IC.ABSENT
+_optional_cost_po(cost::MarketBidCost) = convert_cost_to_openapi(cost)
+
+# The plant stores MW, MVA and MVAr, as the document does, and the bus as its id, which is
+# the bus's document id.
+function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
+    bus_id = get_bus(plant)
+    has_ref(refs, bus_id) || error(
+        "to_openapi: HybridPowerPlant $(get_name(plant)) names bus id $bus_id, which is " *
+        "not a component of the exported system",
+    )
+    return PO.HybridPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        bus = bus_id,
+        operation_cost = _optional_cost_po(get_operation_cost(plant)),
+        interconnection_rating = _optional_po(get_interconnection_rating(plant)),
+        input_active_power_limits = _minmax_po_optional(
+            get_input_active_power_limits(plant),
+        ),
+        output_active_power_limits = _minmax_po_optional(
+            get_output_active_power_limits(plant),
+        ),
+        reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(plant)),
+        interconnection_efficiency = _inout_po_optional(
+            get_interconnection_efficiency(plant),
+        ),
+    )
+end
+
 _heat_loss_curve_to_openapi(curve::HeatLossCurve) = PC.HeatLossCurve(;
     power_units = _power_units_string(get_power_units(curve)),
     energy_input_units = _energy_input_units_to_wire(get_energy_input_units(curve)),
@@ -236,13 +268,8 @@ end
 """Enumerate the live instances of a `DOCUMENT_PLAN` type. `TransformerCircuit` is a
 `DeviceParameter` embedded in its owning transformer, never a standalone System component,
 so it enumerates through the owners — both `TwoWindingTransformer` (one circuit) and
-`ThreeWindingTransformer` (three, via `get_circuits`). A `HybridSystem`'s subcomponents are
-masked out of the System's own enumeration but are still exported by id, so the masked
-container is walked alongside the live one."""
-_plan_components(sys::System, ::Type{T}) where {T} = Iterators.flatten((
-    get_components(T, sys),
-    IS.get_masked_components(T, sys.data),
-))
+`ThreeWindingTransformer` (three, via `get_circuits`)."""
+_plan_components(sys::System, ::Type{T}) where {T} = get_components(T, sys)
 function _plan_components(sys::System, ::Type{TransformerCircuit})
     two_winding = (get_circuit(twt) for twt in get_components(TwoWindingTransformer, sys))
     three_winding = (
@@ -489,7 +516,7 @@ end
 # ── supplemental attributes (reverse of _attach_supplemental_attribute_associations!) ──
 
 # A plant-family attribute (`ThermalPowerPlant`, `HydroPowerPlant`, `RenewablePowerPlant`,
-# `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
+# `HybridPowerPlant`, `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
 # `SupplementalAttributeAssociation` row (for type resolution, like any other attribute) and
 # an additional `PlantAssociation`/`CombinedCycleAssociation` row recording the group: the
 # reverse of the plant-family `_attach_attribute!` dispatch on import. A plain attribute
@@ -530,6 +557,21 @@ function _group_association!(
     entity_id::Int,
 )
     _push_plant_association!(plant_rows, get_pcc_map(attr), entity, attr_id, entity_id)
+    return nothing
+end
+"""A hybrid plant has one group, its interconnection, so every member row is group 1."""
+function _group_association!(
+    plant_rows::Vector{PO.PlantAssociation},
+    ::Vector,
+    attr::HybridPowerPlant,
+    entity,
+    attr_id::Int,
+    entity_id::Int,
+)
+    push!(
+        plant_rows,
+        PO.PlantAssociation(; plant_id = attr_id, entity_id = entity_id, group_index = 1),
+    )
     return nothing
 end
 function _group_association!(

@@ -33,7 +33,7 @@ for T in (
     :DiscreteControlledACBranch, :SeriesCompensator, :TransformerCircuit,
     :EnergyReservoirStorage,
     :TwoTerminalGenericHVDCLine, :TwoTerminalLCCLine, :TwoTerminalVSCLine, :Source,
-    :InterconnectingConverter, :HybridSystem, :FACTSControlDevice,
+    :InterconnectingConverter, :FACTSControlDevice,
 )
     @eval function from_openapi(po::PO.$T, refs::OpenAPIRefs)
         return from_openapi(
@@ -1611,99 +1611,6 @@ function from_openapi(po::PO.InterconnectingConverter, refs::OpenAPIRefs, ::Natu
         voltage_limits = _or_default(po.voltage_limits, (min = 0.0, max = 999.9)),
         rated_ac_voltage = _or_default(po.rated_ac_voltage, 0.0),
         rated_dc_voltage = _or_default(po.rated_dc_voltage, 0.0),
-        input_basis = u"CU",
-    )
-end
-
-# ── HybridSystem ────────────────────────────────────────────────────────────────
-# Four of its fields reference *abstract* PSY types — `ThermalGen`, `ElectricLoad`,
-# `Storage`, `RenewableGen` — which is what keeps this hand-written: the generator's
-# `:reference` kind resolves a concrete struct name, and these name a supertype whose
-# concrete member is whatever the document registered under that id. `resolve_ref`'s type
-# argument still applies, an abstract bound being a perfectly good assert.
-#
-# `base_power` is required rather than derived. The schema calls it "commonly the same as
-# `interconnection_rating`", and *commonly* is not *always* — silently substituting the PCC
-# rating for a missing base would rescale every other field on the device against a number
-# the producer never stated. A document that omits it is malformed, and says so.
-#
-# `interconnection_impedance` is pu and passes through; `interconnection_efficiency` is a
-# dimensionless `InOut` fraction, likewise.
-
-function _hybrid_base_power(po)
-    isnothing(po.base_power) && error(
-        "HybridSystem $(po.name): base_power is required and the document omits it. It is " *
-        "commonly equal to interconnection_rating but is not derived from it — every " *
-        "per-unit field on this device resolves against it, so substituting the PCC rating " *
-        "would rescale them against a value the producer never stated.",
-    )
-    return Float64(po.base_power)
-end
-
-"""`(in, out)` passed through unconverted, or `nothing` when absent."""
-_opt_inout(::Union{Nothing, IC.Absent}) = nothing
-_opt_inout(m) = _from_wire(m)
-
-function from_openapi(po::PO.HybridSystem, refs::OpenAPIRefs, ::ComponentBaseUnit)
-    _hybrid_base_power(po)
-    return HybridSystem(;
-        name = po.name,
-        available = po.available,
-        status = OperationalStates.Value(po.status.value),
-        bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power_setpoint,
-        reactive_power = po.reactive_power_setpoint,
-        base_power = po.base_power,
-        operation_cost = convert_cost(po.operation_cost)::MarketBidCost,
-        thermal_unit = resolve_ref(refs, po.thermal_unit, ThermalGen),
-        electric_load = resolve_ref(refs, po.electric_load, ElectricLoad),
-        storage = resolve_ref(refs, po.storage, Storage),
-        renewable_unit = resolve_ref(refs, po.renewable_unit, RenewableGen),
-        interconnection_impedance =
-        _or_default(po.interconnection_impedance, Complex(0.0, 0.0)),
-        interconnection_rating = po.interconnection_rating,
-        input_active_power_limits = _or_default(po.input_active_power_limits, nothing),
-        output_active_power_limits = _or_default(po.output_active_power_limits, nothing),
-        reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
-        interconnection_efficiency = _opt_inout(po.interconnection_efficiency),
-        remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
-        input_basis = u"CU",
-    )
-end
-
-function from_openapi(po::PO.HybridSystem, refs::OpenAPIRefs, ::NaturalUnit)
-    dbp = _hybrid_base_power(po)
-    return HybridSystem(;
-        name = po.name,
-        available = po.available,
-        status = OperationalStates.Value(po.status.value),
-        bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power_setpoint / dbp,
-        reactive_power = po.reactive_power_setpoint / dbp,
-        base_power = dbp,
-        operation_cost = convert_cost(po.operation_cost)::MarketBidCost,
-        thermal_unit = resolve_ref(refs, po.thermal_unit, ThermalGen),
-        electric_load = resolve_ref(refs, po.electric_load, ElectricLoad),
-        storage = resolve_ref(refs, po.storage, Storage),
-        renewable_unit = resolve_ref(refs, po.renewable_unit, RenewableGen),
-        interconnection_impedance =
-        _or_default(po.interconnection_impedance, Complex(0.0, 0.0)),
-        interconnection_rating = _or_default(po.interconnection_rating, nothing, /, dbp),
-        input_active_power_limits = _or_default(
-            po.input_active_power_limits,
-            nothing,
-            /,
-            dbp,
-        ),
-        output_active_power_limits = _or_default(
-            po.output_active_power_limits,
-            nothing,
-            /,
-            dbp,
-        ),
-        reactive_power_limits = _or_default(po.reactive_power_limits, nothing, /, dbp),
-        interconnection_efficiency = _opt_inout(po.interconnection_efficiency),
-        remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
         input_basis = u"CU",
     )
 end

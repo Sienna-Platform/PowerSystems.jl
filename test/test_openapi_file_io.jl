@@ -312,22 +312,6 @@ end
             to_file(subsys_sys, joinpath(dir, "case")),
         )
     end
-
-    # A masked component is any component `add_component!`'d then removed via
-    # `IS.mask_component!` (the same primitive `add_component!(::StaticInjectionSubsystem)`
-    # uses for its subcomponents) — no `HybridSystem`/PSB fixture needed to exercise the
-    # warning, so build the smallest System that can hold one.
-    masked_sys = _file_io_fixture(; with_time_series = false)
-    gen = get_component(ThermalStandard, masked_sys, "g1")
-    IS.mask_component!(masked_sys.data, gen)
-    @test !isempty(IS.get_masked_components(Component, masked_sys.data))
-    mktempdir() do dir
-        # No warning: masking is not recorded because it is re-derived on read, when the
-        # owning `StaticInjectionSubsystem` is added. `mask_component!` here reaches a state
-        # the public API cannot, which is why this fixture has to call IS directly.
-        to_file(masked_sys, joinpath(dir, "case"))
-        @test sort(readdir(joinpath(dir, "case"))) == ["system.json"]
-    end
 end
 
 @testset "frequency survives the round trip in both formats" begin
@@ -980,5 +964,66 @@ end
               [get_component(PowerLoad, sys2, "off_area_load")]
         @test get_scheduled_net_interchange(a2_2, u"MW") === nothing
         @test isempty(get_out_of_area_loads(a2_2))
+    end
+end
+
+@testset "HybridPowerPlant survives the round trip in every file form" begin
+    sys = deepcopy(PSB.build_system(PSB.PSITestSystems, "c_sys5_bat"))
+    members = Component[
+        first(get_components(T, sys)) for
+        T in (ThermalStandard, RenewableDispatch, EnergyReservoirStorage, PowerLoad)
+    ]
+    bus = get_bus(members[1])
+    plant = HybridPowerPlant(;
+        name = "hybrid",
+        bus = bus,
+        operation_cost = MarketBidCost(nothing),
+        interconnection_rating = 300.0,
+        output_active_power_limits = (min = 0.0, max = 250.0),
+        input_active_power_limits = (min = 0.0, max = 100.0),
+        reactive_power_limits = (min = -50.0, max = 50.0),
+        interconnection_efficiency = (in = 0.97, out = 0.98),
+    )
+    for member in members
+        add_supplemental_attribute!(sys, member, plant)
+    end
+    bare = HybridPowerPlant(; name = "bare", bus = bus)
+    bare_member = last(collect(get_components(ThermalStandard, sys)))
+    add_supplemental_attribute!(sys, bare_member, bare)
+
+    mktempdir() do dir
+        for target in ("case", "case.json", "case.sns")
+            path = joinpath(dir, target)
+            to_file(sys, path)
+            sys2 = from_file(path)
+            plants = Dict(
+                get_name(p) => p for
+                p in get_supplemental_attributes(HybridPowerPlant, sys2)
+            )
+            @test Set(keys(plants)) == Set(["hybrid", "bare"])
+            plant2 = plants["hybrid"]
+            @test get_name(get_bus(sys2, plant2)) == get_name(bus)
+            @test get_interconnection_rating(plant2) == 300.0
+            @test get_output_active_power_limits(plant2) == (min = 0.0, max = 250.0)
+            @test get_input_active_power_limits(plant2) == (min = 0.0, max = 100.0)
+            @test get_reactive_power_limits(plant2) == (min = -50.0, max = 50.0)
+            @test get_interconnection_efficiency(plant2) == (in = 0.97, out = 0.98)
+            @test IS.compare_values(
+                get_operation_cost(plant2), get_operation_cost(plant))
+            @test Set(get_name.(get_associated_components(sys2, plant2))) ==
+                  Set(get_name.(members))
+            bare2 = plants["bare"]
+            @test isnothing(get_operation_cost(bare2))
+            @test isnothing(get_interconnection_rating(bare2))
+            @test isnothing(get_output_active_power_limits(bare2))
+            @test isnothing(get_interconnection_efficiency(bare2))
+            @test get_name.(get_associated_components(sys2, bare2)) ==
+                  [get_name(bare_member)]
+            _close_sidecar_store!(sys2)
+        end
+        document = JSON.parsefile(joinpath(dir, "case", "system.json"))
+        rows = document["plant_associations"]
+        @test length(rows) == 5
+        @test all(row -> row["group_index"] == 1, rows)
     end
 end

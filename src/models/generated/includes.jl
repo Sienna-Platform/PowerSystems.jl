@@ -43,7 +43,6 @@ include("SynchronousCondenser.jl")
 include("ThermalMultiStart.jl")
 include("LogicalGenerationUnit.jl")
 include("EnergyReservoirStorage.jl")
-include("HybridSystem.jl")
 include("AGC.jl")
 include("AVRFixed.jl")
 include("AVRSimple.jl")
@@ -584,7 +583,6 @@ export get_droop_flag
 export get_dynamic_injector
 export get_e_lim
 export get_efficiency
-export get_electric_load
 export get_eq_p
 export get_evaporative_loss
 export get_ext
@@ -625,10 +623,6 @@ export get_input_code
 export get_input_code_1
 export get_input_code_2
 export get_intake_elevation
-export get_interconnection_efficiency
-export get_interconnection_impedance
-export get_interconnection_rating
-export get_interconnection_rating_unitful
 export get_internal_angle
 export get_internal_angle_bias
 export get_internal_angle_coefficients
@@ -817,7 +811,6 @@ export get_remote_bus_control_2
 export get_remote_regulated_bus
 export get_remote_regulated_bus_from
 export get_remote_regulated_bus_to
-export get_renewable_unit
 export get_reserves
 export get_rf
 export get_rg
@@ -845,7 +838,6 @@ export get_start_types
 export get_states
 export get_states_types
 export get_status
-export get_storage
 export get_storage_capacity
 export get_storage_capacity_unitful
 export get_storage_level_limits
@@ -862,7 +854,6 @@ export get_tau_limits
 export get_tertiary_circuit
 export get_tfh
 export get_tfl
-export get_thermal_unit
 export get_theta_p
 export get_thetap
 export get_thetap_rad
@@ -1334,7 +1325,6 @@ export set_droop_flag!
 export set_dynamic_injector!
 export set_e_lim!
 export set_efficiency!
-export set_electric_load!
 export set_eq_p!
 export set_evaporative_loss!
 export set_ext!
@@ -1370,9 +1360,6 @@ export set_input_code!
 export set_input_code_1!
 export set_input_code_2!
 export set_intake_elevation!
-export set_interconnection_efficiency!
-export set_interconnection_impedance!
-export set_interconnection_rating!
 export set_internal_angle!
 export set_internal_angle_bias!
 export set_internal_angle_coefficients!
@@ -1526,7 +1513,6 @@ export set_remote_bus_control_2!
 export set_remote_regulated_bus!
 export set_remote_regulated_bus_from!
 export set_remote_regulated_bus_to!
-export set_renewable_unit!
 export set_reserves!
 export set_rf!
 export set_rg!
@@ -1552,7 +1538,6 @@ export set_start_types!
 export set_states!
 export set_states_types!
 export set_status!
-export set_storage!
 export set_storage_capacity!
 export set_storage_level_limits!
 export set_storage_target!
@@ -1568,7 +1553,6 @@ export set_tau_limits!
 export set_tertiary_circuit!
 export set_tfh!
 export set_tfl!
-export set_thermal_unit!
 export set_theta_p!
 export set_thetap!
 export set_thetap_rad!

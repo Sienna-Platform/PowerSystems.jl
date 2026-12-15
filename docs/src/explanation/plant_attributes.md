@@ -24,7 +24,7 @@ components into logical plant structures while preserving the detailed unit-leve
 
 ## Plant Attribute Types
 
-PowerSystems.jl provides five specialized plant attribute types, each designed for a specific
+PowerSystems.jl provides six specialized plant attribute types, each designed for a specific
 generation technology:
 
 ```mermaid
@@ -35,6 +35,7 @@ classDiagram
     PowerPlant <|-- CombinedCycleFractional
     PowerPlant <|-- HydroPowerPlant
     PowerPlant <|-- RenewablePowerPlant
+    PowerPlant <|-- HybridPowerPlant
 ```
 
 ### ThermalPowerPlant
@@ -129,6 +130,38 @@ storage devices connect through a common **Point of Common Coupling (PCC)** to t
 | `name`            | `String`                  | Name of the renewable power plant            |
 | `pcc_map`         | `Dict{Int, Vector{UUID}}` | Mapping of PCC numbers to unit UUIDs         |
 | `reverse_pcc_map` | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to PCC number |
+
+### HybridPowerPlant
+
+Represents thermal units, renewable units, storage and loads that sit behind one grid
+interconnection, at `bus`. The members stay ordinary components with their own data, costs
+and services. The plant holds only what belongs to the interconnection, in natural units.
+
+| Field                        | Type                            | Description                                               |
+|:---------------------------- |:------------------------------- |:--------------------------------------------------------- |
+| `name`                       | `String`                        | Name of the hybrid power plant                            |
+| `bus`                        | `Int`                           | Id of the `ACBus` at the point of interconnection         |
+| `operation_cost`             | `Union{Nothing, MarketBidCost}` | Cost of a plant that bids as one resource                 |
+| `interconnection_rating`     | `Union{Nothing, Float64}`       | Rating of the interconnection, MVA                        |
+| `input_active_power_limits`  | `Union{Nothing, MinMax}`        | Limits on the power taken from the grid, MW               |
+| `output_active_power_limits` | `Union{Nothing, MinMax}`        | Limits on the power given to the grid, MW                 |
+| `reactive_power_limits`      | `Union{Nothing, MinMax}`        | Limits on the reactive power at the interconnection, MVAr |
+| `interconnection_efficiency` | `Union{Nothing, (in, out)}`     | Efficiency in and out of the plant                        |
+
+A hybrid plant has no group number: every member shares the one interconnection, and a
+component belongs to one hybrid plant at most. `get_bus(sys, plant)` returns the bus itself.
+
+```julia
+plant = HybridPowerPlant(;
+    name = "Solar and Storage",
+    bus = bus,
+    interconnection_rating = 150.0,
+    output_active_power_limits = (min = 0.0, max = 150.0),
+    input_active_power_limits = (min = 0.0, max = 50.0),
+)
+add_supplemental_attribute!(sys, solar, plant)
+add_supplemental_attribute!(sys, battery, plant)
+```
 
 ## Creating Plant Attributes
 
@@ -392,6 +425,7 @@ Each plant attribute type supports specific component types:
 | `CombinedCycleFractional` | `ThermalGen` with `CC` prime mover only                  |
 | `HydroPowerPlant`         | `HydroTurbine`, `HydroPumpTurbine` (not `HydroDispatch`) |
 | `RenewablePowerPlant`     | `RenewableGen`, `EnergyReservoirStorage`                 |
+| `HybridPowerPlant`        | `ThermalGen`, `RenewableGen`, `Storage`, `ElectricLoad`  |
 
 ## Serialization
 
@@ -407,3 +441,4 @@ the plant-unit relationships across save/load cycles.
   - [`CombinedCycleFractional`](@ref) - API reference
   - [`HydroPowerPlant`](@ref) - API reference
   - [`RenewablePowerPlant`](@ref) - API reference
+  - [`HybridPowerPlant`](@ref) - API reference

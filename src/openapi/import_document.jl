@@ -174,11 +174,6 @@ const DOCUMENT_PLAN = [
         po_type = PO.GroupReserve, psy_type = GroupReserve, key = "GroupReserve",
         addable = true,
     ),
-    # After every subcomponent it can reference (thermal, load, storage, renewable).
-    (
-        po_type = PO.HybridSystem, psy_type = HybridSystem, key = "HybridSystem",
-        addable = true,
-    ),
     (
         po_type = PO.TransmissionInterface, psy_type = TransmissionInterface,
         key = "TransmissionInterface", addable = true,
@@ -385,7 +380,7 @@ end
 # Per-type converters below exist for every attribute PSY hand-writes a constructor for
 # AND that has a PO analogue: EmissionsData, GeometricDistributionForcedOutage,
 # FixedForcedOutage, PlannedOutage, ThermalPowerPlant, HydroPowerPlant,
-# RenewablePowerPlant, CombinedCycleBlock, CombinedCycleFractional, ImpedanceCorrectionData,
+# RenewablePowerPlant, HybridPowerPlant, CombinedCycleBlock, CombinedCycleFractional, ImpedanceCorrectionData,
 # and the Core GeographicInfo. `Substation`'s converter pair lives next to its hand-written
 # struct in `src/substation.jl`.
 #
@@ -467,6 +462,33 @@ function from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs)
 end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
+
+"""`(in, out)` passed through unconverted, or `nothing` when absent."""
+_opt_inout(::Union{Nothing, IC.Absent}) = nothing
+_opt_inout(m) = _from_wire(m)
+
+_optional_market_bid_cost(::Union{Nothing, IC.Absent}) = nothing
+_optional_market_bid_cost(po) = convert_cost(po)::MarketBidCost
+
+# Components are imported under their document ids, so `bus` is the bus's IS id. The
+# members arrive through the PlantAssociation rows.
+function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
+    bus_id = Int(po.bus)
+    has_ref(refs, bus_id) || error(
+        "from_openapi: HybridPowerPlant $(po.name) names unresolved bus=$bus_id",
+    )
+    return HybridPowerPlant(
+        po.name,
+        bus_id,
+        _optional_market_bid_cost(po.operation_cost),
+        _or_default(po.interconnection_rating, nothing),
+        _or_default(po.input_active_power_limits, nothing),
+        _or_default(po.output_active_power_limits, nothing),
+        _or_default(po.reactive_power_limits, nothing),
+        _opt_inout(po.interconnection_efficiency),
+        InfrastructureSystemsInternal(),
+    )
+end
 
 function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
