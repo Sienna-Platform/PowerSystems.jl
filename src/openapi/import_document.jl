@@ -466,12 +466,11 @@ from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
 _optional_market_bid_cost(::Union{Nothing, IC.Absent}) = nothing
 _optional_market_bid_cost(po) = convert_cost(po)::MarketBidCost
 
-# Components are imported under their document ids, so `bus` is the bus's IS id. The
-# members arrive through the PlantAssociation rows.
+# The members arrive through the PlantAssociation rows.
 function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
     return HybridPowerPlant(
         po.name,
-        IS.get_id(resolve_ref(refs, po.bus, ACBus)),
+        resolve_ref(refs, po.bus, ACBus),
         _optional_market_bid_cost(po.operation_cost),
         _or_default(po.interconnection_rating, nothing),
         _or_default(po.input_active_power_limits, nothing),

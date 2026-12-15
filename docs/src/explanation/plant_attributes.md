@@ -140,7 +140,7 @@ and services. The plant holds only what belongs to the interconnection, in natur
 | Field                        | Type                            | Description                                               |
 |:---------------------------- |:------------------------------- |:--------------------------------------------------------- |
 | `name`                       | `String`                        | Name of the hybrid power plant                            |
-| `bus`                        | `Int`                           | Id of the `ACBus` at the point of interconnection         |
+| `bus`                        | `ACBus`                         | Bus at the point of interconnection                       |
 | `operation_cost`             | `Union{Nothing, MarketBidCost}` | Cost of a plant that bids as one resource                 |
 | `interconnection_rating`     | `Union{Nothing, Float64}`       | Rating of the interconnection, MVA                        |
 | `input_active_power_limits`  | `Union{Nothing, MinMax}`        | Limits on the power taken from the grid, MW               |
@@ -149,7 +149,8 @@ and services. The plant holds only what belongs to the interconnection, in natur
 | `interconnection_efficiency` | `Union{Nothing, (in, out)}`     | Efficiency in and out of the plant                        |
 
 A hybrid plant has no group number: every member shares the one interconnection, and a
-component belongs to one hybrid plant at most. `get_bus(sys, plant)` returns the bus itself.
+component belongs to one hybrid plant at most. `get_bus(plant)` returns the bus, which must
+be in the system when a member is attached.
 
 ```julia
 plant = HybridPowerPlant(;

@@ -1232,7 +1232,7 @@ units behind one grid interconnection, at `bus`. Members are attached with
 
 # Arguments
 - `name::String`: Name of the hybrid power plant
-- `bus::Int`: id of the `ACBus` at the point of interconnection
+- `bus::ACBus`: bus at the point of interconnection
 - `operation_cost::Union{Nothing, MarketBidCost}`: cost of a plant that bids as one resource
 - `interconnection_rating::Union{Nothing, Float64}`: rating of the interconnection, MVA
 - `input_active_power_limits::Union{Nothing, MinMax}`: power taken from the grid, MW
@@ -1243,7 +1243,7 @@ units behind one grid interconnection, at `bus`. Members are attached with
 """
 struct HybridPowerPlant <: PowerPlant
     name::String
-    bus::Int
+    bus::ACBus
     operation_cost::Union{Nothing, MarketBidCost}
     interconnection_rating::Union{Nothing, Float64}
     input_active_power_limits::Union{Nothing, MinMax}
@@ -1257,13 +1257,9 @@ struct HybridPowerPlant <: PowerPlant
 end
 
 """
-    HybridPowerPlant(; name, bus::ACBus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency)
+    HybridPowerPlant(; name, bus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency)
 
-Build a [`HybridPowerPlant`](@ref) at `bus`. The bus must already be in a `System`, since
-the plant stores its id. Only `name` and `bus` are required.
-
-# Throws
-- `ArgumentError`: If `bus` is not in a `System`
+Build a [`HybridPowerPlant`](@ref) at `bus`. Only `name` and `bus` are required.
 """
 function HybridPowerPlant(;
     name::String,
@@ -1276,14 +1272,9 @@ function HybridPowerPlant(;
     interconnection_efficiency = nothing,
     internal::InfrastructureSystemsInternal = InfrastructureSystemsInternal(),
 )
-    bus_id = IS.get_id(bus)
-    if bus_id == IS.UNASSIGNED_ID
-        throw(IS.ArgumentError("Bus $(get_name(bus)) must be in a System before a \
-                                HybridPowerPlant names it"))
-    end
     return HybridPowerPlant(
         name,
-        bus_id,
+        bus,
         operation_cost,
         interconnection_rating,
         input_active_power_limits,
@@ -1296,7 +1287,7 @@ end
 
 """Get [`HybridPowerPlant`](@ref) `name`."""
 get_name(value::HybridPowerPlant) = value.name
-"""Get the id of the [`HybridPowerPlant`](@ref) interconnection bus."""
+"""Get the [`ACBus`](@ref) at the point of interconnection of a [`HybridPowerPlant`](@ref)."""
 get_bus(value::HybridPowerPlant) = value.bus
 """Get [`HybridPowerPlant`](@ref) `operation_cost`."""
 get_operation_cost(value::HybridPowerPlant) = value.operation_cost
@@ -1314,26 +1305,6 @@ get_interconnection_efficiency(value::HybridPowerPlant) = value.interconnection_
 """A hybrid plant keeps no group map: every member shares its one interconnection."""
 _push_group_index!(::Any, ::HybridPowerPlant, ::Integer) = nothing
 
-"""
-    get_bus(sys::System, plant::HybridPowerPlant)
-
-Get the [`ACBus`](@ref) at the point of interconnection of a [`HybridPowerPlant`](@ref).
-
-# Throws
-- `ArgumentError`: If the plant's bus id is not an `ACBus` of `sys`
-"""
-get_bus(sys::System, plant::HybridPowerPlant) =
-    _plant_bus(IS.get_component(sys, get_bus(plant)), plant)
-
-_plant_bus(bus::ACBus, ::HybridPowerPlant) = bus
-function _plant_bus(component, plant::HybridPowerPlant)
-    throw(
-        IS.ArgumentError(
-            "HybridPowerPlant $(get_name(plant)) names bus id $(get_bus(plant)), which is a $(nameof(typeof(component))), not an ACBus",
-        ),
-    )
-end
-
 _check_hybrid_group(::HybridPowerPlant, ::Nothing) = nothing
 function _check_hybrid_group(plant::HybridPowerPlant, group_indices::Vector{Int})
     if group_indices != [1]
@@ -1347,15 +1318,15 @@ function _check_hybrid_group(plant::HybridPowerPlant, group_indices::Vector{Int}
 end
 
 """
-A member of a hybrid plant is a thermal unit, renewable unit, storage or load of a system
-that holds the plant's bus.
+A member of a hybrid plant is a thermal unit, renewable unit, storage or load of the system
+the plant's bus is in.
 """
 function _check_hybrid_member(
     sys::System,
     ::Union{ThermalGen, RenewableGen, Storage, ElectricLoad},
     plant::HybridPowerPlant,
 )
-    get_bus(sys, plant)
+    throw_if_not_attached(get_bus(plant), sys)
     return
 end
 
@@ -1378,6 +1349,23 @@ function _check_attachable(
 )
     _check_hybrid_group(plant, group_indices)
     _check_hybrid_member(sys, component, plant)
+    return
+end
+
+"""
+Throws ArgumentError if the bus of a [`HybridPowerPlant`](@ref) is not in the system.
+"""
+function check_hybrid_plant_buses(sys::System)
+    for plant in get_supplemental_attributes(HybridPowerPlant, sys)
+        bus = get_bus(plant)
+        if !is_attached(bus, sys)
+            throw(
+                IS.ArgumentError(
+                    "The bus $(get_name(bus)) of HybridPowerPlant $(get_name(plant)) is not attached to the system",
+                ),
+            )
+        end
+    end
     return
 end
 
@@ -1416,7 +1404,7 @@ The plant's bus must be in `sys`, and a component belongs to one hybrid plant at
 
 # Throws
 - `ArgumentError`: If the component is of another type
-- `ArgumentError`: If the plant's bus is not an `ACBus` of `sys`
+- `ArgumentError`: If the plant's bus is not in `sys`
 - `ArgumentError`: If the component is already in another hybrid plant
 """
 function add_supplemental_attribute!(

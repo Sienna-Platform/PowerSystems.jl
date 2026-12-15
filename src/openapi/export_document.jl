@@ -111,19 +111,13 @@ function _check_exportable_plant_cost(plant::HybridPowerPlant, cost::MarketBidCo
     return nothing
 end
 
-# The plant stores MW, MVA and MVAr, as the document does, and the bus as its id, which is
-# the bus's document id.
+# The plant stores MW, MVA and MVAr, as the document does.
 function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
-    bus_id = get_bus(plant)
-    has_ref(refs, bus_id) || error(
-        "to_openapi: HybridPowerPlant $(get_name(plant)) names bus id $bus_id, which is " *
-        "not a component of the exported system",
-    )
     _check_exportable_plant_cost(plant, get_operation_cost(plant))
     return PO.HybridPowerPlant(;
         id = component_id(refs, plant),
         name = get_name(plant),
-        bus = bus_id,
+        bus = component_id(refs, get_bus(plant)),
         operation_cost = _optional_cost_po(get_operation_cost(plant)),
         interconnection_rating = _optional_po(get_interconnection_rating(plant)),
         input_active_power_limits = _minmax_po_optional(

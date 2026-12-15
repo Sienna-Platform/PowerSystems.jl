@@ -1639,7 +1639,7 @@ end
         sys, plant, members, bus = _hybrid_plant_system()
         @test Set(get_name.(get_associated_components(sys, plant))) ==
               Set(get_name.(members))
-        @test get_bus(sys, plant) === bus
+        @test get_bus(plant) === bus
     end
 
     @testset "A unit belongs to one hybrid plant" begin
@@ -1648,15 +1648,34 @@ end
         @test_throws IS.ArgumentError add_supplemental_attribute!(sys, members[1], other)
     end
 
-    @testset "The plant bus must be an ACBus of the system" begin
-        sys, plant, members, _ = _hybrid_plant_system()
+    @testset "The plant bus must be a bus of the system" begin
+        sys, plant, members, bus = _hybrid_plant_system()
         free = last(collect(get_components(ThermalStandard, sys)))
-        for bad_id in (1_000_000_000, IS.get_id(members[1]))
-            ghost = HybridPowerPlant(
-                "ghost", bad_id, nothing, nothing, nothing, nothing, nothing, nothing,
-                IS.InfrastructureSystemsInternal())
+        # The twin has the name, number and id of `bus`, but lives in another system.
+        twin = get_component(ACBus, deepcopy(sys), get_name(bus))
+        for outside in (twin, ACBus(nothing))
+            ghost = HybridPowerPlant(; name = "ghost", bus = outside)
             @test_throws IS.ArgumentError add_supplemental_attribute!(sys, free, ghost)
         end
+    end
+
+    @testset "The plant keeps its bus in a system built from a subsystem" begin
+        sys, plant, members, bus = _hybrid_plant_system()
+        add_subsystem!(sys, "all")
+        for component in PSY.iterate_components(sys)
+            add_component_to_subsystem!(sys, "all", component)
+        end
+        sub = from_subsystem(sys, "all")
+        plant2 = only(get_supplemental_attributes(HybridPowerPlant, sub))
+        @test PSY.is_attached(get_bus(plant2), sub)
+        @test get_name(get_bus(plant2)) == get_name(bus)
+    end
+
+    @testset "A plant whose bus left the system fails the system check" begin
+        sys, plant, members, bus = _hybrid_plant_system()
+        PSY.check_hybrid_plant_buses(sys)
+        remove_component!(sys, bus)
+        @test_throws IS.ArgumentError PSY.check_hybrid_plant_buses(sys)
     end
 
     @testset "Other component types are refused" begin
@@ -1673,9 +1692,7 @@ end
         @test_throws IS.ArgumentError PSY._attach_attribute!(
             sys, pairs, first(get_components(Line, sys)), other, [1])
         @test_throws IS.ArgumentError PSY._attach_attribute!(sys, pairs, free, other, [2])
-        ghost = HybridPowerPlant(
-            "ghost", IS.get_id(members[1]), nothing, nothing, nothing, nothing, nothing,
-            nothing, IS.InfrastructureSystemsInternal())
+        ghost = HybridPowerPlant(; name = "ghost", bus = ACBus(nothing))
         @test_throws IS.ArgumentError PSY._attach_attribute!(sys, pairs, free, ghost, [1])
         # Nothing was attached by the refused calls.
         @test isempty(get_supplemental_attributes(HybridPowerPlant, free))
@@ -1685,13 +1702,6 @@ end
         # A unit in two hybrid plants is caught once the document is attached.
         PSY._attach_attribute!(sys, pairs, members[1], other, [1])
         @test_throws IS.ArgumentError PSY._check_hybrid_memberships(sys)
-    end
-
-    @testset "A plant built from a bus outside a system is refused" begin
-        @test_throws IS.ArgumentError HybridPowerPlant(;
-            name = "loose",
-            bus = ACBus(nothing),
-        )
     end
 
     @testset "A member can leave, and a removed component leaves with it" begin

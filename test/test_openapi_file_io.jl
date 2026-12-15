@@ -1002,7 +1002,8 @@ end
             )
             @test Set(keys(plants)) == Set(["hybrid", "bare"])
             plant2 = plants["hybrid"]
-            @test get_name(get_bus(sys2, plant2)) == get_name(bus)
+            @test PSY.is_attached(get_bus(plant2), sys2)
+            @test get_name(get_bus(plant2)) == get_name(bus)
             @test get_interconnection_rating(plant2) == 300.0
             @test get_output_active_power_limits(plant2) == (min = 0.0, max = 250.0)
             @test get_input_active_power_limits(plant2) == (min = 0.0, max = 100.0)
