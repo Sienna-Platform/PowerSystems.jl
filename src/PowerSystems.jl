@@ -42,6 +42,7 @@ export Substation
 export get_grounding_resistance
 export HydroPowerPlant
 export RenewablePowerPlant
+export HybridPowerPlant
 export get_shaft_map
 export get_reverse_shaft_map
 export get_components_in_shaft

@@ -1609,3 +1609,67 @@ end
     @test isempty(get_duct_firing(block))
     @test isempty(get_hrsg_ca_map(block))
 end
+
+@testset "HybridPowerPlant" begin
+    function _hybrid_plant_system()
+        sys = deepcopy(PSB.build_system(PSB.PSITestSystems, "c_sys5_bat"))
+        members = Component[
+            first(get_components(ThermalStandard, sys)),
+            first(get_components(RenewableDispatch, sys)),
+            first(get_components(EnergyReservoirStorage, sys)),
+            first(get_components(PowerLoad, sys)),
+        ]
+        bus = get_bus(members[1])
+        plant = HybridPowerPlant(;
+            name = "hybrid",
+            bus = bus,
+            interconnection_rating = 300.0,
+            output_active_power_limits = (min = 0.0, max = 250.0),
+            input_active_power_limits = (min = 0.0, max = 100.0),
+            reactive_power_limits = (min = -50.0, max = 50.0),
+            interconnection_efficiency = (in = 0.97, out = 0.98),
+        )
+        for member in members
+            add_supplemental_attribute!(sys, member, plant)
+        end
+        return sys, plant, members, bus
+    end
+
+    @testset "Members of the four supported kinds attach" begin
+        sys, plant, members, bus = _hybrid_plant_system()
+        @test Set(get_name.(get_associated_components(sys, plant))) ==
+              Set(get_name.(members))
+        @test get_bus(sys, plant) === bus
+    end
+
+    @testset "A unit belongs to one hybrid plant" begin
+        sys, plant, members, bus = _hybrid_plant_system()
+        other = HybridPowerPlant(; name = "other", bus = bus)
+        @test_throws IS.ArgumentError add_supplemental_attribute!(sys, members[1], other)
+    end
+
+    @testset "The plant bus must be an ACBus of the system" begin
+        sys, plant, members, _ = _hybrid_plant_system()
+        free = last(collect(get_components(ThermalStandard, sys)))
+        for bad_id in (1_000_000_000, IS.get_id(members[1]))
+            ghost = HybridPowerPlant(
+                "ghost", bad_id, nothing, nothing, nothing, nothing, nothing, nothing,
+                IS.InfrastructureSystemsInternal())
+            @test_throws IS.ArgumentError add_supplemental_attribute!(sys, free, ghost)
+        end
+    end
+
+    @testset "Other component types are refused" begin
+        sys, plant, _, _ = _hybrid_plant_system()
+        @test_throws IS.ArgumentError add_supplemental_attribute!(
+            sys, first(get_components(Line, sys)), plant)
+    end
+
+    @testset "A member can leave, and a removed component leaves with it" begin
+        sys, plant, members, _ = _hybrid_plant_system()
+        remove_supplemental_attribute!(sys, members[4], plant)
+        remove_component!(sys, members[2])
+        @test Set(get_name.(get_associated_components(sys, plant))) ==
+              Set(get_name.(members[[1, 3]]))
+    end
+end
