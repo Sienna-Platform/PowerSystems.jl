@@ -91,12 +91,49 @@ end
     @test labels == names
 end
 
-@testset "test_resolve_ids_and_names_has_no_system_or_winding_method" begin
+@testset "test_resolve_ids_and_names_has_no_system_method" begin
     sys = PSB.build_system(PSITestSystems, "c_sys5")
     @test_throws ArgumentError IS.resolve_ids_and_names(sys, System, ["1"])
-    @test_throws ArgumentError IS.resolve_ids_and_names(
-        sys, ThreeWindingTransformer, ["t_winding_1"],
-    )
+end
+
+function _test_system_with_three_winding_transformer()
+    sys = System(100.0)
+    buses = ACBus[]
+    for (number, name) in ((1, "b1"), (2, "b2"), (3, "b3"), (901, "star"))
+        bus = ACBus(nothing)
+        set_name!(bus, name)
+        set_number!(bus, number)
+        set_base_voltage!(bus, 100.0)
+        set_bustype!(bus, number == 1 ? ACBusTypes.REF : ACBusTypes.PQ)
+        add_component!(sys, bus)
+        push!(buses, bus)
+    end
+    arcs = [Arc(buses[i], buses[4]) for i in 1:3]
+    foreach(a -> add_component!(sys, a), arcs)
+    t3w = ThreeWindingTransformer(nothing)
+    set_name!(t3w, "t3w")
+    set_arc!(get_primary_circuit(t3w), arcs[1])
+    set_arc!(get_secondary_circuit(t3w), arcs[2])
+    set_arc!(get_tertiary_circuit(t3w), arcs[3])
+    foreach(c -> set_available!(c, true), get_circuits(t3w))
+    set_star_bus!(t3w, buses[4])
+    add_component!(sys, t3w)
+    return sys
+end
+
+@testset "test_resolve_three_winding_transformer_names_not_winding_labels" begin
+    sys = _test_system_with_three_winding_transformer()
+    t = only(get_components(ThreeWindingTransformer, sys))
+    @test IS.resolve_ids_and_names(sys, ThreeWindingTransformer, [get_name(t)]) ==
+          ([IS.get_id(t)], [get_name(t)])
+    winding = "$(get_name(t))_winding_1"
+    err = try
+        IS.resolve_ids_and_names(sys, ThreeWindingTransformer, [winding])
+    catch e
+        e
+    end
+    @test err isa ArgumentError
+    @test occursin(winding, err.msg)
 end
 
 @testset "test_resolve_outage_labels_to_ids" begin
