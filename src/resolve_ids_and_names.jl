@@ -40,8 +40,8 @@ end
 
 """
 Resolve component names to component ids and component names. Throw an `ArgumentError` that
-lists the unmatched labels if a label matches no component of type `U`. A type whose labels
-are not component names needs its own method that returns no ids.
+lists the unmatched labels if a label matches no component of type `U`. A type whose rows are not
+entities has no method.
 """
 function IS.resolve_ids_and_names(
     sys::System,
@@ -132,35 +132,40 @@ function IS.resolve_ids_and_names(
 end
 
 """
-Return no ids and the labels: service labels do not resolve to ids.
+The label of an outage is its id as a string.
 """
-function IS.resolve_ids_and_names(
-    ::System,
-    ::Type{<:Service},
-    labels::Vector{String},
-)
-    return (Int[], labels)
-end
+IS.output_label(outage::UnplannedOutage) = string(IS.get_id(outage))
 
 """
-Return no ids and the labels: system labels do not resolve to ids.
+Resolve outage labels to outage ids and outage labels. An outage label is the outage id as a
+string. Throw an `ArgumentError` that lists the unmatched labels if a label matches no outage
+of type `U`.
 """
 function IS.resolve_ids_and_names(
-    ::System,
-    ::Type{System},
+    sys::System,
+    ::Type{U},
     labels::Vector{String},
-)
-    return (Int[], labels)
-end
-
-"""
-Return no ids and the labels: the labels of a three-winding transformer axis name windings
-(`<name>_winding_<n>`) or parallel groups, not components.
-"""
-function IS.resolve_ids_and_names(
-    ::System,
-    ::Type{<:ThreeWindingTransformer},
-    labels::Vector{String},
-)
-    return (Int[], labels)
+) where {U <: UnplannedOutage}
+    ids = Dict{String, Int}()
+    for outage in get_supplemental_attributes(U, sys)
+        ids[IS.output_label(outage)] = IS.get_id(outage)
+    end
+    unresolved = String[]
+    for label in labels
+        if !haskey(ids, label)
+            push!(unresolved, label)
+        end
+    end
+    if !isempty(unresolved)
+        throw(
+            ArgumentError(
+                "$U: labels match no outage id: $(_label_list(unresolved))",
+            ),
+        )
+    end
+    resolved = Vector{Int}(undef, length(labels))
+    for (i, label) in enumerate(labels)
+        resolved[i] = ids[label]
+    end
+    return (resolved, labels)
 end

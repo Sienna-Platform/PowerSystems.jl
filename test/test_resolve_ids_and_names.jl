@@ -27,7 +27,6 @@ end
     (bus_ids, bus_names) = IS.resolve_ids_and_names(sys, ACBus, ["1", "2"])
     @test bus_ids == [IS.get_id(get_bus(sys, 1)), IS.get_id(get_bus(sys, 2))]
     @test bus_names == [get_name(get_bus(sys, 1)), get_name(get_bus(sys, 2))]
-    @test IS.resolve_ids_and_names(sys, System, ["1"]) == (Int[], ["1"])
 end
 
 @testset "test_resolve_ids_and_names_unresolved_labels" begin
@@ -53,8 +52,6 @@ end
     @test occursin("missing_10", err.msg)
     @test !occursin("missing_11", err.msg)
     @test occursin("and 20 more", err.msg)
-    @test IS.resolve_ids_and_names(sys, ThreeWindingTransformer, ["t_winding_1"]) ==
-          (Int[], ["t_winding_1"])
     @test_throws ArgumentError IS.resolve_ids_and_names(sys, ACBus, ["no_such_bus"])
 end
 
@@ -84,7 +81,37 @@ end
     @test_throws ErrorException IS.resolve_ids_and_names(sys, Bus, [name])
 end
 
-@testset "test_resolve_service_labels_have_no_ids" begin
-    sys = PSB.build_system(PSITestSystems, "c_sys5_uc")
-    @test IS.resolve_ids_and_names(sys, Reserve{ReserveUp}, ["r"]) == (Int[], ["r"])
+@testset "test_resolve_service_labels_to_ids" begin
+    sys = PSB.build_system(PSITestSystems, "c_sys5_uc"; add_reserves = true)
+    services = collect(get_components(Service, sys))
+    T = typeof(first(services))
+    names = [get_name(s) for s in get_components(T, sys)]
+    (ids, labels) = IS.resolve_ids_and_names(sys, T, names)
+    @test ids == [IS.get_id(get_component(T, sys, n)) for n in names]
+    @test labels == names
+end
+
+@testset "test_resolve_ids_and_names_has_no_system_or_winding_method" begin
+    sys = PSB.build_system(PSITestSystems, "c_sys5")
+    @test_throws ArgumentError IS.resolve_ids_and_names(sys, System, ["1"])
+    @test_throws ArgumentError IS.resolve_ids_and_names(
+        sys, ThreeWindingTransformer, ["t_winding_1"],
+    )
+end
+
+@testset "test_resolve_outage_labels_to_ids" begin
+    sys = deepcopy(PSB.build_system(PSITestSystems, "c_sys5"))
+    line = first(get_components(Line, sys))
+    outage = GeometricDistributionForcedOutage(;
+        mean_time_to_recovery = 10.0,
+        outage_transition_probability = 0.1,
+    )
+    add_supplemental_attribute!(sys, line, outage)
+    label = string(IS.get_id(outage))
+    @test IS.output_label(outage) == label
+    @test IS.resolve_ids_and_names(sys, GeometricDistributionForcedOutage, [label]) ==
+          ([IS.get_id(outage)], [label])
+    @test_throws ArgumentError IS.resolve_ids_and_names(
+        sys, GeometricDistributionForcedOutage, ["999999"],
+    )
 end
