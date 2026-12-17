@@ -221,7 +221,7 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
   Empty means no duct firing.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
-struct CombinedCycleBlock <: PowerPlant
+mutable struct CombinedCycleBlock <: PowerPlant
     name::String
     configuration::CombinedCycleConfiguration.Value
     heat_recovery_to_steam_factor::Float64
@@ -786,6 +786,8 @@ Detach `component` from every plant it belongs to. Component removal calls this 
 IS drops the associations on its own, which would leave the id behind in the plant maps.
 """
 function _detach_from_plants!(sys::System, component::Component)
+    IS.throw_if_not_attached(sys.data.components, component)
+    IS._throw_if_read_only(sys.data.time_series_manager)
     for plant in collect(get_supplemental_attributes(PowerPlant, component))
         remove_supplemental_attribute!(sys, component, plant)
     end

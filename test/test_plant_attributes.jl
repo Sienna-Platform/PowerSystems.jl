@@ -937,6 +937,26 @@ const PSY = PowerSystems
         add_supplemental_attribute!(sys, ca, block; hrsg_number = 2)
         remove_component!(sys, ca)
         @test isempty(get_hrsg_ca_map(block))
+
+        # An abstract type removes each member through the per-component path
+        sys, turbines, plant = build_hydro_plant_system()
+        remove_components!(sys, HydroGen)
+        @test isempty(get_penstock_map(plant))
+        @test isempty(get_components(HydroTurbine, sys))
+        @test_throws ArgumentError remove_components!(sys, HydroTurbine)
+
+        # A read-only time series store blocks every removal path before the plant changes
+        for remove! in (
+            (sys, turb) -> remove_component!(sys, turb),
+            (sys, turb) -> remove_component!(HydroTurbine, sys, get_name(turb)),
+            (sys, turb) -> remove_components!(sys, HydroTurbine),
+        )
+            sys, turbines, plant = build_hydro_plant_system()
+            sys.data.time_series_manager.read_only = true
+            @test_throws ArgumentError remove!(sys, turbines[2])
+            @test get_penstock_map(plant) == Dict(1 => IS.get_id.(turbines))
+            @test get_unit_group_map(plant) == Dict(1 => IS.get_id.(turbines))
+        end
     end
 
     @testset "Duplicate generator rejection for RenewablePowerPlant" begin

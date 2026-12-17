@@ -163,6 +163,10 @@ function _duct_firing_to_openapi(
         "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
         "which is not an exported component",
     )
+    _in_group_map(get_hrsg_ca_map(block), unit_id) || error(
+        "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
+        "which is not a steam turbine (CA) of the block",
+    )
     return PO.DuctFiring(;
         unit_id = unit_id,
         active_power_limits = _minmax_po(get_active_power_limits(duct)),
@@ -886,13 +890,13 @@ function to_openapi(
     context = _ExportContext(Set{Int}(), Dict{Int64, Int64}(association_id_map))
     Base.ScopedValues.with(_EXPORT_CONTEXT => context) do
         _export_components!(doc, refs, sys, units)
-        _export_market_bid_service_offers!(doc, refs)
         supplemental_attributes,
         supplemental_attribute_associations,
         plant_associations,
         combined_cycle_associations =
             _export_supplemental_attributes(refs, sys, store_rows)
         append!(doc.supplemental_attributes, supplemental_attributes)
+        _export_market_bid_service_offers!(doc, refs)
         append!(
             doc.supplemental_attribute_associations,
             supplemental_attribute_associations,
@@ -924,19 +928,26 @@ _sidecar_basename(path) = basename(String(path))
 
 """
 Fill `ancillary_service_offers` on each exported `MarketBidCost` and
-`MarketBidTimeSeriesCost` with the ids of the offered services. Runs after
-`_export_components!` so every service already has an id; the per-cost converters export the
+`MarketBidTimeSeriesCost`, on components and on hybrid power plants, with the ids of the
+offered services. Runs after `_export_components!` and after the supplemental attributes are
+appended, so every service and plant already has an id; the per-cost converters export the
 list empty because they have no id registry.
 """
 function _export_market_bid_service_offers!(doc::PC.SystemDocument, refs::OpenAPIRefs)
     for po_components in values(doc.components)
-        for i in eachindex(po_components)
-            po = po_components[i]
-            hasproperty(po, :operation_cost) || continue
-            replacement = _with_service_offers(po.operation_cost, po, refs)
-            isnothing(replacement) && continue
-            po_components[i] = _po_with(po; operation_cost = replacement)
-        end
+        _fill_service_offers!(po_components, refs)
+    end
+    _fill_service_offers!(doc.supplemental_attributes, refs)
+    return nothing
+end
+
+function _fill_service_offers!(po_items::AbstractVector, refs::OpenAPIRefs)
+    for i in eachindex(po_items)
+        po = po_items[i]
+        hasproperty(po, :operation_cost) || continue
+        replacement = _with_service_offers(po.operation_cost, po, refs)
+        isnothing(replacement) && continue
+        po_items[i] = _po_with(po; operation_cost = replacement)
     end
     return nothing
 end

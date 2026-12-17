@@ -264,22 +264,26 @@ const _ENERGY_INPUT_UNIT_KEYS = Dict(
     u"km^3" => "km3",
 )
 const _ENERGY_INPUT_COST_UNIT_KEYS = Dict(
-    CommodityUnits.USD / u => "USD/" * k for (u, k) in _ENERGY_INPUT_UNIT_KEYS
+    CommodityUnits.USD / MMBtu => "USD/MMBtu",
+    CommodityUnits.USD / u"GJ" => "USD/GJ",
+    CommodityUnits.USD / u"L" => "USD/L",
+    CommodityUnits.USD / u"m^3" => "USD/m3",
 )
-const _ENERGY_INPUT_UNITS_FROM_WIRE = merge(
-    Dict(k => u for (u, k) in _ENERGY_INPUT_UNIT_KEYS),
-    Dict(k => u for (u, k) in _ENERGY_INPUT_COST_UNIT_KEYS),
-)
+const _ENERGY_INPUT_QUANTITY_FROM_WIRE =
+    Dict(k => u for (u, k) in _ENERGY_INPUT_UNIT_KEYS)
+const _ENERGY_INPUT_PRICE_FROM_WIRE =
+    Dict(k => u for (u, k) in _ENERGY_INPUT_COST_UNIT_KEYS)
 
-_energy_unit_from_wire(raw::AbstractString) =
-    get(_ENERGY_INPUT_UNITS_FROM_WIRE, raw) do
+function _energy_unit_from_wire(from_wire::AbstractDict, raw::AbstractString)
+    return get(from_wire, raw) do
         throw(
             ArgumentError(
                 "convert_cost: EnergyInputCurve unit \"$raw\" is not a key of the schema unit vocabulary; expected one of " *
-                join(sort!(collect(keys(_ENERGY_INPUT_UNITS_FROM_WIRE))), ", "),
+                join(sort!(collect(keys(from_wire))), ", "),
             ),
         )
     end
+end
 
 function _energy_unit_to_wire(keys::AbstractDict, u::Unitful.Units)
     haskey(keys, u) || throw(
@@ -310,8 +314,14 @@ function _energy_input_curve(
         EnergyInputCurve(;
             value_curve = value_curve,
             power_units = units,
-            energy_input_units = _energy_unit_from_wire(f.energy_input_units),
-            energy_input_cost_units = _energy_unit_from_wire(f.energy_input_cost_units),
+            energy_input_units = _energy_unit_from_wire(
+                _ENERGY_INPUT_QUANTITY_FROM_WIRE,
+                f.energy_input_units,
+            ),
+            energy_input_cost_units = _energy_unit_from_wire(
+                _ENERGY_INPUT_PRICE_FROM_WIRE,
+                f.energy_input_cost_units,
+            ),
             energy_input_cost = energy_input_cost,
             energy_input_cost_time_series = energy_input_cost_time_series,
             startup_energy_input_offtake = _startup_energy_input_offtake(

@@ -917,12 +917,12 @@ Remove all components of type `T` from the system.
 Throws `ArgumentError` if the type is not stored.
 """
 function remove_components!(sys::System, ::Type{T}) where {T <: Component}
-    for component in get_components(T, sys)
-        _detach_from_plants!(sys, component)
+    components = collect(get_components(T, sys))
+    if isempty(components)
+        throw(ArgumentError("component $T is not stored"))
     end
-    components = IS.remove_components!(T, sys.data)
     for component in components
-        handle_component_removal!(sys, component)
+        remove_component!(sys, component)
     end
     return components
 end

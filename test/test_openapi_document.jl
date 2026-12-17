@@ -955,6 +955,14 @@ end
               Set(["turb1", "turb2"])
         @test get_name.(get_components_in_penstock(sys2, plant2, 2)) == ["turb3"]
     end
+
+    doc = to_openapi(sys)
+    plant_po = only(filter(a -> a isa PSY.PO.HydroPowerPlant, doc.supplemental_attributes))
+    push!(plant_po.unit_group_map.additional_properties["1"], IS.get_id(bus))
+    @test_throws r"unit group 1 of plant dam names id .* not a HydroTurbine" from_openapi(
+        System,
+        doc,
+    )
 end
 
 @testset "DOCUMENT_PLAN: turbines convert before the reservoirs referencing them" begin

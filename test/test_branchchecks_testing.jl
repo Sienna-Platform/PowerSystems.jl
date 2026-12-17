@@ -639,3 +639,32 @@ end
         switch,
     )
 end
+
+@testset "InterconnectingConverter DC voltage modes need a DC bus voltage_setpoint" begin
+    dc_bus = DCBus(;
+        input_basis = u"CU", number = 1, name = "dc1", available = true,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 320.0,
+    )
+    converter(mode) = InterconnectingConverter(;
+        name = "ipc", available = true, bus = ACBus(nothing), dc_bus = dc_bus,
+        rating = 1.0, active_power_limits = (min = -1.0, max = 1.0), base_power = 100.0,
+        dc_control = mode, ac_control = VSCACControlModes.AC_VOLTAGE,
+        input_basis = u"CU",
+    )
+    sys = System(100.0)
+    for mode in (VSCDCControlModes.DC_VOLTAGE, VSCDCControlModes.DC_VOLTAGE_DROOP)
+        @test_logs (:error, r"requires voltage_setpoint of dc_bus") match_mode = :any begin
+            @test !PSY.validate_component_with_system(converter(mode), sys)
+        end
+    end
+    @test PSY.validate_component_with_system(
+        converter(VSCDCControlModes.UNDEFINED),
+        sys,
+    )
+    add_component!(sys, dc_bus)
+    set_voltage_setpoint!(dc_bus, 320.0 * u"kV")
+    @test PSY.validate_component_with_system(
+        converter(VSCDCControlModes.DC_VOLTAGE),
+        sys,
+    )
+end

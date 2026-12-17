@@ -896,3 +896,18 @@ end
     @test_throws ArgumentError get_variable_operation_cost(gen, u"kW")
     @test_throws ArgumentError get_variable_operation_cost(gen, u"CU/hr")
 end
+
+@testset "EnergyInputCurve rebases for volume energy input units" begin
+    _, gen = _sys_with_thermal(; system_base = 100.0, component_base = 50.0)
+    for (units, cost_units) in
+        ((u"L", u"USD/L"), (u"m^3", u"USD/m^3"), (u"km^3", u"USD/km^3"))
+        curve = EnergyInputCurve(;
+            value_curve = LinearCurve(8.5, 1.0), power_units = NU,
+            energy_input_units = units, energy_input_cost_units = cost_units,
+            energy_input_cost = 3.2,
+        )
+        cu = convert_power_units(gen, curve, u"CU")
+        @test get_energy_input_units(cu) == units
+        @test get_proportional_term(get_function_data(get_value_curve(cu))) ≈ 8.5 * 50.0
+    end
+end

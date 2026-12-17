@@ -520,10 +520,71 @@ function _duct_firing_from_openapi(
         )
         duct_firing[unit_id] = DuctFiring(;
             active_power_limits = _from_wire(row.active_power_limits),
-            energy_input_curve = convert_cost(row.energy_input_curve),
+            energy_input_curve = convert_cost(row.energy_input_curve, get_store(refs)),
         )
     end
     return duct_firing
+end
+
+"""Checks that need the plant associations, so they run after
+`load_supplemental_attribute_associations!`. They apply to the plant types that have such a
+rule; every other attribute passes."""
+_finish_plant_import!(::OpenAPIRefs, po) = nothing
+
+function _finish_plant_import!(refs::OpenAPIRefs, po::PO.CombinedCycleBlock)
+    block = refs[Int(po.id)]
+    for unit_id in keys(get_duct_firing(block))
+        _in_group_map(get_hrsg_ca_map(block), unit_id) || error(
+            "from_openapi: duct firing of block $(get_name(block)) names unit id " *
+            "$unit_id, which is not a steam turbine (CA) of the block",
+        )
+    end
+    _rebase_hrsg_heat_loss!(refs, block, po.hrsg_heat_loss)
+    return nothing
+end
+
+function _finish_plant_import!(refs::OpenAPIRefs, po::PO.HydroPowerPlant)
+    plant = refs[Int(po.id)]
+    for (group, ids) in get_unit_group_map(plant), id in ids
+        _is_penstock_turbine(refs, plant, id) || error(
+            "from_openapi: unit group $group of plant $(get_name(plant)) names id $id, " *
+            "which is not a HydroTurbine on a penstock of the plant",
+        )
+    end
+    return nothing
+end
+
+function _is_penstock_turbine(refs::OpenAPIRefs, plant::HydroPowerPlant, id::Int)
+    has_ref(refs, id) || return false
+    _is_hydro_turbine(refs[id]) || return false
+    return !isempty(_group_indices(get_penstock_map(plant), id))
+end
+_is_hydro_turbine(::HydroTurbine) = true
+_is_hydro_turbine(_) = false
+
+# The wire states the constant with its energy unit. The struct holds it in the energy input
+# units of the CT unit curves, so a different wire unit converts to that one.
+_rebase_hrsg_heat_loss!(::OpenAPIRefs, ::CombinedCycleBlock, ::Union{Nothing, IC.Absent}) =
+    nothing
+
+function _rebase_hrsg_heat_loss!(
+    refs::OpenAPIRefs,
+    block::CombinedCycleBlock,
+    curve::PC.HeatLossCurve,
+)
+    ct_ids = sort!(reduce(vcat, values(get_hrsg_ct_map(block)); init = Int[]))
+    isempty(ct_ids) && error(
+        "from_openapi: block $(get_name(block)) has hrsg_heat_loss but no CT unit to take its energy unit from",
+    )
+    wire_units =
+        _energy_unit_from_wire(_ENERGY_INPUT_QUANTITY_FROM_WIRE, curve.energy_input_units)
+    ct_units = get_energy_input_units(_validate_energy_input_curve(refs[first(ct_ids)]))
+    Unitful.dimension(wire_units) == Unitful.dimension(ct_units) || error(
+        "from_openapi: block $(get_name(block)) hrsg_heat_loss is in $wire_units, " *
+        "which cannot convert to the $ct_units of its CT unit curves",
+    )
+    block.hrsg_heat_loss *= ustrip(ct_units, 1.0 * wire_units)
+    return nothing
 end
 
 function from_openapi(po::PO.CombinedCycleFractional, ::OpenAPIRefs)
@@ -821,6 +882,10 @@ function from_openapi(
     end
 
     load_supplemental_attribute_associations!(sys, refs, doc)
+    _load_service_offers!(refs, doc.supplemental_attributes)
+    for po in doc.supplemental_attributes
+        _finish_plant_import!(refs, _unwrap_oneof(po))
+    end
     _check_all_time_series_labels(sys)
 
     return sys
@@ -935,7 +1000,14 @@ not the bare concrete cost `to_openapi`'s own in-memory construction path hands 
 same reason every other oneOf field in this file is unwrapped before use.
 """
 function _load_market_bid_service_offers!(refs::OpenAPIRefs, doc::PC.SystemDocument)
-    for po_components in values(doc.components), po in po_components
+    for po_components in values(doc.components)
+        _load_service_offers!(refs, po_components)
+    end
+    return nothing
+end
+
+function _load_service_offers!(refs::OpenAPIRefs, po_items::AbstractVector)
+    for po in po_items
         hasproperty(po, :operation_cost) || continue
         po_cost = _unwrap_oneof(po.operation_cost)
         ids = _ancillary_service_offer_ids(po_cost)

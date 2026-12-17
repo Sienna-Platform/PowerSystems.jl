@@ -437,11 +437,21 @@ function validate_component_with_system(line::TModelHVDCLine, ::System)
     return false
 end
 
-validate_component_with_system(conv::InterconnectingConverter, ::System) =
-    _check_converter_terminal(
-        "InterconnectingConverter $(get_name(conv))", conv, "",
-        CONVERTER_DC_SETPOINT_FIELDS,
-    )
+const CONVERTER_DC_TARGET_MODES =
+    Set([VSCDCControlModes.DC_VOLTAGE, VSCDCControlModes.DC_VOLTAGE_DROOP])
+
+function validate_component_with_system(conv::InterconnectingConverter, ::System)
+    owner = "InterconnectingConverter $(get_name(conv))"
+    is_valid = _check_converter_terminal(owner, conv, "", CONVERTER_DC_SETPOINT_FIELDS)
+    mode = get_dc_control(conv)
+    if mode in CONVERTER_DC_TARGET_MODES &&
+       isnothing(get_voltage_setpoint(get_dc_bus(conv), u"CU"))
+        @error "$owner: dc_control = $mode requires voltage_setpoint of dc_bus $(get_name(get_dc_bus(conv))), which is nothing." _group =
+            IS.LOG_GROUP_PARSING maxlog = PS_MAX_LOG
+        is_valid = false
+    end
+    return is_valid
+end
 
 function validate_component_with_system(cond::SynchronousCondenser, ::System)
     owner = "SynchronousCondenser $(get_name(cond))"

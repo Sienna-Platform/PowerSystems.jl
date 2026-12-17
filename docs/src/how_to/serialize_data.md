@@ -100,7 +100,7 @@ jq '.components.ThermalStandard[] | select(.name == "107_CC_1")' system.json
 Filter on a field value:
 
 ```zsh
-jq '.components.ThermalStandard[] | select(.active_power > 2.3)' system.json
+jq '.components.ThermalStandard[] | select(.active_power_setpoint > 2.3)' system.json
 ```
 
 ## Read a bundle, document or archive back into a `System`

@@ -2079,3 +2079,119 @@ end
     )
     @test_throws r"unresolved unit_id=999999" PSY.from_openapi(System, doc)
 end
+
+function _cc_block_system(;
+    hrsg_heat_loss = 15.0,
+    ct_units = u"MMBtu",
+    cost_units = u"USD/MMBtu",
+)
+    bus = _export_bus(; number = 1)
+    ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
+    ca = _cc_thermal_gen(bus, "CA", PrimeMovers.CA)
+    sys = System(100.0)
+    add_component!(sys, bus)
+    add_component!(sys, ct)
+    add_component!(sys, ca)
+    block = CombinedCycleBlock(;
+        name = "block",
+        configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
+        hrsg_heat_loss = hrsg_heat_loss,
+    )
+    add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
+    add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
+    curve = EnergyInputCurve(;
+        value_curve = LinearCurve(8.5, 1.0),
+        energy_input_units = ct_units, energy_input_cost_units = cost_units,
+        energy_input_cost = 3.2,
+    )
+    set_operation_cost!(ct, ThermalGenerationCost(curve, 0.0, 0.0, 0.0))
+    return sys, ct, ca, block, curve
+end
+
+function _replace_block_po!(doc, block_po, ; overrides...)
+    index = findfirst(a -> a === block_po, doc.supplemental_attributes)
+    doc.supplemental_attributes[index] = PSY._po_with(block_po; overrides...)
+    return nothing
+end
+
+@testset "OpenAPI energy input unit keys: quantity and price vocabularies are separate" begin
+    @test PSY._energy_input_cost_units_to_wire(PSY.CommodityUnits.USD / u"L") == "USD/L"
+    @test PSY._energy_input_cost_units_to_wire(PSY.CommodityUnits.USD / u"m^3") ==
+          "USD/m3"
+    @test_throws ArgumentError PSY._energy_input_cost_units_to_wire(
+        PSY.CommodityUnits.USD / u"km^3",
+    )
+    @test PSY._energy_unit_from_wire(PSY._ENERGY_INPUT_QUANTITY_FROM_WIRE, "km3") ==
+          u"km^3"
+    @test_throws ArgumentError PSY._energy_unit_from_wire(
+        PSY._ENERGY_INPUT_PRICE_FROM_WIRE, "USD/km3",
+    )
+    @test_throws ArgumentError PSY._energy_unit_from_wire(
+        PSY._ENERGY_INPUT_QUANTITY_FROM_WIRE, "USD/GJ",
+    )
+end
+
+@testset "OpenAPI export: duct firing unit must be a steam turbine of the block" begin
+    sys, ct, _, block, curve = _cc_block_system()
+    block.duct_firing[IS.get_id(ct)] = DuctFiring(;
+        active_power_limits = (min = 0.0, max = 40.0), energy_input_curve = curve,
+    )
+    @test_throws r"not a steam turbine \(CA\)" PSY.to_openapi(sys)
+end
+
+@testset "OpenAPI import: duct firing unit must be a steam turbine of the block" begin
+    sys, ct, ca, block, curve = _cc_block_system()
+    set_duct_firing!(
+        block, ca,
+        DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
+            energy_input_curve = curve),
+    )
+    doc = PSY.to_openapi(sys)
+    block_po =
+        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    duct_po = only(block_po.duct_firing)
+    _replace_block_po!(
+        doc, block_po;
+        duct_firing = [
+            PSY._po_with(duct_po; unit_id = Int64(IS.get_id(ct))),
+        ],
+    )
+    @test_throws r"not a steam turbine \(CA\)" PSY.from_openapi(System, doc)
+end
+
+@testset "OpenAPI import: hrsg_heat_loss converts to the CT energy input unit" begin
+    sys, _, _, _, _ = _cc_block_system()
+    doc = PSY.to_openapi(sys)
+    block_po =
+        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    gj = PSY._po_with(block_po.hrsg_heat_loss; energy_input_units = "GJ")
+    _replace_block_po!(doc, block_po; hrsg_heat_loss = gj)
+    restored =
+        only(get_supplemental_attributes(CombinedCycleBlock, PSY.from_openapi(System, doc)))
+    @test get_hrsg_heat_loss(restored) ≈ 15.0 * ustrip(u"MMBtu", 1.0 * u"GJ")
+
+    block_po = only(
+        filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes),
+    )
+    litres = PSY._po_with(block_po.hrsg_heat_loss; energy_input_units = "L")
+    _replace_block_po!(doc, block_po; hrsg_heat_loss = litres)
+    @test_throws r"cannot convert" PSY.from_openapi(System, doc)
+end
+
+@testset "OpenAPI round trip: hybrid plant ancillary service offers" begin
+    sys, thermal = _sys_with_thermal()
+    svc = OnlineReserve{ReserveUp}(;
+        name = "RESERVE", available = true, time_frame = 10.0, requirement = 0.1)
+    add_service!(sys, svc, [thermal])
+    mbc = MarketBidCost(nothing)
+    push!(get_ancillary_service_offers(mbc), svc)
+    plant = HybridPowerPlant(;
+        name = "hybrid", bus = get_bus(thermal), operation_cost = mbc,
+    )
+    add_supplemental_attribute!(sys, thermal, plant)
+    sys2 = PSY.from_openapi(System, PSY.to_openapi(sys))
+    plant2 = only(get_supplemental_attributes(HybridPowerPlant, sys2))
+    offers = get_ancillary_service_offers(get_operation_cost(plant2))
+    @test get_name.(offers) == ["RESERVE"]
+    @test only(offers) === get_component(OnlineReserve{ReserveUp}, sys2, "RESERVE")
+end

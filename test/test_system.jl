@@ -109,7 +109,7 @@ end
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
 
     @test length(sys.bus_numbers) > 0
-    buses = get_components(ACBus, sys)
+    buses = collect(get_components(ACBus, sys))
     bus_numbers = sort!([get_number(bus) for bus in buses])
     @test bus_numbers == get_bus_numbers(sys)
 
@@ -956,7 +956,7 @@ end
         set_base_voltage!(bus, orig)
     end
 
-    gen.active_power_setpoint = 100.0
+    set_active_power_setpoint!(gen, 100.0u"CU")
     @test_logs :warn, "Invalid range" match_mode = :any check_component(sys, gen)
     @test_logs :warn, "Invalid range" match_mode = :any check_components(
         sys,
