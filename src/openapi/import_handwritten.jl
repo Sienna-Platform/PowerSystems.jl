@@ -1405,9 +1405,9 @@ end
 # ── Source ──────────────────────────────────────────────────────────────────────
 # A genuine component base: `base_power` is the unit's own (required) rating, not the System's
 # computational base, so the MVA/MW fields divide by `_require_base_power`'s result directly.
-# `R_th`/`X_th` carry no `needs_conversion` in the descriptor — they are pu on the source's
-# own base already — but the document states which basis it wrote them in, so the
-# discriminator is checked rather than assumed. `base_voltage` is a plain kV passthrough.
+# `R_th`/`X_th` are pu on the source's own base on the wire whatever the document's power
+# units, so they pass through on `input_basis = u"CU"`. Only "COMPONENT_BASE" is
+# implemented: the ohm option needs `base_voltage`, which is optional on `Source`. `base_voltage` is a plain kV passthrough.
 
 const SOURCE_PARAM_UNITS_IMPLEMENTED = Set(["COMPONENT_BASE"])
 

@@ -39,8 +39,8 @@ Commonly used in dynamics simulations to represent a very large machine on a sin
 - `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value
 - `active_power_limits::MinMax`: (default: `(min=0.0, max=0.0)`) Minimum and maximum stable active power levels (MW)
 - `reactive_power_limits::Union{Nothing, MinMax}`: (default: `(min=0.0, max=0.0)`) Minimum and maximum reactive power limits. Set to `Nothing` if not applicable
-- `R_th::Float64`: (default: `0.0`) Source Thevenin resistance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem), validation range: `(0, nothing)`
-- `X_th::Float64`: (default: `0.0`) Source Thevenin reactance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem), validation range: `(0, nothing)`
+- `R_th::Float64`: (default: `0.0`) Source Thevenin resistance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem), validation range: `(0, nothing)`
+- `X_th::Float64`: (default: `0.0`) Source Thevenin reactance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem), validation range: `(0, nothing)`
 - `internal_voltage::Float64`: (default: `1.0`) Internal Voltage (pu), validation range: `(0, nothing)`
 - `internal_angle::Float64`: (default: `0.0`) Internal Angle
 - `base_power::Float64`: (default: `100.0`) Base Power in MVA
@@ -68,9 +68,9 @@ mutable struct Source <: StaticInjection
     active_power_limits::MinMax
     "Minimum and maximum reactive power limits. Set to `Nothing` if not applicable"
     reactive_power_limits::Union{Nothing, MinMax}
-    "Source Thevenin resistance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)"
+    "Source Thevenin resistance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)"
     R_th::Float64
-    "Source Thevenin reactance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)"
+    "Source Thevenin reactance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)"
     X_th::Float64
     "Internal Voltage (pu)"
     internal_voltage::Float64
@@ -99,11 +99,13 @@ function Source(name, available, bus, active_power_setpoint, reactive_power_setp
 end
 
 function Source(; name, available, bus, active_power_setpoint, reactive_power_setpoint, active_power_limits=(min=0.0, max=0.0), reactive_power_limits=(min=0.0, max=0.0), R_th=0.0, X_th=0.0, internal_voltage=1.0, internal_angle=0.0, base_power=100.0, base_voltage=nothing, operation_cost=ImportExportCost(nothing), remote_regulated_bus=nothing, dynamic_injector=nothing, services=Device[], ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = Source(name, available, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(active_power_limits), _placeholder(reactive_power_limits), R_th, X_th, _placeholder(internal_voltage), internal_angle, base_power, base_voltage, operation_cost, remote_regulated_bus, dynamic_injector, services, ext, internal, )
+    value = Source(name, available, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(R_th), _placeholder(X_th), _placeholder(internal_voltage), internal_angle, base_power, base_voltage, operation_cost, remote_regulated_bus, dynamic_injector, services, ext, internal, )
     set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
     set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
+    set_R_th!(value, _tag(R_th, input_basis, Val(:ohm)))
+    set_X_th!(value, _tag(X_th, input_basis, Val(:ohm)))
     set_internal_voltage!(value, _tag(internal_voltage, input_basis, Val(:kv)))
     return value
 end
@@ -172,10 +174,22 @@ get_reactive_power_limits(value::Source) = _units_arg_required(get_reactive_powe
 get_reactive_power_limits_unitful(value::Source) = _units_arg_required(get_reactive_power_limits_unitful, value, :reactive_power_limits, Val(:mvar))
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits), ::Type{Source}) = u"SU"
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits_unitful), ::Type{Source}) = u"SU"
-"""Get [`Source`](@ref) `R_th`."""
-get_R_th(value::Source) = value.R_th
-"""Get [`Source`](@ref) `X_th`."""
-get_X_th(value::Source) = value.X_th
+"""Get [`Source`](@ref) `R_th` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_R_th_unitful`](@ref)."""
+get_R_th(value::Source, units) = InfrastructureSystems._strip_units(get_value(value, Val(:R_th), Val(:ohm), units))
+"""Get [`Source`](@ref) `R_th` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_R_th`](@ref)."""
+get_R_th_unitful(value::Source, units) = get_value(value, Val(:R_th), Val(:ohm), units)
+get_R_th(value::Source) = _units_arg_required(get_R_th, value, :R_th, Val(:ohm))
+get_R_th_unitful(value::Source) = _units_arg_required(get_R_th_unitful, value, :R_th, Val(:ohm))
+InfrastructureSystems.display_units_arg(::typeof(get_R_th), ::Type{Source}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_R_th_unitful), ::Type{Source}) = u"SU"
+"""Get [`Source`](@ref) `X_th` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_X_th_unitful`](@ref)."""
+get_X_th(value::Source, units) = InfrastructureSystems._strip_units(get_value(value, Val(:X_th), Val(:ohm), units))
+"""Get [`Source`](@ref) `X_th` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_X_th`](@ref)."""
+get_X_th_unitful(value::Source, units) = get_value(value, Val(:X_th), Val(:ohm), units)
+get_X_th(value::Source) = _units_arg_required(get_X_th, value, :X_th, Val(:ohm))
+get_X_th_unitful(value::Source) = _units_arg_required(get_X_th_unitful, value, :X_th, Val(:ohm))
+InfrastructureSystems.display_units_arg(::typeof(get_X_th), ::Type{Source}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_X_th_unitful), ::Type{Source}) = u"SU"
 """Get [`Source`](@ref) `internal_voltage` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_internal_voltage_unitful`](@ref)."""
 get_internal_voltage(value::Source, units) = InfrastructureSystems._strip_units(get_value(value, Val(:internal_voltage), Val(:kv), units))
 """Get [`Source`](@ref) `internal_voltage` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_internal_voltage`](@ref)."""
@@ -222,9 +236,11 @@ set_reactive_power_limits!(value::Source, val) = value.reactive_power_limits = s
 set_reactive_power_limits!(value::Source, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
 set_reactive_power_limits!(value::Source, val::NamedTuple{(:min, :max), <:Tuple{Vararg{_UntaggedNumber}}}) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
 """Set [`Source`](@ref) `R_th`."""
-set_R_th!(value::Source, val) = value.R_th = val
+set_R_th!(value::Source, val) = value.R_th = set_value(value, Val(:R_th), val, Val(:ohm))
+set_R_th!(value::Source, val::_UntaggedNumber) = _units_tag_required(set_R_th!, value, :R_th, Val(:ohm), val)
 """Set [`Source`](@ref) `X_th`."""
-set_X_th!(value::Source, val) = value.X_th = val
+set_X_th!(value::Source, val) = value.X_th = set_value(value, Val(:X_th), val, Val(:ohm))
+set_X_th!(value::Source, val::_UntaggedNumber) = _units_tag_required(set_X_th!, value, :X_th, Val(:ohm), val)
 """Set [`Source`](@ref) `internal_voltage`."""
 set_internal_voltage!(value::Source, val) = value.internal_voltage = set_value(value, Val(:internal_voltage), val, Val(:kv))
 set_internal_voltage!(value::Source, val::_UntaggedNumber) = _units_tag_required(set_internal_voltage!, value, :internal_voltage, Val(:kv), val)

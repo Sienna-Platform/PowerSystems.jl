@@ -2796,7 +2796,7 @@
                 },
                 {
                     "name": "max_reactive_power",
-                    "comment": "Independent maximum reactive power ceiling (MVA); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default.",
+                    "comment": "Independent maximum reactive power ceiling (MVAr); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default.",
                     "default": "9999.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
@@ -19114,7 +19114,9 @@
                 },
                 {
                     "name": "R_th",
-                    "comment": "Source Thevenin resistance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)",
+                    "comment": "Source Thevenin resistance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)",
+                    "needs_conversion": true,
+                    "conversion_unit": ":ohm",
                     "null_value": 0,
                     "data_type": "Float64",
                     "default": "0.0",
@@ -19125,7 +19127,9 @@
                 },
                 {
                     "name": "X_th",
-                    "comment": "Source Thevenin reactance. [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)",
+                    "comment": "Source Thevenin reactance in pu (component base on `base_power`, referenced to `base_voltage`). [See here:](https://en.wikipedia.org/wiki/Thevenins_theorem)",
+                    "needs_conversion": true,
+                    "conversion_unit": ":ohm",
                     "null_value": 0,
                     "default": "0.0",
                     "data_type": "Float64",
