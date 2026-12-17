@@ -9,12 +9,12 @@ This file is auto-generated. Do not edit.
         name::String
         available::Bool
         bus::ACBus
-        active_power::Float64
-        reactive_power::Float64
+        active_power_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         rating::Float64
         prime_mover_type::PrimeMovers.Value
         reactive_power_limits::Union{Nothing, MinMax}
-        power_factor::Float64
+        power_factor_setpoint::Union{Nothing, Float64}
         operation_cost::OperationalCost
         base_power::Float64
         remote_regulated_bus::Union{Nothing, ACBus}
@@ -34,12 +34,12 @@ Renewable generators do not have a `max_active_power` parameter, which is instea
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `bus::ACBus`: Bus that this component is connected to
-- `active_power::Float64`: Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used
-- `reactive_power::Float64`: Initial reactive power set point of the unit (MVAR), used in some production cost modeling simulations. To set the reactive power in a load flow, use `power_factor`
+- `active_power_setpoint::Union{Nothing, Float64}`: Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value
+- `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value
 - `rating::Float64`: Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power, validation range: `(0, nothing)`
 - `prime_mover_type::PrimeMovers.Value`: Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)
 - `reactive_power_limits::Union{Nothing, MinMax}`: Minimum and maximum reactive power limits, used in some production cost model simulations and in power flow if the unit is connected to a [`PV`](@ref acbustypes_list) bus. Set to `nothing` if not applicable
-- `power_factor::Float64`: Power factor [0, 1] set-point, used in some production cost modeling and in load flow if the unit is connected to a [`PQ`](@ref acbustypes_list) bus, validation range: `(0, 1)`
+- `power_factor_setpoint::Union{Nothing, Float64}`: Power factor setpoint of the unit, in [0, 1]. `nothing` when the source gives no setpoint, validation range: `(0, 1)`
 - `operation_cost::OperationalCost`: [`OperationalCost`](@ref) of generation
 - `base_power::Float64`: Base power of the unit (MVA) for [per unitization](@ref per_unit), validation range: `(0.0001, nothing)`
 - `remote_regulated_bus::Union{Nothing, ACBus}`: (default: `nothing`) Bus whose voltage this device regulates, to the `voltage_setpoint` of that bus. `nothing` regulates the bus of this device. The bus must not be the same as `bus`.
@@ -56,18 +56,18 @@ mutable struct RenewableDispatch <: RenewableGen
     available::Bool
     "Bus that this component is connected to"
     bus::ACBus
-    "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power::Float64
-    "Initial reactive power set point of the unit (MVAR), used in some production cost modeling simulations. To set the reactive power in a load flow, use `power_factor`"
-    reactive_power::Float64
+    "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value"
+    active_power_setpoint::Union{Nothing, Float64}
+    "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value"
+    reactive_power_setpoint::Union{Nothing, Float64}
     "Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power"
     rating::Float64
     "Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)"
     prime_mover_type::PrimeMovers.Value
     "Minimum and maximum reactive power limits, used in some production cost model simulations and in power flow if the unit is connected to a [`PV`](@ref acbustypes_list) bus. Set to `nothing` if not applicable"
     reactive_power_limits::Union{Nothing, MinMax}
-    "Power factor [0, 1] set-point, used in some production cost modeling and in load flow if the unit is connected to a [`PQ`](@ref acbustypes_list) bus"
-    power_factor::Float64
+    "Power factor setpoint of the unit, in [0, 1]. `nothing` when the source gives no setpoint"
+    power_factor_setpoint::Union{Nothing, Float64}
     "[`OperationalCost`](@ref) of generation"
     operation_cost::OperationalCost
     "Base power of the unit (MVA) for [per unitization](@ref per_unit)"
@@ -84,14 +84,14 @@ mutable struct RenewableDispatch <: RenewableGen
     internal::InfrastructureSystemsInternal
 end
 
-function RenewableDispatch(name, available, bus, active_power, reactive_power, rating, prime_mover_type, reactive_power_limits, power_factor, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
-    RenewableDispatch(name, available, bus, active_power, reactive_power, rating, prime_mover_type, reactive_power_limits, power_factor, operation_cost, base_power, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
+function RenewableDispatch(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, reactive_power_limits, power_factor_setpoint, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
+    RenewableDispatch(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, reactive_power_limits, power_factor_setpoint, operation_cost, base_power, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
 end
 
-function RenewableDispatch(; name, available, bus, active_power, reactive_power, rating, prime_mover_type, reactive_power_limits, power_factor, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = RenewableDispatch(name, available, bus, _placeholder(active_power), _placeholder(reactive_power), _placeholder(rating), prime_mover_type, _placeholder(reactive_power_limits), power_factor, operation_cost, base_power, remote_regulated_bus, services, dynamic_injector, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
-    set_reactive_power!(value, _tag(reactive_power, input_basis, Val(:mvar)))
+function RenewableDispatch(; name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, reactive_power_limits, power_factor_setpoint, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = RenewableDispatch(name, available, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(rating), prime_mover_type, _placeholder(reactive_power_limits), power_factor_setpoint, operation_cost, base_power, remote_regulated_bus, services, dynamic_injector, ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
     return value
@@ -104,12 +104,12 @@ function RenewableDispatch(::Nothing)
         name="init",
         available=false,
         bus=ACBus(nothing),
-        active_power=0.0,
-        reactive_power=0.0,
+        active_power_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         rating=0.0,
         prime_mover_type=PrimeMovers.OT,
         reactive_power_limits=nothing,
-        power_factor=1.0,
+        power_factor_setpoint=nothing,
         operation_cost=RenewableGenerationCost(nothing),
         base_power=100.0,
         remote_regulated_bus=nothing,
@@ -126,22 +126,22 @@ get_name(value::RenewableDispatch) = value.name
 get_available(value::RenewableDispatch) = value.available
 """Get [`RenewableDispatch`](@ref) `bus`."""
 get_bus(value::RenewableDispatch) = value.bus
-"""Get [`RenewableDispatch`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::RenewableDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`RenewableDispatch`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::RenewableDispatch, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::RenewableDispatch) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::RenewableDispatch) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{RenewableDispatch}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{RenewableDispatch}) = u"SU"
-"""Get [`RenewableDispatch`](@ref) `reactive_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_unitful`](@ref)."""
-get_reactive_power(value::RenewableDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power), Val(:mvar), units))
-"""Get [`RenewableDispatch`](@ref) `reactive_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power`](@ref)."""
-get_reactive_power_unitful(value::RenewableDispatch, units) = get_value(value, Val(:reactive_power), Val(:mvar), units)
-get_reactive_power(value::RenewableDispatch) = _units_arg_required(get_reactive_power, value, :reactive_power, Val(:mvar))
-get_reactive_power_unitful(value::RenewableDispatch) = _units_arg_required(get_reactive_power_unitful, value, :reactive_power, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power), ::Type{RenewableDispatch}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_unitful), ::Type{RenewableDispatch}) = u"SU"
+"""Get [`RenewableDispatch`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::RenewableDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`RenewableDispatch`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::RenewableDispatch, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::RenewableDispatch) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::RenewableDispatch) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{RenewableDispatch}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{RenewableDispatch}) = u"SU"
+"""Get [`RenewableDispatch`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::RenewableDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`RenewableDispatch`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::RenewableDispatch, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::RenewableDispatch) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::RenewableDispatch) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{RenewableDispatch}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{RenewableDispatch}) = u"SU"
 """Get [`RenewableDispatch`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::RenewableDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`RenewableDispatch`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -160,8 +160,8 @@ get_reactive_power_limits(value::RenewableDispatch) = _units_arg_required(get_re
 get_reactive_power_limits_unitful(value::RenewableDispatch) = _units_arg_required(get_reactive_power_limits_unitful, value, :reactive_power_limits, Val(:mvar))
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits), ::Type{RenewableDispatch}) = u"SU"
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits_unitful), ::Type{RenewableDispatch}) = u"SU"
-"""Get [`RenewableDispatch`](@ref) `power_factor`."""
-get_power_factor(value::RenewableDispatch) = value.power_factor
+"""Get [`RenewableDispatch`](@ref) `power_factor_setpoint`."""
+get_power_factor_setpoint(value::RenewableDispatch) = value.power_factor_setpoint
 """Get [`RenewableDispatch`](@ref) `operation_cost`."""
 get_operation_cost(value::RenewableDispatch) = value.operation_cost
 
@@ -181,12 +181,12 @@ get_internal(value::RenewableDispatch) = value.internal
 set_available!(value::RenewableDispatch, val) = value.available = val
 """Set [`RenewableDispatch`](@ref) `bus`."""
 set_bus!(value::RenewableDispatch, val) = value.bus = val
-"""Set [`RenewableDispatch`](@ref) `active_power`."""
-set_active_power!(value::RenewableDispatch, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
-"""Set [`RenewableDispatch`](@ref) `reactive_power`."""
-set_reactive_power!(value::RenewableDispatch, val) = value.reactive_power = set_value(value, Val(:reactive_power), val, Val(:mvar))
-set_reactive_power!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_reactive_power!, value, :reactive_power, Val(:mvar), val)
+"""Set [`RenewableDispatch`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::RenewableDispatch, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
+"""Set [`RenewableDispatch`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::RenewableDispatch, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`RenewableDispatch`](@ref) `rating`."""
 set_rating!(value::RenewableDispatch, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -196,8 +196,8 @@ set_prime_mover_type!(value::RenewableDispatch, val) = value.prime_mover_type = 
 set_reactive_power_limits!(value::RenewableDispatch, val) = value.reactive_power_limits = set_value(value, Val(:reactive_power_limits), val, Val(:mvar))
 set_reactive_power_limits!(value::RenewableDispatch, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
 set_reactive_power_limits!(value::RenewableDispatch, val::NamedTuple{(:min, :max), <:Tuple{Vararg{_UntaggedNumber}}}) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
-"""Set [`RenewableDispatch`](@ref) `power_factor`."""
-set_power_factor!(value::RenewableDispatch, val) = value.power_factor = val
+"""Set [`RenewableDispatch`](@ref) `power_factor_setpoint`."""
+set_power_factor_setpoint!(value::RenewableDispatch, val) = value.power_factor_setpoint = val
 """Set [`RenewableDispatch`](@ref) `operation_cost`."""
 set_operation_cost!(value::RenewableDispatch, val) = value.operation_cost = val
 """Set [`RenewableDispatch`](@ref) `remote_regulated_bus`."""
@@ -213,12 +213,12 @@ function from_openapi(po::PO.RenewableDispatch, refs::OpenAPIRefs, ::ComponentBa
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power,
-        reactive_power = po.reactive_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing),
         rating = po.rating,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
-        power_factor = po.power_factor,
+        power_factor_setpoint = _or_default(po.power_factor_setpoint, nothing),
         operation_cost = convert_cost(po.operation_cost.value)::OperationalCost,
         base_power = po.base_power,
         remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
@@ -231,12 +231,12 @@ function from_openapi(po::PO.RenewableDispatch, refs::OpenAPIRefs, ::NaturalUnit
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power / po.base_power,
-        reactive_power = po.reactive_power / po.base_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing, (/), po.base_power),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing, (/), po.base_power),
         rating = po.rating / po.base_power,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing, (/), po.base_power),
-        power_factor = po.power_factor,
+        power_factor_setpoint = _or_default(po.power_factor_setpoint, nothing),
         operation_cost = convert_cost(po.operation_cost.value)::OperationalCost,
         base_power = po.base_power,
         remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
@@ -254,12 +254,12 @@ function to_openapi(value::RenewableDispatch, refs::OpenAPIRefs, ::ComponentBase
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU"),
-        reactive_power = get_reactive_power(value, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(value, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(value, u"CU"),
         rating = get_rating(value, u"CU"),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(value, u"CU")),
-        power_factor = get_power_factor(value),
+        power_factor_setpoint = get_power_factor_setpoint(value),
         operation_cost = PO.RenewableDispatchOperationCost(convert_cost_to_openapi(get_operation_cost(value))),
         base_power = _get_base_power(value),
         remote_regulated_bus = _component_id_optional(refs, get_remote_regulated_bus(value)),
@@ -273,12 +273,12 @@ function to_openapi(value::RenewableDispatch, refs::OpenAPIRefs, ::NaturalUnit)
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU") * _get_base_power(value),
-        reactive_power = get_reactive_power(value, u"CU") * _get_base_power(value),
+        active_power_setpoint = _scale_nullable_po(get_active_power_setpoint(value, u"CU"), _get_base_power(value)),
+        reactive_power_setpoint = _scale_nullable_po(get_reactive_power_setpoint(value, u"CU"), _get_base_power(value)),
         rating = get_rating(value, u"CU") * _get_base_power(value),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         reactive_power_limits = _minmax_po_scaled_optional(get_reactive_power_limits(value, u"CU"), _get_base_power(value)),
-        power_factor = get_power_factor(value),
+        power_factor_setpoint = get_power_factor_setpoint(value),
         operation_cost = PO.RenewableDispatchOperationCost(convert_cost_to_openapi(get_operation_cost(value))),
         base_power = _get_base_power(value),
         remote_regulated_bus = _component_id_optional(refs, get_remote_regulated_bus(value)),

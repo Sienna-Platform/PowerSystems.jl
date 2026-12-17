@@ -8,7 +8,7 @@ This file is auto-generated. Do not edit.
     mutable struct TwoTerminalGenericHVDCLine <: TwoTerminalHVDC
         name::String
         available::Bool
-        active_power_flow::Float64
+        active_power_setpoint::Float64
         arc::Arc
         rating::Float64
         reactive_power_limits_from::MinMax
@@ -30,7 +30,7 @@ This model is appropriate for operational simulations with a linearized DC power
 # Arguments
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
-- `active_power_flow::Float64`: Initial condition of active power flow on the line (MW)
+- `active_power_setpoint::Float64`: Scheduled active power transfer from the `from` bus to the `to` bus in MW. It is an input; the solved flows and the loss are outputs
 - `arc::Arc`: An [`Arc`](@ref) defining this line `from` a bus `to` another bus
 - `rating::Float64`: Transfer rating of the DC line (MVA), independent of the converter ratings at each end, validation range: `(0, nothing)`
 - `reactive_power_limits_from::MinMax`: Minimum and maximum reactive power limits to the FROM node (MVAR)
@@ -50,8 +50,8 @@ mutable struct TwoTerminalGenericHVDCLine <: TwoTerminalHVDC
     name::String
     "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations"
     available::Bool
-    "Initial condition of active power flow on the line (MW)"
-    active_power_flow::Float64
+    "Scheduled active power transfer from the `from` bus to the `to` bus in MW. It is an input; the solved flows and the loss are outputs"
+    active_power_setpoint::Float64
     "An [`Arc`](@ref) defining this line `from` a bus `to` another bus"
     arc::Arc
     "Transfer rating of the DC line (MVA), independent of the converter ratings at each end"
@@ -78,13 +78,13 @@ mutable struct TwoTerminalGenericHVDCLine <: TwoTerminalHVDC
     internal::InfrastructureSystemsInternal
 end
 
-function TwoTerminalGenericHVDCLine(name, available, active_power_flow, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
-    TwoTerminalGenericHVDCLine(name, available, active_power_flow, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from, rating_to, loss, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
+function TwoTerminalGenericHVDCLine(name, available, active_power_setpoint, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
+    TwoTerminalGenericHVDCLine(name, available, active_power_setpoint, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from, rating_to, loss, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
 end
 
-function TwoTerminalGenericHVDCLine(; name, available, active_power_flow, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = TwoTerminalGenericHVDCLine(name, available, _placeholder(active_power_flow), arc, _placeholder(rating), _placeholder(reactive_power_limits_from), _placeholder(reactive_power_limits_to), _placeholder(rating_from), _placeholder(rating_to), loss, services, base_power, _placeholder(operational_flow_limit), ext, internal, )
-    set_active_power_flow!(value, _tag(active_power_flow, input_basis, Val(:mw)))
+function TwoTerminalGenericHVDCLine(; name, available, active_power_setpoint, arc, rating, reactive_power_limits_from, reactive_power_limits_to, rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = TwoTerminalGenericHVDCLine(name, available, _placeholder(active_power_setpoint), arc, _placeholder(rating), _placeholder(reactive_power_limits_from), _placeholder(reactive_power_limits_to), _placeholder(rating_from), _placeholder(rating_to), loss, services, base_power, _placeholder(operational_flow_limit), ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_reactive_power_limits_from!(value, _tag(reactive_power_limits_from, input_basis, Val(:mvar)))
     set_reactive_power_limits_to!(value, _tag(reactive_power_limits_to, input_basis, Val(:mvar)))
@@ -100,7 +100,7 @@ function TwoTerminalGenericHVDCLine(::Nothing)
     TwoTerminalGenericHVDCLine(;
         name="init",
         available=false,
-        active_power_flow=0.0,
+        active_power_setpoint=0.0,
         arc=Arc(ACBus(nothing), ACBus(nothing)),
         rating=0.0,
         reactive_power_limits_from=(min=0.0, max=0.0),
@@ -120,14 +120,14 @@ end
 get_name(value::TwoTerminalGenericHVDCLine) = value.name
 """Get [`TwoTerminalGenericHVDCLine`](@ref) `available`."""
 get_available(value::TwoTerminalGenericHVDCLine) = value.available
-"""Get [`TwoTerminalGenericHVDCLine`](@ref) `active_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_flow_unitful`](@ref)."""
-get_active_power_flow(value::TwoTerminalGenericHVDCLine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_flow), Val(:mw), units))
-"""Get [`TwoTerminalGenericHVDCLine`](@ref) `active_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_flow`](@ref)."""
-get_active_power_flow_unitful(value::TwoTerminalGenericHVDCLine, units) = get_value(value, Val(:active_power_flow), Val(:mw), units)
-get_active_power_flow(value::TwoTerminalGenericHVDCLine) = _units_arg_required(get_active_power_flow, value, :active_power_flow, Val(:mw))
-get_active_power_flow_unitful(value::TwoTerminalGenericHVDCLine) = _units_arg_required(get_active_power_flow_unitful, value, :active_power_flow, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow), ::Type{TwoTerminalGenericHVDCLine}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_unitful), ::Type{TwoTerminalGenericHVDCLine}) = u"SU"
+"""Get [`TwoTerminalGenericHVDCLine`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::TwoTerminalGenericHVDCLine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`TwoTerminalGenericHVDCLine`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::TwoTerminalGenericHVDCLine, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::TwoTerminalGenericHVDCLine) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::TwoTerminalGenericHVDCLine) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{TwoTerminalGenericHVDCLine}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{TwoTerminalGenericHVDCLine}) = u"SU"
 """Get [`TwoTerminalGenericHVDCLine`](@ref) `arc`."""
 get_arc(value::TwoTerminalGenericHVDCLine) = value.arc
 """Get [`TwoTerminalGenericHVDCLine`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
@@ -191,9 +191,9 @@ get_internal(value::TwoTerminalGenericHVDCLine) = value.internal
 
 """Set [`TwoTerminalGenericHVDCLine`](@ref) `available`."""
 set_available!(value::TwoTerminalGenericHVDCLine, val) = value.available = val
-"""Set [`TwoTerminalGenericHVDCLine`](@ref) `active_power_flow`."""
-set_active_power_flow!(value::TwoTerminalGenericHVDCLine, val) = value.active_power_flow = set_value(value, Val(:active_power_flow), val, Val(:mw))
-set_active_power_flow!(value::TwoTerminalGenericHVDCLine, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow!, value, :active_power_flow, Val(:mw), val)
+"""Set [`TwoTerminalGenericHVDCLine`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::TwoTerminalGenericHVDCLine, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::TwoTerminalGenericHVDCLine, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
 """Set [`TwoTerminalGenericHVDCLine`](@ref) `arc`."""
 set_arc!(value::TwoTerminalGenericHVDCLine, val) = value.arc = val
 """Set [`TwoTerminalGenericHVDCLine`](@ref) `rating`."""

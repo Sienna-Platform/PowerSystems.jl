@@ -6,10 +6,6 @@ checksys = false
     nodes_5_nodes = nodes5()
     nodes_14_nodes = nodes14()
 
-    for node in nodes_5_nodes
-        node.angle = deg2rad(node.angle)
-    end
-
     # Components with time_series cannot be added to multiple systems, so clear them on each
     # test.
 
@@ -34,10 +30,6 @@ checksys = false
         runchecks = checksys,
     )
     clear_components!(sys5bh)
-
-    for node in nodes_14_nodes
-        node.angle = deg2rad(node.angle)
-    end
 
     sys14b = PowerSystems.System(
         100.0,

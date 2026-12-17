@@ -72,7 +72,7 @@ end
     # Spot-check that the coverage above is reaching the informative message and
     # not some unrelated `ArgumentError`.
     msg = try
-        get_active_power(ThermalStandard(nothing))
+        get_active_power_setpoint(ThermalStandard(nothing))
     catch e
         sprint(showerror, e)
     end

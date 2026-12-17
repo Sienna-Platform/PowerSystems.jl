@@ -43,7 +43,6 @@ include("SynchronousCondenser.jl")
 include("ThermalMultiStart.jl")
 include("LogicalGenerationUnit.jl")
 include("EnergyReservoirStorage.jl")
-include("HybridSystem.jl")
 include("AGC.jl")
 include("AVRFixed.jl")
 include("AVRSimple.jl")
@@ -484,21 +483,21 @@ export get_ac_control_to
 export get_active_damping_filter_frequency
 export get_active_power
 export get_active_power_filter_frequency
-export get_active_power_flow
 export get_active_power_flow_limits
 export get_active_power_flow_limits_unitful
-export get_active_power_flow_unitful
 export get_active_power_limits
 export get_active_power_limits_pump
 export get_active_power_limits_pump_unitful
 export get_active_power_limits_unitful
 export get_active_power_losses
 export get_active_power_losses_unitful
-export get_active_power_pump
-export get_active_power_pump_unitful
+export get_active_power_pump_setpoint
+export get_active_power_pump_setpoint_unitful
+export get_active_power_setpoint
+export get_active_power_setpoint_unitful
 export get_active_power_unitful
+export get_admittance_setting
 export get_alpha
-export get_angle
 export get_angle_limits
 export get_arc
 export get_area
@@ -561,7 +560,6 @@ export get_dc_bus
 export get_dc_control
 export get_dc_control_from
 export get_dc_control_to
-export get_dc_current
 export get_dc_dc_inductor
 export get_dc_link_capacitance
 export get_dc_power_setpoint
@@ -573,7 +571,6 @@ export get_dc_power_setpoint_unitful
 export get_dc_voltage_droop
 export get_dc_voltage_droop_from
 export get_dc_voltage_droop_to
-export get_dc_voltage_setpoint
 export get_dc_voltage_setpoint_from
 export get_dc_voltage_setpoint_to
 export get_delta_t
@@ -584,7 +581,6 @@ export get_droop_flag
 export get_dynamic_injector
 export get_e_lim
 export get_efficiency
-export get_electric_load
 export get_eq_p
 export get_evaporative_loss
 export get_ext
@@ -625,10 +621,6 @@ export get_input_code
 export get_input_code_1
 export get_input_code_2
 export get_intake_elevation
-export get_interconnection_efficiency
-export get_interconnection_impedance
-export get_interconnection_rating
-export get_interconnection_rating_unitful
 export get_internal_angle
 export get_internal_angle_bias
 export get_internal_angle_coefficients
@@ -643,7 +635,6 @@ export get_inv_q_fluxlink
 export get_inverter_base_voltage
 export get_inverter_bridges
 export get_inverter_capacitor_reactance
-export get_inverter_extinction_angle
 export get_inverter_extinction_angle_limits
 export get_inverter_rc
 export get_inverter_tap_limits
@@ -684,8 +675,6 @@ export get_loss_function
 export get_lv
 export get_magnetizing_shunt
 export get_magnetizing_shunt_unitful
-export get_magnitude
-export get_magnitude_unitful
 export get_max_active_power
 export get_max_active_power_unitful
 export get_max_constant_active_power
@@ -734,7 +723,6 @@ export get_peak_reactive_power
 export get_peak_reactive_power_unitful
 export get_phase_angle_limits
 export get_phi_I
-export get_power_factor
 export get_power_factor_setpoint
 export get_power_factor_setpoint_from
 export get_power_factor_setpoint_to
@@ -782,10 +770,6 @@ export get_rating_unitful
 export get_rc_rfd
 export get_reactive_power
 export get_reactive_power_filter_frequency
-export get_reactive_power_flow
-export get_reactive_power_flow_unitful
-export get_reactive_power_from
-export get_reactive_power_from_unitful
 export get_reactive_power_limits
 export get_reactive_power_limits_from
 export get_reactive_power_limits_from_unitful
@@ -793,14 +777,16 @@ export get_reactive_power_limits_to
 export get_reactive_power_limits_to_unitful
 export get_reactive_power_limits_unitful
 export get_reactive_power_range_limits
-export get_reactive_power_required
-export get_reactive_power_to
-export get_reactive_power_to_unitful
+export get_reactive_power_setpoint
+export get_reactive_power_setpoint_from
+export get_reactive_power_setpoint_from_unitful
+export get_reactive_power_setpoint_to
+export get_reactive_power_setpoint_to_unitful
+export get_reactive_power_setpoint_unitful
 export get_reactive_power_unitful
 export get_rectifier_base_voltage
 export get_rectifier_bridges
 export get_rectifier_capacitor_reactance
-export get_rectifier_delay_angle
 export get_rectifier_delay_angle_limits
 export get_rectifier_rc
 export get_rectifier_tap_limits
@@ -817,7 +803,6 @@ export get_remote_bus_control_2
 export get_remote_regulated_bus
 export get_remote_regulated_bus_from
 export get_remote_regulated_bus_to
-export get_renewable_unit
 export get_reserves
 export get_rf
 export get_rg
@@ -827,13 +812,14 @@ export get_saturation_coeffs
 export get_scheduled_dc_voltage
 export get_scheduled_net_interchange
 export get_scheduled_net_interchange_unitful
+export get_scheduled_transfer
+export get_scheduled_transfer_unitful
 export get_secondary_circuit
 export get_self_discharge
 export get_services
 export get_settlement_point
 export get_shunt_control_type
 export get_shunt_location
-export get_solved_admittance
 export get_speed_error_signal
 export get_spillage_limits
 export get_spread_bid
@@ -845,7 +831,6 @@ export get_start_types
 export get_states
 export get_states_types
 export get_status
-export get_storage
 export get_storage_capacity
 export get_storage_capacity_unitful
 export get_storage_level_limits
@@ -862,7 +847,6 @@ export get_tau_limits
 export get_tertiary_circuit
 export get_tfh
 export get_tfl
-export get_thermal_unit
 export get_theta_p
 export get_thetap
 export get_thetap_rad
@@ -888,6 +872,7 @@ export get_voltage_limits_from
 export get_voltage_limits_to
 export get_voltage_limits_unitful
 export get_voltage_setpoint
+export get_voltage_setpoint_unitful
 export get_x
 export get_x_12
 export get_x_12_unitful
@@ -1251,14 +1236,14 @@ export set_ac_control_to!
 export set_active_damping_filter_frequency!
 export set_active_power!
 export set_active_power_filter_frequency!
-export set_active_power_flow!
 export set_active_power_flow_limits!
 export set_active_power_limits!
 export set_active_power_limits_pump!
 export set_active_power_losses!
-export set_active_power_pump!
+export set_active_power_pump_setpoint!
+export set_active_power_setpoint!
+export set_admittance_setting!
 export set_alpha!
-export set_angle!
 export set_angle_limits!
 export set_arc!
 export set_area!
@@ -1314,7 +1299,6 @@ export set_dc_bus!
 export set_dc_control!
 export set_dc_control_from!
 export set_dc_control_to!
-export set_dc_current!
 export set_dc_dc_inductor!
 export set_dc_link_capacitance!
 export set_dc_power_setpoint!
@@ -1323,7 +1307,6 @@ export set_dc_power_setpoint_to!
 export set_dc_voltage_droop!
 export set_dc_voltage_droop_from!
 export set_dc_voltage_droop_to!
-export set_dc_voltage_setpoint!
 export set_dc_voltage_setpoint_from!
 export set_dc_voltage_setpoint_to!
 export set_delta_t!
@@ -1334,7 +1317,6 @@ export set_droop_flag!
 export set_dynamic_injector!
 export set_e_lim!
 export set_efficiency!
-export set_electric_load!
 export set_eq_p!
 export set_evaporative_loss!
 export set_ext!
@@ -1370,9 +1352,6 @@ export set_input_code!
 export set_input_code_1!
 export set_input_code_2!
 export set_intake_elevation!
-export set_interconnection_efficiency!
-export set_interconnection_impedance!
-export set_interconnection_rating!
 export set_internal_angle!
 export set_internal_angle_bias!
 export set_internal_angle_coefficients!
@@ -1386,7 +1365,6 @@ export set_inv_q_fluxlink!
 export set_inverter_base_voltage!
 export set_inverter_bridges!
 export set_inverter_capacitor_reactance!
-export set_inverter_extinction_angle!
 export set_inverter_extinction_angle_limits!
 export set_inverter_rc!
 export set_inverter_tap_limits!
@@ -1426,7 +1404,6 @@ export set_loss!
 export set_loss_function!
 export set_lv!
 export set_magnetizing_shunt!
-export set_magnitude!
 export set_max_active_power!
 export set_max_constant_active_power!
 export set_max_constant_reactive_power!
@@ -1462,7 +1439,6 @@ export set_peak_active_power!
 export set_peak_reactive_power!
 export set_phase_angle_limits!
 export set_phi_I!
-export set_power_factor!
 export set_power_factor_setpoint!
 export set_power_factor_setpoint_from!
 export set_power_factor_setpoint_to!
@@ -1498,18 +1474,16 @@ export set_rating_to!
 export set_rc_rfd!
 export set_reactive_power!
 export set_reactive_power_filter_frequency!
-export set_reactive_power_flow!
-export set_reactive_power_from!
 export set_reactive_power_limits!
 export set_reactive_power_limits_from!
 export set_reactive_power_limits_to!
 export set_reactive_power_range_limits!
-export set_reactive_power_required!
-export set_reactive_power_to!
+export set_reactive_power_setpoint!
+export set_reactive_power_setpoint_from!
+export set_reactive_power_setpoint_to!
 export set_rectifier_base_voltage!
 export set_rectifier_bridges!
 export set_rectifier_capacitor_reactance!
-export set_rectifier_delay_angle!
 export set_rectifier_delay_angle_limits!
 export set_rectifier_rc!
 export set_rectifier_tap_limits!
@@ -1526,7 +1500,6 @@ export set_remote_bus_control_2!
 export set_remote_regulated_bus!
 export set_remote_regulated_bus_from!
 export set_remote_regulated_bus_to!
-export set_renewable_unit!
 export set_reserves!
 export set_rf!
 export set_rg!
@@ -1535,13 +1508,13 @@ export set_rv!
 export set_saturation_coeffs!
 export set_scheduled_dc_voltage!
 export set_scheduled_net_interchange!
+export set_scheduled_transfer!
 export set_secondary_circuit!
 export set_self_discharge!
 export set_services!
 export set_settlement_point!
 export set_shunt_control_type!
 export set_shunt_location!
-export set_solved_admittance!
 export set_speed_error_signal!
 export set_spillage_limits!
 export set_spread_bid!
@@ -1552,7 +1525,6 @@ export set_start_types!
 export set_states!
 export set_states_types!
 export set_status!
-export set_storage!
 export set_storage_capacity!
 export set_storage_level_limits!
 export set_storage_target!
@@ -1568,7 +1540,6 @@ export set_tau_limits!
 export set_tertiary_circuit!
 export set_tfh!
 export set_tfl!
-export set_thermal_unit!
 export set_theta_p!
 export set_thetap!
 export set_thetap_rad!

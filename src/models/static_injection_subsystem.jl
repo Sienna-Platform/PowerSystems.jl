@@ -9,6 +9,12 @@ The subcomponents in subtypes must be attached to the System as masked component
 abstract type StaticInjectionSubsystem <: StaticInjection end
 
 """
+Return an iterator over the subcomponents of a [`StaticInjectionSubsystem`](@ref).
+Each subtype implements a method.
+"""
+function get_subcomponents end
+
+"""
 Efficiently add all time series data in the subcomponent to the subsystem by copying the
 underlying references.
 """
@@ -17,8 +23,7 @@ function copy_subcomponent_time_series!(
     subcomponent::Component,
 )
     # the existing_ts can remove entries from the set if the Subsystem has two device of
-    # the same type with the same time series type and label. Currently in the HybridSystem
-    # use case there can only be one devoe of each type.
+    # the same type with the same time series type and label.
     existing_ts = Set(
         (typeof(ts), get_name(ts)) for
         ts in IS.get_time_series_multiple(subsystem)

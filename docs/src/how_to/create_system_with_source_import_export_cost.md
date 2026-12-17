@@ -89,8 +89,8 @@ source = Source(;
     name = "external_grid",
     available = true,
     bus = get_component(ACBus, sys, "nodeC"),
-    active_power = 0.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 0.0,
+    reactive_power_setpoint = 0.0,
     active_power_limits = (min = -200.0, max = 200.0),  # Negative for export
     reactive_power_limits = (min = -100.0, max = 100.0),
     R_th = 0.01,

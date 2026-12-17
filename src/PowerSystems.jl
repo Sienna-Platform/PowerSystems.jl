@@ -65,6 +65,10 @@ export get_ct_hrsg_map
 export get_ca_hrsg_map
 export get_pcc_map
 export get_reverse_pcc_map
+export get_interconnection_rating
+export get_input_active_power_limits
+export get_output_active_power_limits
+export get_interconnection_efficiency
 export get_components_in_pcc
 export get_operation_exclusion_map
 export get_inverse_operation_exclusion_map
@@ -193,7 +197,7 @@ export DynamicInjection
 export DynamicGenerator
 
 export DynamicInverter
-export HybridSystem
+export HybridPowerPlant
 
 export GenericDER
 export AggregateDistributedGenerationA
@@ -426,6 +430,7 @@ export VSCACControlModes
 export LCCControlMode
 export FACTSShuntControlType
 export SwitchedAdmittanceControlMode
+export SynchronousCondenserControlMode
 export DiscreteControlledBranchStatus
 export DiscreteControlledBranchType
 export PrimeMovers

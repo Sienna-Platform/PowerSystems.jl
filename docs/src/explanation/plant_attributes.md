@@ -130,6 +130,22 @@ storage devices connect through a common **Point of Common Coupling (PCC)** to t
 | `pcc_map`         | `Dict{Int, Vector{UUID}}` | Mapping of PCC numbers to unit UUIDs         |
 | `reverse_pcc_map` | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to PCC number |
 
+### HybridPowerPlant
+
+Represents a hybrid plant: thermal, renewable, storage and load units behind one
+interconnection. It replaces the removed `HybridSystem` component. The members stay
+ordinary components of the system. They join the plant at PCC group 1.
+
+| Field                                                     | Type                                      | Description                                    |
+|:--------------------------------------------------------- |:----------------------------------------- |:---------------------------------------------- |
+| `name`, `bus`                                             | `String`, `ACBus`                         | Plant name and interconnection bus             |
+| `operation_cost`                                          | `Union{Nothing, MarketBidCost}`           | Plant-level cost                               |
+| `interconnection_rating`                                  | `Union{Nothing, Float64}`                 | Interconnection rating                         |
+| `input_active_power_limits`, `output_active_power_limits` | `Union{Nothing, MinMax}`                  | Active power limits at the interconnection     |
+| `reactive_power_limits`                                   | `Union{Nothing, MinMax}`                  | Reactive power limits at the interconnection   |
+| `interconnection_efficiency`                              | `Union{Nothing, NamedTuple{(:in, :out)}}` | Efficiency into and out of the interconnection |
+| `pcc_map`                                                 | `Dict{Int, Vector{Int}}`                  | PCC number to member ids                       |
+
 ## Creating Plant Attributes
 
 ### Basic Construction
@@ -287,8 +303,6 @@ bus = ACBus(; input_basis = u"CU",
     number = 1,
     name = "Bus1",
     bustype = ACBusTypes.REF,
-    angle = 0.0,
-    magnitude = 1.0,
     voltage_limits = (min = 0.9, max = 1.1),
     base_voltage = 230.0,
 )
@@ -300,8 +314,8 @@ gen1 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 100.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 100.0,
+    reactive_power_setpoint = 0.0,
     rating = 120.0,
     active_power_limits = (min = 30.0, max = 100.0),
     reactive_power_limits = (min = -50.0, max = 50.0),
@@ -319,8 +333,8 @@ gen2 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 100.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 100.0,
+    reactive_power_setpoint = 0.0,
     rating = 120.0,
     active_power_limits = (min = 30.0, max = 100.0),
     reactive_power_limits = (min = -50.0, max = 50.0),
@@ -338,8 +352,8 @@ gen3 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 50.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 50.0,
+    reactive_power_setpoint = 0.0,
     rating = 60.0,
     active_power_limits = (min = 15.0, max = 50.0),
     reactive_power_limits = (min = -25.0, max = 25.0),
@@ -392,6 +406,7 @@ Each plant attribute type supports specific component types:
 | `CombinedCycleFractional` | `ThermalGen` with `CC` prime mover only                  |
 | `HydroPowerPlant`         | `HydroTurbine`, `HydroPumpTurbine` (not `HydroDispatch`) |
 | `RenewablePowerPlant`     | `RenewableGen`, `EnergyReservoirStorage`                 |
+| `HybridPowerPlant`        | `ThermalGen`, `ElectricLoad`, `Storage`, `RenewableGen`  |
 
 ## Serialization
 

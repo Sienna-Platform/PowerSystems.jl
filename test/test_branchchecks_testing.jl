@@ -19,8 +19,6 @@ end
             "nodeA",
             true,
             PowerSystems.ACBusTypes.PV,
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -31,8 +29,6 @@ end
             "nodeB",
             true,
             PowerSystems.ACBusTypes.PQ,
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -43,8 +39,6 @@ end
             "nodeC",
             true,
             PowerSystems.ACBusTypes.PV,
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -55,8 +49,6 @@ end
             "nodeD",
             true,
             PowerSystems.ACBusTypes.REF,
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -67,8 +59,6 @@ end
             "nodeE",
             true,
             PowerSystems.ACBusTypes.PV,
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -80,8 +70,6 @@ end
         Line(
             "1",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[1], to = nodes5[2]),
             0.00281,
             0.0281,
@@ -92,8 +80,6 @@ end
         Line(
             "2",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[1], to = nodes5[4]),
             0.00304,
             0.0304,
@@ -104,8 +90,6 @@ end
         Line(
             "3",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[1], to = nodes5[5]),
             0.00064,
             0.0064,
@@ -116,8 +100,6 @@ end
         Line(
             "4",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[2], to = nodes5[3]),
             0.00108,
             0.0108,
@@ -128,8 +110,6 @@ end
         Line(
             "5",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[3], to = nodes5[4]),
             0.00297,
             0.0297,
@@ -140,8 +120,6 @@ end
         Line(
             "6",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes5[4], to = nodes5[5]),
             0.00297,
             0.0297,
@@ -163,8 +141,6 @@ end
     bad_angle_limits = Line(
         "1",
         true,
-        0.0,
-        0.0,
         Arc(; from = nodes5[1], to = nodes5[2]),
         0.00281,
         0.0281,
@@ -183,11 +159,11 @@ end
     # Two buses at equal base voltage so the endpoint-voltage check passes and
     # validation reaches correct_rate_limits!.
     bus_from = ACBus(
-        1, "from", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "from", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "to", true, ACBusTypes.PQ, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        2, "to", true, ACBusTypes.PQ, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     sys = System(100.0; runchecks = false)
@@ -196,8 +172,6 @@ end
     neg_line = Line(
         "negline",
         true,
-        0.0,
-        0.0,
         Arc(; from = bus_from, to = bus_to),
         0.01,
         0.1,
@@ -223,18 +197,16 @@ end
     # Asymmetric endpoint voltage limits expose whether the to-side minimum
     # voltage is read from the correct bus.
     bus_from = ACBus(
-        1, "from", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "from", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "to", true, ACBusTypes.PQ, 0, 1.0, (min = 0.5, max = 1.05), 230,
+        2, "to", true, ACBusTypes.PQ, (min = 0.5, max = 1.05), 230,
         nothing, nothing,
     )
     line = Line(
         "l",
         true,
-        0.0,
-        0.0,
         Arc(; from = bus_from, to = bus_to),
         0.01,
         0.1,
@@ -257,11 +229,11 @@ end
 
 @testset "Negative transformer rating fails validation cleanly" begin
     bus_from = ACBus(
-        1, "from", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "from", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "to", true, ACBusTypes.PQ, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        2, "to", true, ACBusTypes.PQ, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     sys = System(100.0; runchecks = false)
@@ -272,8 +244,6 @@ end
     circuit = TransformerCircuit(;
         arc = Arc(; from = bus_from, to = bus_to),
         available = true,
-        active_power_flow = 0.0,
-        reactive_power_flow = 0.0,
         rating = 1.0,
         rating_b = -1.0,            # negative secondary rating
         base_power = 100.0,
@@ -296,11 +266,11 @@ end
 
 function _circuit_check_buses()
     bus_from = ACBus(
-        1, "wcfrom", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "wcfrom", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "wcto", true, ACBusTypes.PQ, 0, 1.0, (min = 0.9, max = 1.05), 138,
+        2, "wcto", true, ACBusTypes.PQ, (min = 0.9, max = 1.05), 138,
         nothing, nothing,
     )
     return bus_from, bus_to
@@ -498,11 +468,11 @@ end
 @testset "TModelHVDCLine DC buses must share one base voltage" begin
     dcbus(number, base_voltage) = DCBus(; input_basis = u"CU",
         number = number, name = "dcbus$number", available = true,
-        magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = base_voltage,
     )
     tmodel(name, arc) = TModelHVDCLine(;
-        name = name, available = true, active_power_flow = 0.0, arc = arc,
+        name = name, available = true, arc = arc,
         r = 0.01, l = 0.0, c = 0.0, base_current = 0.2, input_basis = u"CU",
     )
     sys = System(100.0)
@@ -608,11 +578,11 @@ end
 @testset "Zero switch ratings warn on add_component!" begin
     sys = System(100.0)
     bus_from = ACBus(
-        1, "swfrom", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "swfrom", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "swto", true, ACBusTypes.PQ, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        2, "swto", true, ACBusTypes.PQ, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     add_component!(sys, bus_from)
@@ -620,8 +590,8 @@ end
     arc = Arc(; from = bus_from, to = bus_to)
     add_component!(sys, arc)
     make_switch(name, rating, rating_b) = DiscreteControlledACBranch(;
-        name = name, available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0, arc = arc, r = 0.0, x = 0.0001,
+        name = name, available = true,
+        arc = arc, r = 0.0, x = 0.0001,
         rating = rating, rating_b = rating_b, input_basis = u"CU",
     )
 
@@ -651,11 +621,11 @@ end
 
     sys = System(100.0)
     bus_from = ACBus(
-        1, "phfrom", true, ACBusTypes.REF, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        1, "phfrom", true, ACBusTypes.REF, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     bus_to = ACBus(
-        2, "phto", true, ACBusTypes.PQ, 0, 1.0, (min = 0.9, max = 1.05), 230,
+        2, "phto", true, ACBusTypes.PQ, (min = 0.9, max = 1.05), 230,
         nothing, nothing,
     )
     add_component!(sys, bus_from)

@@ -103,8 +103,8 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
+                    "name": "scheduled_transfer",
+                    "comment": "Scheduled active power transfer from `from_area` to `to_area` in MW. It is a schedule, not a solved flow",
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
@@ -323,22 +323,6 @@
                     "openapi_enum": "ACBusType"
                 },
                 {
-                    "name": "angle",
-                    "comment": "angle of the bus in radians",
-                    "null_value": "0.0",
-                    "data_type": "Union{Nothing, Float64}"
-                },
-                {
-                    "name": "magnitude",
-                    "comment": "voltage as a multiple of `base_voltage`",
-                    "null_value": "0.0",
-                    "data_type": "Union{Nothing, Float64}",
-                    "valid_range": "voltage_limits",
-                    "validation_action": "warn",
-                    "needs_conversion": true,
-                    "conversion_unit": ":kv"
-                },
-                {
                     "name": "voltage_limits",
                     "comment": "limits on the voltage variation as multiples of `base_voltage`",
                     "null_value": "(min=0.0, max=0.0)",
@@ -374,7 +358,7 @@
                 },
                 {
                     "name": "voltage_setpoint",
-                    "comment": "Scheduled voltage magnitude of the bus, in per unit of `base_voltage`. The devices that regulate this bus hold this value, unless a droop or a reactive power limit prevents it. `nothing` when no device regulates the bus. `magnitude` is the solved value.",
+                    "comment": "Scheduled voltage magnitude of the bus, in per unit of `base_voltage`. The devices that regulate this bus hold this value, unless a droop or a reactive power limit prevents it. `nothing` when no device regulates the bus.",
                     "null_value": "nothing",
                     "default": "nothing",
                     "data_type": "Union{Nothing, Float64}"
@@ -421,16 +405,6 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "magnitude",
-                    "comment": "voltage as a multiple of `base_voltage`",
-                    "null_value": "0.0",
-                    "data_type": "Union{Nothing, Float64}",
-                    "valid_range": "voltage_limits",
-                    "validation_action": "warn",
-                    "needs_conversion": true,
-                    "conversion_unit": ":kv"
-                },
-                {
                     "name": "voltage_limits",
                     "comment": "limits on the voltage variation as multiples of `base_voltage`",
                     "null_value": "(min=0.0, max=0.0)",
@@ -462,6 +436,17 @@
                     "comment": "the load zone containing the DC bus",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, LoadZone}",
+                    "default": "nothing"
+                },
+                {
+                    "name": "voltage_setpoint",
+                    "comment": "DC voltage target of this bus in kV: the voltage that the devices regulating this bus hold. `nothing` when no device regulates the DC voltage of the bus. The solved DC voltage is an output, not a field of this record",
+                    "null_value": "0.0",
+                    "data_type": "Union{Nothing, Float64}",
+                    "valid_range": "voltage_limits",
+                    "validation_action": "warn",
+                    "needs_conversion": true,
+                    "conversion_unit": ":kv",
                     "default": "nothing"
                 },
                 {
@@ -663,24 +648,6 @@
                     "display_units": "CU"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow through this circuit (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_flow",
-                    "comment": "Initial condition of reactive power flow through this circuit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
-                },
-                {
                     "name": "base_power",
                     "comment": "Base power (MVA) for [per unitization](@ref per_unit) of this circuit",
                     "null_value": "100.0",
@@ -745,22 +712,6 @@
                     "name": "available",
                     "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
                     "data_type": "Bool"
-                },
-                {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_flow",
-                    "comment": "Initial condition of reactive power flow on the line (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
                 },
                 {
                     "null_value": "Arc(ACBus(nothing), ACBus(nothing))",
@@ -919,22 +870,6 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_flow",
-                    "comment": "Initial condition of reactive power flow on the line (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
-                },
-                {
                     "null_value": "Arc(ACBus(nothing), ACBus(nothing))",
                     "name": "arc",
                     "comment": "An [`Arc`](@ref) defining this line `from` a bus `to` another bus",
@@ -1012,22 +947,6 @@
                     "name": "available",
                     "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
                     "data_type": "Bool"
-                },
-                {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_flow",
-                    "comment": "Initial condition of reactive power flow on the line (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
                 },
                 {
                     "null_value": "Arc(ACBus(nothing), ACBus(nothing))",
@@ -1170,22 +1089,6 @@
                     "name": "available",
                     "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
                     "data_type": "Bool"
-                },
-                {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow through the device (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_flow",
-                    "comment": "Initial condition of reactive power flow through the device (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
                 },
                 {
                     "null_value": "Arc(ACBus(nothing), ACBus(nothing))",
@@ -1582,8 +1485,8 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
+                    "name": "active_power_setpoint",
+                    "comment": "Scheduled active power transfer from the `from` bus to the `to` bus in MW. It is an input; the solved flows and the loss are outputs",
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
@@ -1721,14 +1624,6 @@
                     "data_type": "Arc"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flowing from the from-bus to the to-bus in DC.",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
                     "name": "rating",
                     "comment": "Transfer rating of the DC line (MVA), independent of the converter ratings at each end",
                     "null_value": "0.0",
@@ -1774,20 +1669,13 @@
                     "default": "0.0"
                 },
                 {
-                    "name": "dc_current",
-                    "comment": "DC current (kA) on the converter flowing in the DC line, from `from` bus to `to` bus.",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0"
-                },
-                {
-                    "name": "reactive_power_from",
-                    "comment": "Initial condition of reactive power flowing into the from-bus.",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint_from",
+                    "comment": "Reactive power setpoint of the `from` converter in MVAR, injected into the `from` bus. Used when `ac_control_from` is `AC_REACTIVE_POWER`; `nothing` otherwise",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
                     "conversion_unit": ":mvar",
-                    "default": "0.0"
+                    "default": "nothing"
                 },
                 {
                     "name": "dc_power_setpoint_from",
@@ -1807,7 +1695,7 @@
                 },
                 {
                     "name": "power_factor_setpoint_from",
-                    "comment": "Power-factor setpoint of the `from` bus converter, used when `ac_control_from` is `AC_REACTIVE_POWER`; `nothing` otherwise.",
+                    "comment": "Power-factor setpoint of the `from` bus converter, used when `ac_control_from` is `AC_POWER_FACTOR`; `nothing` otherwise.",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, Float64}",
                     "default": "nothing"
@@ -1878,13 +1766,13 @@
                     "default": "0.0"
                 },
                 {
-                    "name": "reactive_power_to",
-                    "comment": "Initial condition of reactive power flowing into the to-bus.",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint_to",
+                    "comment": "Reactive power setpoint of the `to` converter in MVAR, injected into the `to` bus. Used when `ac_control_to` is `AC_REACTIVE_POWER`; `nothing` otherwise",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
                     "conversion_unit": ":mvar",
-                    "default": "0.0"
+                    "default": "nothing"
                 },
                 {
                     "name": "dc_power_setpoint_to",
@@ -1904,7 +1792,7 @@
                 },
                 {
                     "name": "power_factor_setpoint_to",
-                    "comment": "Power-factor setpoint of the `to` bus converter, used when `ac_control_to` is `AC_REACTIVE_POWER`; `nothing` otherwise.",
+                    "comment": "Power-factor setpoint of the `to` bus converter, used when `ac_control_to` is `AC_POWER_FACTOR`; `nothing` otherwise.",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, Float64}",
                     "default": "nothing"
@@ -2066,14 +1954,6 @@
                     "data_type": "Arc"
                 },
                 {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
                     "name": "rating",
                     "comment": "Transfer rating of the DC line (MVA), independent of the converter ratings at each end",
                     "null_value": "0.0",
@@ -2232,13 +2112,6 @@
                     "default": "0.00625"
                 },
                 {
-                    "name": "rectifier_delay_angle",
-                    "comment": "Rectifier firing delay angle (α).",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0"
-                },
-                {
                     "name": "rectifier_capacitor_reactance",
                     "comment": "Commutating rectifier capacitor reactance magnitude per bridge, in ohm",
                     "null_value": "0.0",
@@ -2272,13 +2145,6 @@
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "default": "0.00625"
-                },
-                {
-                    "name": "inverter_extinction_angle",
-                    "comment": "Inverter extinction angle (γ).",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0"
                 },
                 {
                     "name": "inverter_capacitor_reactance",
@@ -2393,14 +2259,6 @@
                     "name": "available",
                     "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
                     "data_type": "Bool"
-                },
-                {
-                    "name": "active_power_flow",
-                    "comment": "Initial condition of active power flow on the line (MW)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
                 },
                 {
                     "null_value": "Arc(DCBus(nothing), DCBus(nothing))",
@@ -2933,7 +2791,8 @@
                     "default": "9999.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mva"
+                    "conversion_unit": ":mva",
+                    "null_value": "0.0"
                 },
                 {
                     "name": "max_reactive_power",
@@ -2941,7 +2800,8 @@
                     "default": "9999.0",
                     "data_type": "Float64",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "null_value": "0.0"
                 },
                 {
                     "name": "shunt_control_type",
@@ -2956,12 +2816,6 @@
                     "null_value": "nothing",
                     "default": "nothing",
                     "data_type": "Union{Nothing, ACBus}"
-                },
-                {
-                    "name": "reactive_power_required",
-                    "comment": "Solver-populated: delivered reactive power after solve (output; not parsed from input)",
-                    "default": "0.0",
-                    "data_type": "Float64"
                 },
                 {
                     "name": "base_power",
@@ -3086,7 +2940,7 @@
         },
         {
             "struct_name": "SwitchedAdmittance",
-            "docstring": "A switched admittance, with discrete steps to adjust the admittance.\n\nMost often used in power flow studies, iterating over the steps to see impacts of admittance on the results. Total admittance is `number_engaged` * `Y_increase`, unless `solved_admittance` is set, in which case that value is the effective admittance. There is no fixed base admittance: a PSS/E SWITCHED SHUNT record carries only BINIT and the per-block increments",
+            "docstring": "A switched admittance, with discrete steps to adjust the admittance.\n\nMost often used in power flow studies, iterating over the steps to see impacts of admittance on the results. Total admittance is `number_engaged` * `Y_increase`, unless `admittance_setting` is set, in which case that value is the effective admittance. There is no fixed base admittance: a PSS/E SWITCHED SHUNT record carries only BINIT and the per-block increments",
             "fields": [
                 {
                     "null_value": "init",
@@ -3109,7 +2963,7 @@
                 },
                 {
                     "name": "number_engaged",
-                    "comment": "Vector with the number of steps currently engaged (switched in) for each adjustable shunt block. For example, `number_engaged[2]` is the number of steps in service at block 2, and cannot exceed `number_of_steps[2]`. Power flow writes the solved-for step count back to this field (PSS/E `Si`).",
+                    "comment": "Vector with the number of steps currently engaged (switched in) for each adjustable shunt block. For example, `number_engaged[2]` is the number of steps in service at block 2, and cannot exceed `number_of_steps[2]`. As-set step count (PSS/E `Si`).",
                     "null_value": "Int[]",
                     "data_type": "Vector{Int}",
                     "default": "Int[]"
@@ -3129,11 +2983,12 @@
                     "default": "Complex{Float64}[]"
                 },
                 {
-                    "name": "solved_admittance",
-                    "comment": "Solved-case switched shunt admittance (PSS/E `BINIT`), or `nothing` when unset. When non-`nothing`, this value is the shunt's effective admittance, used in place of `number_engaged` ⋅ `Y_increase`; power flow writes the solved-for admittance back to this field. Set it only when the case is to be treated as solved as read in, or when the device is locked (`control_mode == SwitchedAdmittanceControlMode.FIXED`).",
+                    "name": "admittance_setting",
+                    "comment": "As-set switched shunt admittance (PSS/E `BINIT`). In `FIXED` mode it is the locked value and must not be `nothing`; in the control modes it is the start position. `nothing` when the source gives no as-set value, and then the start position is `number_engaged` ⋅ `Y_increase`. The solved admittance is an output",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, Float64}",
-                    "default": "nothing"
+                    "default": "nothing",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "voltage_limits",
@@ -4434,16 +4289,6 @@
                     "data_type": "DCBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Active power (MW) on the DC side",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "valid_range": "active_power_limits",
-                    "validation_action": "warn",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
                     "name": "rating",
                     "comment": "Maximum output power rating of the converter (MVA)",
                     "null_value": "0.0",
@@ -4500,13 +4345,6 @@
                     "default": "nothing"
                 },
                 {
-                    "name": "dc_current",
-                    "comment": "DC current on the converter in kA",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0"
-                },
-                {
                     "name": "max_dc_current",
                     "comment": "Maximum stable DC current limit in kA. INFINITE_CURRENT means no limit.",
                     "null_value": "0.0",
@@ -4530,22 +4368,24 @@
                     "conversion_unit": ":mw"
                 },
                 {
-                    "name": "dc_voltage_setpoint",
-                    "comment": "DC-side voltage target of the converter in kV, used when `dc_control` is `DC_VOLTAGE` or `DC_VOLTAGE_DROOP`; `nothing` otherwise.",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the converter in MVAR, injected into the AC bus. Used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, Float64}",
-                    "default": "nothing"
+                    "default": "nothing",
+                    "needs_conversion": true,
+                    "conversion_unit": ":mvar"
                 },
                 {
                     "name": "power_factor_setpoint",
-                    "comment": "Power-factor setpoint of the converter, used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise.",
+                    "comment": "Power-factor setpoint of the converter, used when `ac_control` is `AC_POWER_FACTOR`; `nothing` otherwise.",
                     "null_value": "nothing",
                     "data_type": "Union{Nothing, Float64}",
                     "default": "nothing"
                 },
                 {
                     "name": "dc_voltage_droop",
-                    "comment": "DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = dc_voltage_setpoint - dc_voltage_droop * P_c. A value of 0.0 disables droop.",
+                    "comment": "DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = voltage_setpoint - dc_voltage_droop * P_c, with `voltage_setpoint` the one of `dc_bus`. A value of 0.0 disables droop.",
                     "null_value": "0.0",
                     "data_type": "Float64",
                     "default": "0.0"
@@ -4585,7 +4425,7 @@
                 },
                 {
                     "name": "rated_dc_voltage",
-                    "comment": "Rated DC voltage of the converter, in kV. It is the base for `dc_voltage_setpoint` and `voltage_limits`. `0.0` means unspecified.",
+                    "comment": "Rated DC voltage of the converter, in kV. It is the base for `voltage_limits`. `0.0` means unspecified.",
                     "null_value": "0.0",
                     "default": "0.0",
                     "data_type": "Float64"
@@ -4815,22 +4655,24 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -4997,22 +4839,24 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -5243,22 +5087,24 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the turbine unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -5395,8 +5241,8 @@
                     "comment": "[`OperationalCost`](@ref) of generation"
                 },
                 {
-                    "name": "active_power_pump",
-                    "comment": "Initial active power set point of the pump unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
+                    "name": "active_power_pump_setpoint",
+                    "comment": "Active power dispatch setpoint of the pump unit in MW. It is an input, not a solved value",
                     "null_value": "0.0",
                     "default": "0.0",
                     "data_type": "Float64",
@@ -5650,20 +5496,22 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR), used in some production cost modeling simulations. To set the reactive power in a load flow, use `power_factor`",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -5694,15 +5542,16 @@
                     "conversion_unit": ":mvar"
                 },
                 {
-                    "name": "power_factor",
-                    "comment": "Power factor [0, 1] set-point, used in some production cost modeling and in load flow if the unit is connected to a [`PQ`](@ref acbustypes_list) bus",
-                    "null_value": "1.0",
-                    "data_type": "Float64",
+                    "name": "power_factor_setpoint",
+                    "comment": "Power factor setpoint of the unit, in [0, 1]. `nothing` when the source gives no setpoint",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": {
                         "min": 0,
                         "max": 1
                     },
-                    "validation_action": "error"
+                    "validation_action": "error",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "operation_cost",
@@ -5787,20 +5636,22 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR), used in some production cost modeling simulations. To set the reactive power in a load flow, use `power_factor`",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -5823,15 +5674,16 @@
                     "data_type": "PrimeMovers.Value"
                 },
                 {
-                    "name": "power_factor",
-                    "comment": "Power factor [0, 1] set-point, used in some production cost modeling and in load flow if the unit is connected to a [`PQ`](@ref acbustypes_list) bus",
-                    "null_value": "1.0",
-                    "data_type": "Float64",
+                    "name": "power_factor_setpoint",
+                    "comment": "Power factor setpoint of the unit, in [0, 1]. `nothing` when the source gives no setpoint",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": {
                         "min": 0,
                         "max": 1
                     },
-                    "validation_action": "error"
+                    "validation_action": "error",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "base_power",
@@ -5909,24 +5761,26 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "active_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -6112,14 +5966,15 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power injection held when `control_mode` is `FIXED`, where it must not be `nothing`. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -6176,6 +6031,20 @@
                     "null_value": "nothing",
                     "default": "nothing",
                     "data_type": "Union{Nothing, ACBus}"
+                },
+                {
+                    "name": "control_mode",
+                    "comment": "Control mode of the condenser; see [`SynchronousCondenserControlMode`](@ref). `FIXED` uses `reactive_power_setpoint`, `VOLTAGE` uses the `voltage_setpoint` of the regulated bus, and the reactive modes use `reactive_power_range_limits`; `UNDEFINED` uses none of them.",
+                    "null_value": "SynchronousCondenserControlMode.UNDEFINED",
+                    "default": "SynchronousCondenserControlMode.UNDEFINED",
+                    "data_type": "SynchronousCondenserControlMode.Value"
+                },
+                {
+                    "name": "reactive_power_range_limits",
+                    "comment": "Regulated reactive-power band as a fraction of the regulated device's reactive power range, the plant, converter or FACTS device at the regulated bus; `nothing` unless `control_mode` is one of the `REACTIVE_*` modes.",
+                    "null_value": "nothing",
+                    "default": "nothing",
+                    "data_type": "Union{Nothing, MinMax}"
                 },
                 {
                     "name": "services",
@@ -6240,24 +6109,26 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "active_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -6471,24 +6342,26 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "active_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "rating",
@@ -6736,12 +6609,13 @@
                     "display_units": "CU"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "input_active_power_limits",
@@ -6781,14 +6655,15 @@
                     "validation_action": "warn"
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "valid_range": "reactive_power_limits",
                     "validation_action": "warn",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "reactive_power_limits",
@@ -6918,195 +6793,6 @@
                 }
             ],
             "supertype": "Storage"
-        },
-        {
-            "struct_name": "HybridSystem",
-            "docstring": "A hybrid system that combines any of renewable generation, load, thermal generation and/or energy storage behind a single grid interconnection.\n\nThe subcomponents (`thermal_unit`, `electric_load`, `storage`, `renewable_unit`) are attached to the `System` as masked components and grouped behind the interconnection.",
-            "fields": [
-                {
-                    "null_value": "init",
-                    "name": "name",
-                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
-                    "exclude_setter": true,
-                    "data_type": "String"
-                },
-                {
-                    "null_value": "false",
-                    "name": "available",
-                    "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
-                    "data_type": "Bool"
-                },
-                {
-                    "null_value": "OperationalStates.OFFLINE",
-                    "name": "status",
-                    "comment": "Operating state of the unit at the start of a simulation. Options are listed [here](@ref opstate_list)",
-                    "data_type": "OperationalStates.Value"
-                },
-                {
-                    "name": "bus",
-                    "comment": "Bus that this component is connected to",
-                    "null_value": "ACBus(nothing)",
-                    "data_type": "ACBus"
-                },
-                {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
-                },
-                {
-                    "name": "base_power",
-                    "exclude_getter": true,
-                    "exclude_setter": true,
-                    "comment": "Base power of the unit (MVA) for [per unitization](@ref per_unit), which is commonly the same as `interconnection_rating`",
-                    "null_value": "100.0",
-                    "data_type": "Float64",
-                    "default": "100.0",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    },
-                    "validation_action": "warn"
-                },
-                {
-                    "name": "operation_cost",
-                    "comment": "[`MarketBidCost`](@ref) of operating the hybrid system",
-                    "null_value": "MarketBidCost(nothing)",
-                    "data_type": "MarketBidCost",
-                    "default": "MarketBidCost(nothing)"
-                },
-                {
-                    "name": "thermal_unit",
-                    "comment": "A thermal generator with supertype [`ThermalGen`](@ref), or `nothing`",
-                    "null_value": "ThermalStandard(nothing)",
-                    "data_type": "Union{Nothing, ThermalGen}",
-                    "exclude_setter": true,
-                    "default": "nothing"
-                },
-                {
-                    "name": "electric_load",
-                    "comment": "A load with supertype [`ElectricLoad`](@ref), or `nothing`",
-                    "null_value": "PowerLoad(nothing)",
-                    "data_type": "Union{Nothing, ElectricLoad}",
-                    "exclude_setter": true,
-                    "default": "nothing"
-                },
-                {
-                    "name": "storage",
-                    "comment": "An energy storage system with supertype [`Storage`](@ref), or `nothing`",
-                    "null_value": "EnergyReservoirStorage(nothing)",
-                    "data_type": "Union{Nothing, Storage}",
-                    "exclude_setter": true,
-                    "default": "nothing"
-                },
-                {
-                    "name": "renewable_unit",
-                    "comment": "A renewable generator with supertype [`RenewableGen`](@ref), or `nothing`",
-                    "null_value": "RenewableDispatch(nothing)",
-                    "data_type": "Union{Nothing, RenewableGen}",
-                    "exclude_setter": true,
-                    "default": "nothing"
-                },
-                {
-                    "name": "interconnection_impedance",
-                    "comment": "Impedance (typically in p.u.) between the hybrid system and the grid interconnection",
-                    "null_value": "0.0",
-                    "data_type": "ComplexF64",
-                    "default": "0.0"
-                },
-                {
-                    "name": "interconnection_rating",
-                    "comment": "Maximum rating of the hybrid system's interconnection with the transmission network (MVA). Set to `nothing` if not applicable",
-                    "null_value": "nothing",
-                    "data_type": "Union{Nothing, Float64}",
-                    "default": "nothing",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mva"
-                },
-                {
-                    "name": "input_active_power_limits",
-                    "comment": "Minimum and maximum stable input active power levels (MW). Set to `nothing` if not applicable",
-                    "null_value": "nothing",
-                    "data_type": "Union{Nothing, MinMax}",
-                    "default": "nothing",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "output_active_power_limits",
-                    "comment": "Minimum and maximum stable output active power levels (MW). Set to `nothing` if not applicable",
-                    "null_value": "nothing",
-                    "data_type": "Union{Nothing, MinMax}",
-                    "default": "nothing",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mw"
-                },
-                {
-                    "name": "reactive_power_limits",
-                    "comment": "Minimum and maximum reactive power limits (MVAR). Set to `nothing` if not applicable",
-                    "null_value": "nothing",
-                    "data_type": "Union{Nothing, MinMax}",
-                    "default": "nothing",
-                    "needs_conversion": true,
-                    "conversion_unit": ":mvar"
-                },
-                {
-                    "name": "interconnection_efficiency",
-                    "comment": "Efficiency [0, 1.0] at the grid interconnection to model losses `in` and `out` of the common DC-side conversion. Set to `nothing` if not applicable",
-                    "null_value": "nothing",
-                    "data_type": "Union{Nothing, NamedTuple{(:in, :out), Tuple{Float64, Float64}}}",
-                    "default": "nothing"
-                },
-                {
-                    "name": "remote_regulated_bus",
-                    "comment": "Bus whose voltage this device regulates, to the `voltage_setpoint` of that bus. `nothing` regulates the bus of this device. The bus must not be the same as `bus`.",
-                    "null_value": "nothing",
-                    "default": "nothing",
-                    "data_type": "Union{Nothing, ACBus}"
-                },
-                {
-                    "name": "services",
-                    "data_type": "Vector{Service}",
-                    "comment": "Services that this device contributes to",
-                    "null_value": "Service[]",
-                    "default": "Service[]"
-                },
-                {
-                    "name": "dynamic_injector",
-                    "data_type": "Union{Nothing, DynamicInjection}",
-                    "comment": "corresponding dynamic injection device",
-                    "null_value": "nothing",
-                    "exclude_setter": true,
-                    "default": "nothing"
-                },
-                {
-                    "name": "ext",
-                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
-                    "data_type": "Dict{String, Any}",
-                    "null_value": "Dict{String, Any}()",
-                    "default": "Dict{String, Any}()"
-                },
-                {
-                    "name": "internal",
-                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
-                    "data_type": "InfrastructureSystemsInternal",
-                    "internal_default": "InfrastructureSystemsInternal()",
-                    "exclude_setter": true
-                }
-            ],
-            "supertype": "StaticInjectionSubsystem"
         },
         {
             "struct_name": "AGC",
@@ -19390,22 +19076,22 @@
                     "data_type": "ACBus"
                 },
                 {
-                    "name": "active_power",
-                    "comment": "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
+                    "name": "active_power_setpoint",
+                    "comment": "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mw"
+                    "conversion_unit": ":mw",
+                    "openapi_required_nullable": true
                 },
                 {
-                    "name": "reactive_power",
-                    "comment": "Initial reactive power set point of the unit (MVAR)",
-                    "null_value": "0.0",
-                    "data_type": "Float64",
-                    "default": "0.0",
+                    "name": "reactive_power_setpoint",
+                    "comment": "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value",
+                    "null_value": "nothing",
+                    "data_type": "Union{Nothing, Float64}",
                     "needs_conversion": true,
-                    "conversion_unit": ":mvar"
+                    "conversion_unit": ":mvar",
+                    "openapi_required_nullable": true
                 },
                 {
                     "name": "active_power_limits",

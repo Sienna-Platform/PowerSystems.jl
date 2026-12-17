@@ -913,7 +913,8 @@ identical to device (mirrors `openapi_scalar_exprs`, inverted). A nullable field
 conversion wraps through `_optional_to_wire` (nothing → `IC.ABSENT`); one with a real
 conversion scales through `_scale_optional_po`, which only multiplies — so a nullable field
 under `:admittance` (a divide) raises rather than guessing; no annotated struct today has
-one."""
+one. An `openapi_required_nullable` field is required by the schema yet accepts `null`, so
+`nothing` goes on the wire as `null` and is never replaced by `IC.ABSENT`."""
 function openapi_export_scalar_exprs(
     struct_name,
     field_name,
@@ -921,12 +922,13 @@ function openapi_export_scalar_exprs(
     nullable,
     getter,
     bases,
-    unit_arg,
+    unit_arg;
+    required_nullable::Bool = false,
 )
     if conversion in (:none, :voltage)
         # A `:voltage` getter still needs its units argument; the value is not rescaled.
         device = conversion == :none ? "$getter(value)" : "$getter(value, $unit_arg)"
-        if !nullable
+        if !nullable || required_nullable
             return (device, device)
         end
         expr = "_optional_to_wire($device)"
@@ -936,6 +938,9 @@ function openapi_export_scalar_exprs(
     op, base = openapi_export_conversion_op_base(conversion, bases)
     if !nullable
         return (device, "$device $op $base")
+    end
+    if required_nullable && op == "*"
+        return (device, "_scale_nullable_po($device, $base)")
     end
     if op != "*"
         throw(
@@ -1146,7 +1151,8 @@ function compute_openapi_export_converter!(item, struct_names)
         getter = openapi_export_getter_name(field)
         if kind == :scalar
             device, natural = openapi_export_scalar_exprs(
-                struct_name, name, conversion, nullable, getter, bases, unit_arg,
+                struct_name, name, conversion, nullable, getter, bases, unit_arg;
+                required_nullable = get(field, "openapi_required_nullable", false),
             )
         else
             device, natural = openapi_export_compound_exprs(

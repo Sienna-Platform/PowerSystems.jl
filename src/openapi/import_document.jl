@@ -174,11 +174,6 @@ const DOCUMENT_PLAN = [
         po_type = PO.GroupReserve, psy_type = GroupReserve, key = "GroupReserve",
         addable = true,
     ),
-    # After every subcomponent it can reference (thermal, load, storage, renewable).
-    (
-        po_type = PO.HybridSystem, psy_type = HybridSystem, key = "HybridSystem",
-        addable = true,
-    ),
     (
         po_type = PO.TransmissionInterface, psy_type = TransmissionInterface,
         key = "TransmissionInterface", addable = true,
@@ -468,6 +463,33 @@ end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
+"""`(min, max)` passed through unconverted, or `nothing` when absent. The plant's limits are in
+natural units on the wire and in the struct."""
+_hybrid_limits(::Union{Nothing, IC.Absent}) = nothing
+_hybrid_limits(m) = (min = Float64(m.min), max = Float64(m.max))
+
+# The plant carries no `power_units` or `base_power`: its interconnection fields are in
+# natural units on the wire and in the struct. Members arrive as `PlantAssociation` rows.
+function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
+    return HybridPowerPlant(;
+        name = po.name,
+        bus = resolve_ref(refs, po.bus, ACBus),
+        operation_cost = _optional_market_bid(po.operation_cost),
+        interconnection_rating = _or_default(po.interconnection_rating, nothing),
+        input_active_power_limits = _hybrid_limits(po.input_active_power_limits),
+        output_active_power_limits = _hybrid_limits(po.output_active_power_limits),
+        reactive_power_limits = _hybrid_limits(po.reactive_power_limits),
+        interconnection_efficiency = _opt_inout(po.interconnection_efficiency),
+    )
+end
+
+_optional_market_bid(::Union{Nothing, IC.Absent}) = nothing
+_optional_market_bid(cost) = convert_cost(cost)::MarketBidCost
+
+"""`(in, out)` passed through unconverted, or `nothing` when absent."""
+_opt_inout(::Union{Nothing, IC.Absent}) = nothing
+_opt_inout(m) = _from_wire(m)
+
 function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
         name = po.name,
@@ -479,7 +501,13 @@ function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
 end
 
 _hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = 0.0
-_hrsg_heat_loss_from_wire(value::Real) = Float64(value)
+function _hrsg_heat_loss_from_wire(curve::PC.HeatLossCurve)
+    loss = _hvdc_loss_curve(_unwrap_oneof(curve.value_curve))
+    iszero(get_proportional_term(get_function_data(loss))) || error(
+        "from_openapi: hrsg_heat_loss must be a constant curve; PSY holds a constant per committed CT",
+    )
+    return Float64(get_constant_term(get_function_data(loss)))
+end
 
 _duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
     Dict{Int, DuctFiring}()

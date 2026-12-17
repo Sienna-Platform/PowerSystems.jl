@@ -68,7 +68,7 @@ end
     sys = System(50.0)
     bus = ACBus(; input_basis = u"CU",
         number = 1, name = "b1", available = true, bustype = ACBusTypes.REF,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 138.0,
     )
     add_component!(sys, bus)
@@ -315,7 +315,7 @@ end
 
     # A masked component is any component `add_component!`'d then removed via
     # `IS.mask_component!` (the same primitive `add_component!(::StaticInjectionSubsystem)`
-    # uses for its subcomponents) — no `HybridSystem`/PSB fixture needed to exercise the
+    # uses for its subcomponents) — no PSB fixture needed to exercise the
     # warning, so build the smallest System that can hold one.
     masked_sys = _file_io_fixture(; with_time_series = false)
     gen = get_component(ThermalStandard, masked_sys, "g1")
@@ -871,8 +871,8 @@ end
     gen.name = "gen1"
     gen.bus = bus
     gen.base_power = 1.0
-    gen.active_power = 1.2
-    gen.reactive_power = 2.3
+    gen.active_power_setpoint = 1.2
+    gen.reactive_power_setpoint = 2.3
     gen.active_power_limits = (0.0, 5.0)
     add_component!(sys, gen)
 

@@ -4,14 +4,12 @@ nodes_OMIB = [
         "Bus 1", #Name
         true, #available
         "REF", #BusType (REF, PV, PQ)
-        0, #Angle in radians
-        1.06, #Voltage in pu
         (min = 0.94, max = 1.06), #Voltage limits in pu
         69,
         nothing,
         nothing,
     ), #Base voltage in kV
-    ACBus(2, "Bus 2", true, "PV", 0, 1.045, (min = 0.94, max = 1.06), 69, nothing, nothing),
+    ACBus(2, "Bus 2", true, "PV", (min = 0.94, max = 1.06), 69, nothing, nothing),
 ]
 
 static_gen = ThermalStandard(;
@@ -19,8 +17,8 @@ static_gen = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = nodes_OMIB[2],
-    active_power = 0.40,
-    reactive_power = 0.010,
+    active_power_setpoint = 0.40,
+    reactive_power_setpoint = 0.010,
     rating = 0.5,
     prime_mover_type = PrimeMovers.ST,
     fuel = ThermalFuels.COAL,
@@ -42,8 +40,6 @@ branch_OMIB = [
     Line(
         "Line1", #name
         true, #available
-        0.0, #active power flow initial condition (from-to)
-        0.0, #reactive power flow initial condition (from-to)
         Arc(; from = nodes_OMIB[1], to = nodes_OMIB[2]), #Connection between buses
         0.01, #resistance in pu
         0.05, #reactance in pu
@@ -518,8 +514,6 @@ end
             "Bus 1",
             true,
             "REF",
-            0,
-            1.06,
             (min = 0.94, max = 1.06),
             69,
             nothing,
@@ -530,8 +524,6 @@ end
             "Bus 2",
             true,
             "PV",
-            0,
-            1.045,
             (min = 0.94, max = 1.06),
             69,
             nothing,
@@ -544,8 +536,8 @@ end
         available = true,
         status = OperationalStates.ONLINE,
         bus = nodes[2],
-        active_power = 0.40,
-        reactive_power = 0.010,
+        active_power_setpoint = 0.40,
+        reactive_power_setpoint = 0.010,
         rating = 0.5,
         prime_mover_type = PrimeMovers.ST,
         fuel = ThermalFuels.COAL,
@@ -567,8 +559,6 @@ end
         Line(
             "ReplaceLine1",
             true,
-            0.0,
-            0.0,
             Arc(; from = nodes[1], to = nodes[2]),
             0.01,
             0.05,

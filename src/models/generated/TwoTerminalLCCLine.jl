@@ -9,7 +9,6 @@ This file is auto-generated. Do not edit.
         name::String
         available::Bool
         arc::Arc
-        active_power_flow::Float64
         rating::Float64
         r::Float64
         scheduled_dc_voltage::Float64
@@ -33,13 +32,11 @@ This file is auto-generated. Do not edit.
         rectifier_tap_setting::Float64
         rectifier_tap_limits::MinMax
         rectifier_tap_step::Float64
-        rectifier_delay_angle::Float64
         rectifier_capacitor_reactance::Float64
         inverter_transformer_ratio::Float64
         inverter_tap_setting::Float64
         inverter_tap_limits::MinMax
         inverter_tap_step::Float64
-        inverter_extinction_angle::Float64
         inverter_capacitor_reactance::Float64
         reactive_power_limits_from::MinMax
         reactive_power_limits_to::MinMax
@@ -61,7 +58,6 @@ As implemented in PSS/E.
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `arc::Arc`: An [`Arc`](@ref) defining this line `from` a rectifier bus `to` an inverter bus. The rectifier bus must be specified in the `from` bus and inverter bus in the `to` bus.
-- `active_power_flow::Float64`: Initial condition of active power flow on the line (MW)
 - `rating::Float64`: Transfer rating of the DC line (MVA), independent of the converter ratings at each end, validation range: `(0, nothing)`
 - `r::Float64`: Series resistance of the DC line in ohm
 - `scheduled_dc_voltage::Float64`: Scheduled compounded DC voltage in kV. By default this parameter is the scheduled DC voltage in the inverter bus
@@ -85,13 +81,11 @@ As implemented in PSS/E.
 - `rectifier_tap_setting::Float64`: (default: `1.0`) Rectifier transformer tap setting.
 - `rectifier_tap_limits::MinMax`: (default: `(min=0.51, max=1.5)`) Minimum and maximum rectifier tap limits as a ratio between the primary and secondary side AC voltages.
 - `rectifier_tap_step::Float64`: (default: `0.00625`) Rectifier transformer tap step value
-- `rectifier_delay_angle::Float64`: (default: `0.0`) Rectifier firing delay angle (α).
 - `rectifier_capacitor_reactance::Float64`: (default: `0.0`) Commutating rectifier capacitor reactance magnitude per bridge, in ohm
 - `inverter_transformer_ratio::Float64`: (default: `1.0`) Inverter transformer ratio between the primary and secondary side AC voltages.
 - `inverter_tap_setting::Float64`: (default: `1.0`) Inverter transformer tap setting.
 - `inverter_tap_limits::MinMax`: (default: `(min=0.51, max=1.5)`) Minimum and maximum inverter tap limits as a ratio between the primary and secondary side AC voltages.
 - `inverter_tap_step::Float64`: (default: `0.00625`) Inverter transformer tap step value.
-- `inverter_extinction_angle::Float64`: (default: `0.0`) Inverter extinction angle (γ).
 - `inverter_capacitor_reactance::Float64`: (default: `0.0`) Commutating inverter capacitor reactance magnitude per bridge, in ohm
 - `reactive_power_limits_from::MinMax`: (default: `(min=0.0, max=0.0)`) Minimum and maximum reactive power limits to the FROM node (MVAR)
 - `reactive_power_limits_to::MinMax`: (default: `(min=0.0, max=0.0)`) Minimum and maximum reactive power limits to the TO node (MVAR)
@@ -112,8 +106,6 @@ mutable struct TwoTerminalLCCLine <: TwoTerminalHVDC
     available::Bool
     "An [`Arc`](@ref) defining this line `from` a rectifier bus `to` an inverter bus. The rectifier bus must be specified in the `from` bus and inverter bus in the `to` bus."
     arc::Arc
-    "Initial condition of active power flow on the line (MW)"
-    active_power_flow::Float64
     "Transfer rating of the DC line (MVA), independent of the converter ratings at each end"
     rating::Float64
     "Series resistance of the DC line in ohm"
@@ -160,8 +152,6 @@ mutable struct TwoTerminalLCCLine <: TwoTerminalHVDC
     rectifier_tap_limits::MinMax
     "Rectifier transformer tap step value"
     rectifier_tap_step::Float64
-    "Rectifier firing delay angle (α)."
-    rectifier_delay_angle::Float64
     "Commutating rectifier capacitor reactance magnitude per bridge, in ohm"
     rectifier_capacitor_reactance::Float64
     "Inverter transformer ratio between the primary and secondary side AC voltages."
@@ -172,8 +162,6 @@ mutable struct TwoTerminalLCCLine <: TwoTerminalHVDC
     inverter_tap_limits::MinMax
     "Inverter transformer tap step value."
     inverter_tap_step::Float64
-    "Inverter extinction angle (γ)."
-    inverter_extinction_angle::Float64
     "Commutating inverter capacitor reactance magnitude per bridge, in ohm"
     inverter_capacitor_reactance::Float64
     "Minimum and maximum reactive power limits to the FROM node (MVAR)"
@@ -198,13 +186,12 @@ mutable struct TwoTerminalLCCLine <: TwoTerminalHVDC
     internal::InfrastructureSystemsInternal
 end
 
-function TwoTerminalLCCLine(name, available, arc, active_power_flow, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode=LCCControlMode.BLOCKED, power_transfer_setpoint=nothing, current_transfer_setpoint=nothing, switch_mode_voltage=0.0, compounding_resistance=0.0, min_compounding_voltage=0.0, rectifier_transformer_ratio=1.0, rectifier_tap_setting=1.0, rectifier_tap_limits=(min=0.51, max=1.5), rectifier_tap_step=0.00625, rectifier_delay_angle=0.0, rectifier_capacitor_reactance=0.0, inverter_transformer_ratio=1.0, inverter_tap_setting=1.0, inverter_tap_limits=(min=0.51, max=1.5), inverter_tap_step=0.00625, inverter_extinction_angle=0.0, inverter_capacitor_reactance=0.0, reactive_power_limits_from=(min=0.0, max=0.0), reactive_power_limits_to=(min=0.0, max=0.0), rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
-    TwoTerminalLCCLine(name, available, arc, active_power_flow, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode, power_transfer_setpoint, current_transfer_setpoint, switch_mode_voltage, compounding_resistance, min_compounding_voltage, rectifier_transformer_ratio, rectifier_tap_setting, rectifier_tap_limits, rectifier_tap_step, rectifier_delay_angle, rectifier_capacitor_reactance, inverter_transformer_ratio, inverter_tap_setting, inverter_tap_limits, inverter_tap_step, inverter_extinction_angle, inverter_capacitor_reactance, reactive_power_limits_from, reactive_power_limits_to, rating_from, rating_to, loss, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
+function TwoTerminalLCCLine(name, available, arc, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode=LCCControlMode.BLOCKED, power_transfer_setpoint=nothing, current_transfer_setpoint=nothing, switch_mode_voltage=0.0, compounding_resistance=0.0, min_compounding_voltage=0.0, rectifier_transformer_ratio=1.0, rectifier_tap_setting=1.0, rectifier_tap_limits=(min=0.51, max=1.5), rectifier_tap_step=0.00625, rectifier_capacitor_reactance=0.0, inverter_transformer_ratio=1.0, inverter_tap_setting=1.0, inverter_tap_limits=(min=0.51, max=1.5), inverter_tap_step=0.00625, inverter_capacitor_reactance=0.0, reactive_power_limits_from=(min=0.0, max=0.0), reactive_power_limits_to=(min=0.0, max=0.0), rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
+    TwoTerminalLCCLine(name, available, arc, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode, power_transfer_setpoint, current_transfer_setpoint, switch_mode_voltage, compounding_resistance, min_compounding_voltage, rectifier_transformer_ratio, rectifier_tap_setting, rectifier_tap_limits, rectifier_tap_step, rectifier_capacitor_reactance, inverter_transformer_ratio, inverter_tap_setting, inverter_tap_limits, inverter_tap_step, inverter_capacitor_reactance, reactive_power_limits_from, reactive_power_limits_to, rating_from, rating_to, loss, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
 end
 
-function TwoTerminalLCCLine(; name, available, arc, active_power_flow, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode=LCCControlMode.BLOCKED, power_transfer_setpoint=nothing, current_transfer_setpoint=nothing, switch_mode_voltage=0.0, compounding_resistance=0.0, min_compounding_voltage=0.0, rectifier_transformer_ratio=1.0, rectifier_tap_setting=1.0, rectifier_tap_limits=(min=0.51, max=1.5), rectifier_tap_step=0.00625, rectifier_delay_angle=0.0, rectifier_capacitor_reactance=0.0, inverter_transformer_ratio=1.0, inverter_tap_setting=1.0, inverter_tap_limits=(min=0.51, max=1.5), inverter_tap_step=0.00625, inverter_extinction_angle=0.0, inverter_capacitor_reactance=0.0, reactive_power_limits_from=(min=0.0, max=0.0), reactive_power_limits_to=(min=0.0, max=0.0), rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = TwoTerminalLCCLine(name, available, arc, _placeholder(active_power_flow), _placeholder(rating), r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode, _placeholder(power_transfer_setpoint), current_transfer_setpoint, switch_mode_voltage, compounding_resistance, min_compounding_voltage, rectifier_transformer_ratio, rectifier_tap_setting, rectifier_tap_limits, rectifier_tap_step, rectifier_delay_angle, rectifier_capacitor_reactance, inverter_transformer_ratio, inverter_tap_setting, inverter_tap_limits, inverter_tap_step, inverter_extinction_angle, inverter_capacitor_reactance, _placeholder(reactive_power_limits_from), _placeholder(reactive_power_limits_to), _placeholder(rating_from), _placeholder(rating_to), loss, services, base_power, _placeholder(operational_flow_limit), ext, internal, )
-    set_active_power_flow!(value, _tag(active_power_flow, input_basis, Val(:mw)))
+function TwoTerminalLCCLine(; name, available, arc, rating, r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode=LCCControlMode.BLOCKED, power_transfer_setpoint=nothing, current_transfer_setpoint=nothing, switch_mode_voltage=0.0, compounding_resistance=0.0, min_compounding_voltage=0.0, rectifier_transformer_ratio=1.0, rectifier_tap_setting=1.0, rectifier_tap_limits=(min=0.51, max=1.5), rectifier_tap_step=0.00625, rectifier_capacitor_reactance=0.0, inverter_transformer_ratio=1.0, inverter_tap_setting=1.0, inverter_tap_limits=(min=0.51, max=1.5), inverter_tap_step=0.00625, inverter_capacitor_reactance=0.0, reactive_power_limits_from=(min=0.0, max=0.0), reactive_power_limits_to=(min=0.0, max=0.0), rating_from=1e8, rating_to=1e8, loss=LossCurve(LinearCurve(0.0), NaturalUnit()), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = TwoTerminalLCCLine(name, available, arc, _placeholder(rating), r, scheduled_dc_voltage, rectifier_bridges, rectifier_delay_angle_limits, rectifier_rc, rectifier_xc, rectifier_base_voltage, inverter_bridges, inverter_extinction_angle_limits, inverter_rc, inverter_xc, inverter_base_voltage, control_mode, _placeholder(power_transfer_setpoint), current_transfer_setpoint, switch_mode_voltage, compounding_resistance, min_compounding_voltage, rectifier_transformer_ratio, rectifier_tap_setting, rectifier_tap_limits, rectifier_tap_step, rectifier_capacitor_reactance, inverter_transformer_ratio, inverter_tap_setting, inverter_tap_limits, inverter_tap_step, inverter_capacitor_reactance, _placeholder(reactive_power_limits_from), _placeholder(reactive_power_limits_to), _placeholder(rating_from), _placeholder(rating_to), loss, services, base_power, _placeholder(operational_flow_limit), ext, internal, )
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_power_transfer_setpoint!(value, _tag(power_transfer_setpoint, input_basis, Val(:mw)))
     set_reactive_power_limits_from!(value, _tag(reactive_power_limits_from, input_basis, Val(:mvar)))
@@ -222,7 +209,6 @@ function TwoTerminalLCCLine(::Nothing)
         name="init",
         available=false,
         arc=Arc(ACBus(nothing), ACBus(nothing)),
-        active_power_flow=0.0,
         rating=0.0,
         r=0.0,
         scheduled_dc_voltage=0.0,
@@ -246,13 +232,11 @@ function TwoTerminalLCCLine(::Nothing)
         rectifier_tap_setting=0.0,
         rectifier_tap_limits=(min=0.0, max=0.0),
         rectifier_tap_step=0.0,
-        rectifier_delay_angle=0.0,
         rectifier_capacitor_reactance=0.0,
         inverter_transformer_ratio=0.0,
         inverter_tap_setting=0.0,
         inverter_tap_limits=(min=0.0, max=0.0),
         inverter_tap_step=0.0,
-        inverter_extinction_angle=0.0,
         inverter_capacitor_reactance=0.0,
         reactive_power_limits_from=(min=0.0, max=0.0),
         reactive_power_limits_to=(min=0.0, max=0.0),
@@ -273,14 +257,6 @@ get_name(value::TwoTerminalLCCLine) = value.name
 get_available(value::TwoTerminalLCCLine) = value.available
 """Get [`TwoTerminalLCCLine`](@ref) `arc`."""
 get_arc(value::TwoTerminalLCCLine) = value.arc
-"""Get [`TwoTerminalLCCLine`](@ref) `active_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_flow_unitful`](@ref)."""
-get_active_power_flow(value::TwoTerminalLCCLine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_flow), Val(:mw), units))
-"""Get [`TwoTerminalLCCLine`](@ref) `active_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_flow`](@ref)."""
-get_active_power_flow_unitful(value::TwoTerminalLCCLine, units) = get_value(value, Val(:active_power_flow), Val(:mw), units)
-get_active_power_flow(value::TwoTerminalLCCLine) = _units_arg_required(get_active_power_flow, value, :active_power_flow, Val(:mw))
-get_active_power_flow_unitful(value::TwoTerminalLCCLine) = _units_arg_required(get_active_power_flow_unitful, value, :active_power_flow, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow), ::Type{TwoTerminalLCCLine}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_unitful), ::Type{TwoTerminalLCCLine}) = u"SU"
 """Get [`TwoTerminalLCCLine`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::TwoTerminalLCCLine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`TwoTerminalLCCLine`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -339,8 +315,6 @@ get_rectifier_tap_setting(value::TwoTerminalLCCLine) = value.rectifier_tap_setti
 get_rectifier_tap_limits(value::TwoTerminalLCCLine) = value.rectifier_tap_limits
 """Get [`TwoTerminalLCCLine`](@ref) `rectifier_tap_step`."""
 get_rectifier_tap_step(value::TwoTerminalLCCLine) = value.rectifier_tap_step
-"""Get [`TwoTerminalLCCLine`](@ref) `rectifier_delay_angle`."""
-get_rectifier_delay_angle(value::TwoTerminalLCCLine) = value.rectifier_delay_angle
 """Get [`TwoTerminalLCCLine`](@ref) `rectifier_capacitor_reactance`."""
 get_rectifier_capacitor_reactance(value::TwoTerminalLCCLine) = value.rectifier_capacitor_reactance
 """Get [`TwoTerminalLCCLine`](@ref) `inverter_transformer_ratio`."""
@@ -351,8 +325,6 @@ get_inverter_tap_setting(value::TwoTerminalLCCLine) = value.inverter_tap_setting
 get_inverter_tap_limits(value::TwoTerminalLCCLine) = value.inverter_tap_limits
 """Get [`TwoTerminalLCCLine`](@ref) `inverter_tap_step`."""
 get_inverter_tap_step(value::TwoTerminalLCCLine) = value.inverter_tap_step
-"""Get [`TwoTerminalLCCLine`](@ref) `inverter_extinction_angle`."""
-get_inverter_extinction_angle(value::TwoTerminalLCCLine) = value.inverter_extinction_angle
 """Get [`TwoTerminalLCCLine`](@ref) `inverter_capacitor_reactance`."""
 get_inverter_capacitor_reactance(value::TwoTerminalLCCLine) = value.inverter_capacitor_reactance
 """Get [`TwoTerminalLCCLine`](@ref) `reactive_power_limits_from` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_limits_from_unitful`](@ref)."""
@@ -410,9 +382,6 @@ get_internal(value::TwoTerminalLCCLine) = value.internal
 set_available!(value::TwoTerminalLCCLine, val) = value.available = val
 """Set [`TwoTerminalLCCLine`](@ref) `arc`."""
 set_arc!(value::TwoTerminalLCCLine, val) = value.arc = val
-"""Set [`TwoTerminalLCCLine`](@ref) `active_power_flow`."""
-set_active_power_flow!(value::TwoTerminalLCCLine, val) = value.active_power_flow = set_value(value, Val(:active_power_flow), val, Val(:mw))
-set_active_power_flow!(value::TwoTerminalLCCLine, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow!, value, :active_power_flow, Val(:mw), val)
 """Set [`TwoTerminalLCCLine`](@ref) `rating`."""
 set_rating!(value::TwoTerminalLCCLine, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::TwoTerminalLCCLine, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -461,8 +430,6 @@ set_rectifier_tap_setting!(value::TwoTerminalLCCLine, val) = value.rectifier_tap
 set_rectifier_tap_limits!(value::TwoTerminalLCCLine, val) = value.rectifier_tap_limits = val
 """Set [`TwoTerminalLCCLine`](@ref) `rectifier_tap_step`."""
 set_rectifier_tap_step!(value::TwoTerminalLCCLine, val) = value.rectifier_tap_step = val
-"""Set [`TwoTerminalLCCLine`](@ref) `rectifier_delay_angle`."""
-set_rectifier_delay_angle!(value::TwoTerminalLCCLine, val) = value.rectifier_delay_angle = val
 """Set [`TwoTerminalLCCLine`](@ref) `rectifier_capacitor_reactance`."""
 set_rectifier_capacitor_reactance!(value::TwoTerminalLCCLine, val) = value.rectifier_capacitor_reactance = val
 """Set [`TwoTerminalLCCLine`](@ref) `inverter_transformer_ratio`."""
@@ -473,8 +440,6 @@ set_inverter_tap_setting!(value::TwoTerminalLCCLine, val) = value.inverter_tap_s
 set_inverter_tap_limits!(value::TwoTerminalLCCLine, val) = value.inverter_tap_limits = val
 """Set [`TwoTerminalLCCLine`](@ref) `inverter_tap_step`."""
 set_inverter_tap_step!(value::TwoTerminalLCCLine, val) = value.inverter_tap_step = val
-"""Set [`TwoTerminalLCCLine`](@ref) `inverter_extinction_angle`."""
-set_inverter_extinction_angle!(value::TwoTerminalLCCLine, val) = value.inverter_extinction_angle = val
 """Set [`TwoTerminalLCCLine`](@ref) `inverter_capacitor_reactance`."""
 set_inverter_capacitor_reactance!(value::TwoTerminalLCCLine, val) = value.inverter_capacitor_reactance = val
 """Set [`TwoTerminalLCCLine`](@ref) `reactive_power_limits_from`."""

@@ -38,24 +38,23 @@ re-exports — `using PowerSystems` is enough, no `using Unitful` needed. There 
 `u"MVA"` and `u"MVAr"` are defined by PowerSystems itself and resolve the same way.
 
 ```julia
-get_active_power(gen, u"NU")            # 125.0 (MW)
-get_reactive_power_unitful(gen, u"NU")  # 25.0 MVAr
+get_active_power_setpoint(gen, u"NU")            # 125.0 (MW)
+get_reactive_power_setpoint_unitful(gen, u"NU")  # 25.0 MVAr
 get_rating_unitful(gen, u"NU")          # 250.0 MVA
 ```
 
 Because the three power units share a dimension, any of them is accepted wherever a
 power-dimensioned unit is expected — `get_rating(gen, u"MW")` and
-`set_reactive_power!(gen, 25.0 * u"MW")` both work, and `uconvert` handles the relabeling.
+`set_reactive_power_setpoint!(gen, 25.0 * u"MW")` both work, and `uconvert` handles the relabeling.
 
 Voltage fields are per unit on the component's own `base_voltage`. That base is the same
 in `CU` and `SU`, so both return the same number, even for a component not yet added to
 a system. Converting to `NU` needs `base_voltage` to be set:
 
 ```julia
-get_magnitude(bus, u"CU")       # 1.02
-get_magnitude(bus, u"SU")       # 1.02, identical
-get_magnitude(bus, u"kV")    # 234.6, on a 230 kV bus
-set_magnitude!(bus, 0.98u"CU")
+get_voltage_limits(bus, u"CU")   # (min = 0.9, max = 1.1)
+get_voltage_limits(bus, u"SU")   # identical
+get_voltage_limits(bus, u"kV")   # (min = 207.0, max = 253.0), on a 230 kV bus
 ```
 
 ## Base values are always in natural units
@@ -81,14 +80,14 @@ accessor takes a units argument, and each setter takes a unit-tagged value. Ther
 system-wide mutable unit setting that changes what accessors return.
 
 ```julia
-get_active_power(gen, u"SU")       # bare Float64, system-base per-unit
-get_active_power(gen, u"CU")       # bare Float64, component-base per-unit
-get_active_power(gen, u"NU")       # bare Float64, natural units (MW)
-get_active_power(gen, u"MW")       # bare Float64 in an explicit Unitful unit
-get_active_power_unitful(gen, u"SU")  # unit-bearing value: 0.9 SU
+get_active_power_setpoint(gen, u"SU")       # bare Float64, system-base per-unit
+get_active_power_setpoint(gen, u"CU")       # bare Float64, component-base per-unit
+get_active_power_setpoint(gen, u"NU")       # bare Float64, natural units (MW)
+get_active_power_setpoint(gen, u"MW")       # bare Float64 in an explicit Unitful unit
+get_active_power_setpoint_unitful(gen, u"SU")  # unit-bearing value: 0.9 SU
 
-set_active_power!(gen, 0.9 * u"SU")    # values must carry their units
-set_active_power!(gen, 90.0 * u"MW")
+set_active_power_setpoint!(gen, 0.9 * u"SU")    # values must carry their units
+set_active_power_setpoint!(gen, 90.0 * u"MW")
 set_rating!(line, 1.2 * u"CU")
 set_x!(transformer, 105.8 * u"Ω")   # impedance/admittance fields accept Ω / S
 ```
@@ -111,7 +110,7 @@ A per-unit value carries `u"CU"` or `u"SU"`, whatever quantity it measures:
 
 ```julia
 get_x_unitful(line, u"SU")            # 0.05 SU
-get_active_power_unitful(gen, u"SU")  # 0.4 SU
+get_active_power_setpoint_unitful(gen, u"SU")  # 0.4 SU
 ```
 
 `u"CU"` and `u"SU"` are separate units, so values on different bases do not mix, and neither
@@ -128,9 +127,9 @@ site, had no effect on any conversion result to begin with.
 
 | PowerSystems 5 (stateful)                                                       | PowerSystems 6 (explicit)                                                                 |
 |:------------------------------------------------------------------------------- |:----------------------------------------------------------------------------------------- |
-| `set_units_base_system!(sys, "SYSTEM_BASE"); get_active_power(gen)`             | `get_active_power(gen, u"SU")`                                                            |
-| `with_units_base(sys, UnitSystem.NATURAL_UNITS) do; get_active_power(gen); end` | `get_active_power(gen, u"NU")`                                                            |
-| `set_active_power!(gen, 0.9)` (interpreted via system setting)                  | `set_active_power!(gen, 0.9 * u"SU")`                                                     |
+| `set_units_base_system!(sys, "SYSTEM_BASE"); get_active_power(gen)`             | `get_active_power_setpoint(gen, u"SU")`                                                   |
+| `with_units_base(sys, UnitSystem.NATURAL_UNITS) do; get_active_power(gen); end` | `get_active_power_setpoint(gen, u"NU")`                                                   |
+| `set_active_power!(gen, 0.9)` (interpreted via system setting)                  | `set_active_power_setpoint!(gen, 0.9 * u"SU")`                                            |
 | `get_rating(line)`                                                              | `get_rating(line, u"SU")`                                                                 |
 | `scaling_factor_multiplier = get_max_active_power` (1-arg)                      | removed; store actual per-device quantities in the series instead of a normalized profile |
 
@@ -169,10 +168,10 @@ getter on a detached component raises an error:
 
 ```julia
 gen = ThermalStandard(...)          # not yet in any system
-get_active_power(gen, u"SU")           # ERROR: Component gen_name is not attached to a system.
+get_active_power_setpoint(gen, u"SU")           # ERROR: Component gen_name is not attached to a system.
 
 remove_component!(sys, gen)
-get_active_power(gen, u"SU")           # same error — remove_component! clears the slot
+get_active_power_setpoint(gen, u"SU")           # same error — remove_component! clears the slot
 ```
 
 The same check applies to the display path: printing a detached component issues a warning

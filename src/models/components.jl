@@ -12,7 +12,7 @@ Unitless component-base power (MVA). Fallback for components with no `base_power
 field: the component base equals the system base. This is also the path
 `TModelHVDCLine` resolves through — it has no `base_power` field at all (it
 per-unitizes against `base_current` instead), so its power-dimensioned fields
-(`active_power_flow`, `operational_flow_limit`) anchor on the system base.
+(`operational_flow_limit`) anchor on the system base.
 """
 _get_base_power(c::Component) = _get_system_base_power(c)
 

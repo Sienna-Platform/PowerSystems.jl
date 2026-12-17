@@ -228,7 +228,7 @@ end
     refs = PSY.OpenAPIRefs(100.0)
     bus = ACBus(; input_basis = u"CU",
         number = 1, name = "bus1", available = true, bustype = ACBusTypes.REF,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 138.0,
     )
     refs[1] = bus
@@ -767,8 +767,8 @@ end
         available = true,
         status = OperationalStates.ONLINE,
         bus = bus,
-        active_power = 0.5,
-        reactive_power = 0.0,
+        active_power_setpoint = 0.5,
+        reactive_power_setpoint = 0.0,
         rating = 1.2,
         prime_mover_type = PrimeMovers.CC,
         fuel = ThermalFuels.NATURAL_GAS,
@@ -816,8 +816,7 @@ end
     arc = Arc(; from = buses[1], to = buses[2])
     add_component!(sys, arc)
     compensator(name; kwargs...) = SeriesCompensator(;
-        name = name, available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0,
+        name = name, available = true,
         arc = arc, r = 0.0, x = -0.0125, rating = 17.0,
         input_basis = u"CU", kwargs...,
     )

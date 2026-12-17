@@ -95,17 +95,60 @@ end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 
+_hybrid_operation_cost_po(::Nothing) = IC.ABSENT
+_hybrid_operation_cost_po(cost::MarketBidCost) = convert_cost_to_openapi(cost)
+
+# The interconnection fields are natural units in the struct and on the wire.
+function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
+    return PO.HybridPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        bus = component_id(refs, get_bus(plant)),
+        operation_cost = _hybrid_operation_cost_po(get_operation_cost(plant)),
+        interconnection_rating = _optional_to_wire(get_interconnection_rating(plant)),
+        input_active_power_limits = _minmax_po_optional(
+            get_input_active_power_limits(plant),
+        ),
+        output_active_power_limits = _minmax_po_optional(
+            get_output_active_power_limits(plant),
+        ),
+        reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(plant)),
+        interconnection_efficiency = _inout_po_optional(
+            get_interconnection_efficiency(plant),
+        ),
+    )
+end
+
 function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
     return PO.CombinedCycleBlock(;
         id = component_id(refs, block),
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
-        hrsg_heat_loss = get_hrsg_heat_loss(block),
+        hrsg_heat_loss = _hrsg_heat_loss_to_openapi(block, refs),
         duct_firing = [
             _duct_firing_to_openapi(block, unit_id, duct, refs) for
             (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)
         ],
+    )
+end
+
+# The wire states the loss as a curve with its energy unit. PSY holds a constant in the energy
+# input units of the block's CT unit curves, so the unit comes from the first CT.
+function _hrsg_heat_loss_to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
+    loss = get_hrsg_heat_loss(block)
+    if iszero(loss)
+        return IC.ABSENT
+    end
+    ct_ids = sort!(reduce(vcat, values(get_hrsg_ct_map(block)); init = Int[]))
+    isempty(ct_ids) && error(
+        "to_openapi: block $(get_name(block)) has hrsg_heat_loss but no CT unit to take its energy unit from",
+    )
+    units = get_energy_input_units(_validate_energy_input_curve(refs[first(ct_ids)]))
+    return PC.HeatLossCurve(;
+        power_units = _power_units_string(NaturalUnit()),
+        energy_input_units = _energy_input_units_to_wire(units),
+        value_curve = PC.LossValueCurve(convert_cost_to_openapi(LinearCurve(0.0, loss))),
     )
 end
 
@@ -483,7 +526,7 @@ end
 # ── supplemental attributes (reverse of _attach_supplemental_attribute_associations!) ──
 
 # A plant-family attribute (`ThermalPowerPlant`, `HydroPowerPlant`, `RenewablePowerPlant`,
-# `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
+# `HybridPowerPlant`, `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
 # `SupplementalAttributeAssociation` row (for type resolution, like any other attribute) and
 # an additional `PlantAssociation`/`CombinedCycleAssociation` row recording the group: the
 # reverse of the plant-family `_attach_attribute!` dispatch on import. A plain attribute
@@ -519,6 +562,17 @@ function _group_association!(
     plant_rows::Vector{PO.PlantAssociation},
     ::Vector,
     attr::RenewablePowerPlant,
+    entity,
+    attr_id::Int,
+    entity_id::Int,
+)
+    _push_plant_association!(plant_rows, get_pcc_map(attr), entity, attr_id, entity_id)
+    return nothing
+end
+function _group_association!(
+    plant_rows::Vector{PO.PlantAssociation},
+    ::Vector,
+    attr::HybridPowerPlant,
     entity,
     attr_id::Int,
     entity_id::Int,

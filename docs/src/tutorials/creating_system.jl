@@ -39,8 +39,6 @@ bus1 = ACBus(; input_basis = u"CU",
     name = "bus1",
     available = true,
     bustype = ACBusTypes.REF,
-    angle = 0.0,
-    magnitude = 1.0,
     voltage_limits = (min = 0.9, max = 1.05),
     base_voltage = 230.0,
 );
@@ -69,8 +67,6 @@ bus2 = ACBus(; input_basis = u"CU",
     name = "bus2",
     available = true,
     bustype = ACBusTypes.PV,
-    angle = 0.0,
-    magnitude = 1.0,
     voltage_limits = (min = 0.9, max = 1.05),
     base_voltage = 230.0,
 );
@@ -96,8 +92,6 @@ show_components(sys, ACBus)
 line = Line(;
     name = "line1",
     available = true,
-    active_power_flow = 0.0,
-    reactive_power_flow = 0.0,
     arc = Arc(; from = bus1, to = bus2),
     r = 0.00281, # Per-unit
     x = 0.0281, # Per-unit
@@ -154,12 +148,12 @@ solar = RenewableDispatch(;
     name = "solar1",
     available = true,
     bus = bus2,
-    active_power = 0.2, # Per-unitized by component base_power
-    reactive_power = 0.0, # Per-unitized by component base_power
+    active_power_setpoint = 0.2, # Per-unitized by component base_power
+    reactive_power_setpoint = 0.0, # Per-unitized by component base_power
     rating = 1.0, # 5 MW per-unitized by component base_power
     prime_mover_type = PrimeMovers.PVe,
     reactive_power_limits = (min = 0.0, max = 0.05), # 0 MVAR to 0.25 MVAR per-unitized by component base_power
-    power_factor = 1.0,
+    power_factor_setpoint = 1.0,
     operation_cost = RenewableGenerationCost(nothing),
     base_power = 5.0, # MVA,
     input_basis = u"CU",
@@ -175,8 +169,8 @@ gas = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus1,
-    active_power = 0.0, # Per-unitized by component base_power
-    reactive_power = 0.0, # Per-unitized by component base_power
+    active_power_setpoint = 0.0, # Per-unitized by component base_power
+    reactive_power_setpoint = 0.0, # Per-unitized by component base_power
     rating = 1.0, # 30 MW per-unitized by component base_power
     active_power_limits = (min = 0.2, max = 1.0), # 6 MW to 30 MW per-unitized by component base_power
     reactive_power_limits = nothing, # Per-unitized by component base_power

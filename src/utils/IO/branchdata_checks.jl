@@ -267,13 +267,24 @@ const LCC_SETPOINT_FIELDS = _mode_fields(
 )
 const VSC_DC_SETPOINT_FIELDS = _mode_fields(
     VSCDCControlModes.Value,
+    VSCDCControlModes.UNDEFINED => (),
     VSCDCControlModes.DC_POWER => (:dc_power_setpoint,),
     VSCDCControlModes.DC_VOLTAGE => (:dc_voltage_setpoint,),
     VSCDCControlModes.DC_VOLTAGE_DROOP => (:dc_voltage_setpoint,),
 )
+# The DC voltage target of a converter is the `voltage_setpoint` of its `dc_bus`.
+const CONVERTER_DC_SETPOINT_FIELDS = _mode_fields(
+    VSCDCControlModes.Value,
+    VSCDCControlModes.UNDEFINED => (),
+    VSCDCControlModes.DC_POWER => (:dc_power_setpoint,),
+    VSCDCControlModes.DC_VOLTAGE => (),
+    VSCDCControlModes.DC_VOLTAGE_DROOP => (),
+)
 const VSC_AC_SETPOINT_FIELDS = _mode_fields(
     VSCACControlModes.Value,
-    VSCACControlModes.AC_REACTIVE_POWER => (:power_factor_setpoint,),
+    VSCACControlModes.UNDEFINED => (),
+    VSCACControlModes.AC_REACTIVE_POWER => (:reactive_power_setpoint,),
+    VSCACControlModes.AC_POWER_FACTOR => (:power_factor_setpoint,),
     VSCACControlModes.AC_VOLTAGE => (),
 )
 const SWITCHED_ADMITTANCE_BAND_FIELDS = _mode_fields(
@@ -290,6 +301,15 @@ const SWITCHED_ADMITTANCE_BAND_FIELDS = _mode_fields(
         (:reactive_power_range_limits,),
     SwitchedAdmittanceControlMode.DISCRETE_REACTIVE_FACTS =>
         (:reactive_power_range_limits,),
+)
+const SYNCHRONOUS_CONDENSER_BAND_FIELDS = _mode_fields(
+    SynchronousCondenserControlMode.Value,
+    SynchronousCondenserControlMode.UNDEFINED => (),
+    SynchronousCondenserControlMode.FIXED => (),
+    SynchronousCondenserControlMode.VOLTAGE => (),
+    SynchronousCondenserControlMode.REACTIVE_PLANT => (:reactive_power_range_limits,),
+    SynchronousCondenserControlMode.REACTIVE_VSC => (:reactive_power_range_limits,),
+    SynchronousCondenserControlMode.REACTIVE_FACTS => (:reactive_power_range_limits,),
 )
 const IMPEDANCE_CORRECTION_CURVE_FIELDS = _mode_fields(
     ImpedanceCorrectionTransformerControlMode.Value,
@@ -384,8 +404,13 @@ validate_component_with_system(lcc::TwoTerminalLCCLine, ::System) = _check_mode_
     "TwoTerminalLCCLine $(get_name(lcc))", lcc, :control_mode, LCC_SETPOINT_FIELDS,
 )
 
-function _check_converter_terminal(owner::AbstractString, comp, suffix::AbstractString)
-    dc_ok = _check_mode_fields(owner, comp, :dc_control, VSC_DC_SETPOINT_FIELDS; suffix)
+function _check_converter_terminal(
+    owner::AbstractString,
+    comp,
+    suffix::AbstractString,
+    dc_table = VSC_DC_SETPOINT_FIELDS,
+)
+    dc_ok = _check_mode_fields(owner, comp, :dc_control, dc_table; suffix)
     ac_ok = _check_mode_fields(owner, comp, :ac_control, VSC_AC_SETPOINT_FIELDS; suffix)
     return dc_ok && ac_ok
 end
@@ -413,7 +438,24 @@ function validate_component_with_system(line::TModelHVDCLine, ::System)
 end
 
 validate_component_with_system(conv::InterconnectingConverter, ::System) =
-    _check_converter_terminal("InterconnectingConverter $(get_name(conv))", conv, "")
+    _check_converter_terminal(
+        "InterconnectingConverter $(get_name(conv))", conv, "",
+        CONVERTER_DC_SETPOINT_FIELDS,
+    )
+
+function validate_component_with_system(cond::SynchronousCondenser, ::System)
+    owner = "SynchronousCondenser $(get_name(cond))"
+    is_valid = _check_mode_fields(
+        owner, cond, :control_mode, SYNCHRONOUS_CONDENSER_BAND_FIELDS,
+    )
+    if get_control_mode(cond) == SynchronousCondenserControlMode.FIXED &&
+       isnothing(get_reactive_power_setpoint(cond, u"CU"))
+        @error "$owner: control_mode = FIXED requires reactive_power_setpoint, which is nothing." _group =
+            IS.LOG_GROUP_PARSING maxlog = PS_MAX_LOG
+        is_valid = false
+    end
+    return is_valid
+end
 
 validate_component_with_system(shunt::SwitchedAdmittance, ::System) = _check_mode_fields(
     "SwitchedAdmittance $(get_name(shunt))", shunt, :control_mode,

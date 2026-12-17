@@ -11,7 +11,7 @@ end
     # a hub with a detached bus must be rejected loudly
     b3 = ACBus(; input_basis = u"CU", number = 3, name = "b3", available = true,
         bustype = ACBusTypes.PQ,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0)
     bad = TradingHub(; name = "bad_hub", buses = [b3])
     @test_throws ArgumentError add_component!(sys, bad)
@@ -434,7 +434,7 @@ end
     sys = System(100.0)
     detached_bus =
         ACBus(; input_basis = u"CU", number = 99, name = "detached", available = true,
-            bustype = ACBusTypes.PQ, angle = 0.0, magnitude = 1.0,
+            bustype = ACBusTypes.PQ,
             voltage_limits = (min = 0.9, max = 1.1), base_voltage = 230.0)
     vp = VirtualParticipant(; name = "vp_detached", available = true,
         settlement_point = detached_bus, max_supply = 10.0, max_demand = 10.0,
@@ -483,7 +483,7 @@ end
     sys, b1, b2, hub = _market_hub_fixture()
     b3 = ACBus(; input_basis = u"CU", number = 3, name = "b3", available = true,
         bustype = ACBusTypes.PQ,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0)
     add_component!(sys, b3)
     vp =

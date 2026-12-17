@@ -21,8 +21,7 @@ is Sienna-only, because reading it means reading InfraStore's catalog.
 
     Only the `.sns` archive preserves a `System`'s user-defined subsystems; the two document
     forms warn (they do not error) when the system has any, because the document has no
-    representation for them. Masked components — for example some internal uses of
-    `HybridSystem` subcomponents — survive every form, being re-masked on read when their owning
+    representation for them. Masked components survive every form, being re-masked on read when their owning
     `StaticInjectionSubsystem` is added.
 
 ## Write data
@@ -35,13 +34,13 @@ using PowerSystems
 sys = System(100.0)
 bus = ACBus(; input_basis = u"CU",
     number = 1, name = "bus1", available = true, bustype = ACBusTypes.REF,
-    angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+    voltage_limits = (min = 0.9, max = 1.1),
     base_voltage = 230.0,
 )
 add_component!(sys, bus)
 gen = ThermalStandard(;
     name = "107_CC_1", available = true, status = true, bus = bus,
-    active_power = 1.0, reactive_power = 0.0, rating = 2.5,
+    active_power_setpoint = 1.0, reactive_power_setpoint = 0.0, rating = 2.5,
     active_power_limits = (min = 0.0, max = 2.5),
     reactive_power_limits = (min = -1.0, max = 1.0),
     ramp_limits = nothing, operation_cost = ThermalGenerationCost(nothing),

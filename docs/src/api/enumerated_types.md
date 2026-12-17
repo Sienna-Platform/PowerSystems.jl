@@ -114,7 +114,7 @@ An [`EnergyInputCurve`](@ref) states what the device takes in through its
 ## [Operational States](@id opstate_list)
 
 Each committable [`ThermalGen`](@ref) generator, as well as [`HydroDispatch`](@ref),
-[`HydroTurbine`](@ref), [`HydroPumpTurbine`](@ref) and [`HybridSystem`](@ref), has a field
+[`HydroTurbine`](@ref), and [`HydroPumpTurbine`](@ref), has a field
 for `status::OperationalStates`, the running on/off lifecycle of an in-service unit.
 `OperationalStates` values are mutually exclusive:
 

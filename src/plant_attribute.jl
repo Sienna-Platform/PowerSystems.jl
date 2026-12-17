@@ -2,7 +2,7 @@
 Supertype for power plant supplemental attributes that group generating units.
 
 Concrete subtypes include [`ThermalPowerPlant`](@ref), [`HydroPowerPlant`](@ref),
-[`RenewablePowerPlant`](@ref), [`CombinedCycleBlock`](@ref), and
+[`RenewablePowerPlant`](@ref), [`HybridPowerPlant`](@ref), [`CombinedCycleBlock`](@ref), and
 [`CombinedCycleFractional`](@ref).
 """
 abstract type PowerPlant <: SupplementalAttribute end
@@ -617,6 +617,99 @@ get_pcc_map(value::RenewablePowerPlant) = value.pcc_map
 """Unit id -> PCC number, derived from `pcc_map`."""
 get_reverse_pcc_map(value::RenewablePowerPlant) = _reverse_group_map(value.pcc_map)
 
+"""
+Attribute to represent a hybrid power plant: thermal units, loads, storage, and renewable units
+behind one grid interconnection. The plant has one point of common coupling (PCC), at `bus`.
+The members are components of the [`System`](@ref) on their own buses. Attach each member with
+[`add_supplemental_attribute!`](@ref). The interconnection fields are in natural units: MVA, MW,
+and MVAR.
+
+# Arguments
+- `name::String`: Name of the hybrid power plant
+- `bus::ACBus`: Bus at the point of interconnection of the plant with the grid
+- `operation_cost::Union{Nothing, MarketBidCost}`: Cost of the plant when it bids as one
+  resource at `bus`. `nothing` when each member bids on its own
+- `interconnection_rating::Union{Nothing, Float64}`: Maximum rating of the interconnection in MVA
+- `input_active_power_limits::Union{Nothing, MinMax}`: Minimum and maximum active power that the
+  plant takes from the grid, in MW
+- `output_active_power_limits::Union{Nothing, MinMax}`: Minimum and maximum active power that the
+  plant gives to the grid, in MW
+- `reactive_power_limits::Union{Nothing, MinMax}`: Minimum and maximum reactive power at the
+  interconnection, in MVAR
+- `interconnection_efficiency::Union{Nothing, NamedTuple{(:in, :out), Tuple{Float64, Float64}}}`:
+  Efficiency [0, 1] of the active power that flows in to and out of the plant at `bus`
+- `pcc_map::Dict{Int, Vector{Int}}`: Mapping of the PCC number to member ids. The only PCC number is 1
+- `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
+"""
+struct HybridPowerPlant <: PowerPlant
+    name::String
+    bus::ACBus
+    operation_cost::Union{Nothing, MarketBidCost}
+    interconnection_rating::Union{Nothing, Float64}
+    input_active_power_limits::Union{Nothing, MinMax}
+    output_active_power_limits::Union{Nothing, MinMax}
+    reactive_power_limits::Union{Nothing, MinMax}
+    interconnection_efficiency::Union{
+        Nothing,
+        NamedTuple{(:in, :out), Tuple{Float64, Float64}},
+    }
+    pcc_map::Dict{Int, Vector{Int}}
+    internal::InfrastructureSystemsInternal
+end
+
+"""
+    HybridPowerPlant(; name, bus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency, pcc_map, internal)
+
+Construct a [`HybridPowerPlant`](@ref). `name` and `bus` are required. The other fields default
+to `nothing`, an empty map, and a new internal reference.
+"""
+function HybridPowerPlant(;
+    name::String,
+    bus::ACBus,
+    operation_cost = nothing,
+    interconnection_rating = nothing,
+    input_active_power_limits = nothing,
+    output_active_power_limits = nothing,
+    reactive_power_limits = nothing,
+    interconnection_efficiency = nothing,
+    pcc_map::AbstractDict = Dict{Int, Vector{Int}}(),
+    internal::InfrastructureSystemsInternal = InfrastructureSystemsInternal(),
+)
+    return HybridPowerPlant(
+        name,
+        bus,
+        operation_cost,
+        interconnection_rating,
+        input_active_power_limits,
+        output_active_power_limits,
+        reactive_power_limits,
+        interconnection_efficiency,
+        pcc_map,
+        internal,
+    )
+end
+
+"""Get [`HybridPowerPlant`](@ref) `name`."""
+get_name(value::HybridPowerPlant) = value.name
+"""Get [`HybridPowerPlant`](@ref) `bus`."""
+get_bus(value::HybridPowerPlant) = value.bus
+"""Get [`HybridPowerPlant`](@ref) `operation_cost`."""
+get_operation_cost(value::HybridPowerPlant) = value.operation_cost
+"""Get [`HybridPowerPlant`](@ref) `interconnection_rating` (MVA)."""
+get_interconnection_rating(value::HybridPowerPlant) = value.interconnection_rating
+"""Get [`HybridPowerPlant`](@ref) `input_active_power_limits` (MW)."""
+get_input_active_power_limits(value::HybridPowerPlant) = value.input_active_power_limits
+"""Get [`HybridPowerPlant`](@ref) `output_active_power_limits` (MW)."""
+get_output_active_power_limits(value::HybridPowerPlant) = value.output_active_power_limits
+"""Get [`HybridPowerPlant`](@ref) `reactive_power_limits` (MVAR)."""
+get_reactive_power_limits(value::HybridPowerPlant) = value.reactive_power_limits
+"""Get [`HybridPowerPlant`](@ref) `interconnection_efficiency`."""
+get_interconnection_efficiency(value::HybridPowerPlant) = value.interconnection_efficiency
+"""Get [`HybridPowerPlant`](@ref) `pcc_map`."""
+get_pcc_map(value::HybridPowerPlant) = value.pcc_map
+"""Unit id -> PCC number, derived from `pcc_map`."""
+get_reverse_pcc_map(value::HybridPowerPlant) = _reverse_group_map(value.pcc_map)
+
 # Every plant type below groups its members the same way and differs only in which map
 # holds the grouping, what its numbers are called, and which components can be members.
 # Those three are stated once per type here; the query/attach/detach bodies are written
@@ -624,11 +717,13 @@ get_reverse_pcc_map(value::RenewablePowerPlant) = _reverse_group_map(value.pcc_m
 _group_map(plant::ThermalPowerPlant) = plant.shaft_map
 _group_map(plant::HydroPowerPlant) = plant.penstock_map
 _group_map(plant::RenewablePowerPlant) = plant.pcc_map
+_group_map(plant::HybridPowerPlant) = plant.pcc_map
 _group_map(plant::CombinedCycleFractional) = plant.operation_exclusion_map
 
 _group_label(::ThermalPowerPlant) = "Shaft number"
 _group_label(::HydroPowerPlant) = "Penstock number"
 _group_label(::RenewablePowerPlant) = "PCC number"
+_group_label(::HybridPowerPlant) = "PCC number"
 _group_label(::CombinedCycleFractional) = "Exclusion group"
 
 _group_members(sys::System, plant::ThermalPowerPlant) =
@@ -637,6 +732,8 @@ _group_members(sys::System, plant::HydroPowerPlant) =
     get_associated_components(sys, plant; component_type = HydroGen)
 # A RenewablePowerPlant groups generators and storage alike, so it takes no type filter.
 _group_members(sys::System, plant::RenewablePowerPlant) =
+    get_associated_components(sys, plant)
+_group_members(sys::System, plant::HybridPowerPlant) =
     get_associated_components(sys, plant)
 _group_members(sys::System, plant::CombinedCycleFractional) =
     get_associated_components(sys, plant; component_type = ThermalGen)
@@ -821,6 +918,8 @@ _push_group_index!(component, attribute::HydroPowerPlant, group_index::Integer) 
     _push_to_group_map!(attribute.penstock_map, IS.get_id(component), group_index)
 _push_group_index!(component, attribute::RenewablePowerPlant, group_index::Integer) =
     _push_to_group_map!(attribute.pcc_map, IS.get_id(component), group_index)
+_push_group_index!(component, attribute::HybridPowerPlant, group_index::Integer) =
+    _push_to_group_map!(attribute.pcc_map, IS.get_id(component), group_index)
 _push_group_index!(component, attribute::CombinedCycleFractional, group_index::Integer) =
     _push_to_group_map!(
         attribute.operation_exclusion_map,
@@ -865,7 +964,7 @@ function _push_group_index!(::Any, attribute::SupplementalAttribute, group_index
     error(
         "$(nameof(typeof(attribute))) carries group_index=$group_index but has no " *
         "group-index dispatch — only ThermalPowerPlant, HydroPowerPlant, " *
-        "RenewablePowerPlant, CombinedCycleBlock, and CombinedCycleFractional accept one",
+        "RenewablePowerPlant, HybridPowerPlant, CombinedCycleBlock, and CombinedCycleFractional accept one",
     )
 end
 
@@ -947,6 +1046,42 @@ add_supplemental_attribute!(
     attribute::RenewablePowerPlant,
     pcc_number::Int,
 ) = _attach_to_group!(sys, component, attribute, pcc_number)
+
+"""
+    add_supplemental_attribute!(sys::System, component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}, attribute::HybridPowerPlant)
+
+Add a member to a [`HybridPowerPlant`](@ref). A hybrid power plant has one PCC, so the member
+joins PCC number 1.
+
+# Arguments
+- `sys::System`: The system containing the member
+- `component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}`: The member to add
+- `attribute::HybridPowerPlant`: The hybrid power plant
+"""
+add_supplemental_attribute!(
+    sys::System,
+    component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen},
+    attribute::HybridPowerPlant,
+) = _attach_to_group!(sys, component, attribute, 1)
+
+"""
+    remove_supplemental_attribute!(sys::System, component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}, attribute::HybridPowerPlant)
+
+Remove a member from a [`HybridPowerPlant`](@ref).
+"""
+remove_supplemental_attribute!(
+    sys::System,
+    component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen},
+    attribute::HybridPowerPlant,
+) = _detach_from_group!(sys, component, attribute)
+
+"""
+    get_components_in_pcc(sys::System, plant::HybridPowerPlant, pcc_number::Int)
+
+Get all members of a [`HybridPowerPlant`](@ref) at a PCC number. The only PCC number is 1.
+"""
+get_components_in_pcc(sys::System, plant::HybridPowerPlant, pcc_number::Int) =
+    _get_components_in_group(sys, plant, pcc_number)
 
 """
     remove_supplemental_attribute!(sys::System, component::ThermalGen, attribute::ThermalPowerPlant)

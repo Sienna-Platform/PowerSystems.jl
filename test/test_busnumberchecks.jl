@@ -40,8 +40,7 @@ end
                 name = "bus100",
                 available = true,
                 bustype = ACBusTypes.PV,
-                angle = 1.0,
-                magnitude = 1.0,
+
                 voltage_limits = (min = -1.0, max = 1.0),
                 base_voltage = 1.0,
             )
@@ -50,8 +49,7 @@ end
                 name = "bus101",
                 available = true,
                 bustype = ACBusTypes.PV,
-                angle = 1.0,
-                magnitude = 1.0,
+
                 voltage_limits = (min = -1.0, max = 1.0),
                 base_voltage = 1.0,
                 area = nothing,
@@ -71,7 +69,7 @@ end
             number = 200
             dcbus_defaults = (;
                 available = true,
-                magnitude = 1.0,
+
                 voltage_limits = (min = -1.0, max = 1.0),
                 base_voltage = 1.0,
             )

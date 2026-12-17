@@ -7,7 +7,7 @@
 _export_bus(; number = 1, area = nothing, load_zone = nothing, bustype = ACBusTypes.REF) =
     ACBus(; input_basis = u"CU",
         number = number, name = "bus$number", available = true, bustype = bustype,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 138.0, area = area, load_zone = load_zone,
     )
 
@@ -21,7 +21,7 @@ _dc_setpoint_kwarg(mode, side, value) =
 
 """The setpoint keyword one terminal's AC mode selects, as a splattable tuple: `AC_VOLTAGE` has none."""
 _ac_setpoint_kwarg(mode, side, value) =
-    if mode == VSCACControlModes.AC_REACTIVE_POWER
+    if mode == VSCACControlModes.AC_POWER_FACTOR
         (Symbol("power_factor_setpoint_", side) => value,)
     else
         ()
@@ -35,16 +35,16 @@ selected setpoint is populated and its partner left `nothing`.
 """
 _export_vsc(
     arc;
-    ac_control_from = VSCACControlModes.AC_REACTIVE_POWER,
-    ac_control_to = VSCACControlModes.AC_REACTIVE_POWER,
+    ac_control_from = VSCACControlModes.AC_POWER_FACTOR,
+    ac_control_to = VSCACControlModes.AC_POWER_FACTOR,
     dc_control_to = VSCDCControlModes.DC_VOLTAGE,
     rated_dc_voltage = 200.0,
     rated_ac_voltage_from = 0.0,
     rated_ac_voltage_to = 0.0,
 ) = TwoTerminalVSCLine(;
     name = "vsc1", available = true, arc = arc,
-    active_power_flow = 0.5, rating = 2.0,
-    g = 0.5, dc_current = 0.3, reactive_power_from = 0.1,
+    rating = 2.0,
+    g = 0.5,
     dc_control_from = VSCDCControlModes.DC_POWER,
     ac_control_from = ac_control_from,
     dc_power_setpoint_from = 0.4,
@@ -55,7 +55,7 @@ _export_vsc(
     reactive_power_limits_from = (min = -1.0, max = 1.0),
     power_factor_weighting_fraction_from = 0.5,
     voltage_limits_from = (min = 0.9, max = 1.1),
-    dc_voltage_droop_from = 0.0, reactive_power_to = 0.2,
+    dc_voltage_droop_from = 0.0,
     dc_control_to = dc_control_to,
     ac_control_to = ac_control_to,
     _dc_setpoint_kwarg(dc_control_to, "to", 1.02)...,
@@ -138,8 +138,7 @@ end
     bus2 = _export_bus(; number = 2, bustype = ACBusTypes.PQ)
     arc = Arc(; from = bus1, to = bus2)
     line = Line(;
-        name = "line1", available = true, active_power_flow = 0.1,
-        reactive_power_flow = 0.02,
+        name = "line1", available = true,
         arc = arc, r = 0.01, x = 0.1, b = (from = 0.001, to = 0.002), rating = 1.75,
         angle_limits = (min = -1.57, max = 1.57), rating_b = 1.75, rating_c = nothing,
         g = (from = 0.0, to = 0.0),
@@ -159,14 +158,11 @@ end
 
     device_po = PSY.to_openapi(line, refs, CU)
     @test device_po.rating == 1.75
-    @test device_po.active_power_flow == 0.1
     @test device_po.base_power == 100.0
     @test device_po.rating_c isa PSY.IC.Absent
 
     natural_po = PSY.to_openapi(line, refs, NU)
     @test natural_po.rating == 175.0
-    @test natural_po.active_power_flow == 10.0
-    @test natural_po.reactive_power_flow == 2.0
     @test natural_po.rating_b == 175.0
     @test natural_po.rating_c isa PSY.IC.Absent
     @test natural_po.r == 0.01
@@ -183,7 +179,7 @@ end
         control_objective = TransformerControlObjective.UNDEFINED,
         number_of_tap_positions = 33, rating = 2.0, rating_b = nothing,
         rating_c = nothing,
-        active_power_flow = 0.1, reactive_power_flow = 0.02, base_power = 50.0,
+        base_power = 50.0,
         base_voltage_primary = 138.0, base_voltage_secondary = 69.0,
         input_basis = u"CU",
     )
@@ -211,13 +207,11 @@ end
     @test circuit_natural.r == 0.01
     @test circuit_natural.rating == 100.0
     @test circuit_natural.rating_b isa PSY.IC.Absent
-    @test circuit_natural.active_power_flow == 5.0
     @test circuit_natural.control_objective.value == "UNDEFINED"
     @test circuit_natural.parameter_units.value == "COMPONENT_BASE"
 
     circuit_device = PSY.to_openapi(circuit, refs, CU)
     @test circuit_device.rating == 2.0
-    @test circuit_device.active_power_flow == 0.1
 
     for val in (CU, NU)
         xfmr_po = PSY.to_openapi(xfmr, refs, val)
@@ -231,8 +225,8 @@ end
 @testset "OpenAPI export converters: TransmissionInterface" begin
     bus1 = _export_bus(; number = 1)
     line = Line(;
-        name = "line1", available = true, active_power_flow = 0.1,
-        reactive_power_flow = 0.02, arc = Arc(; from = bus1, to = bus1), r = 0.01,
+        name = "line1", available = true,
+        arc = Arc(; from = bus1, to = bus1), r = 0.01,
         x = 0.1, b = (from = 0.0, to = 0.0), rating = 1.0,
         angle_limits = (min = -1.57, max = 1.57),
         input_basis = u"CU",
@@ -364,7 +358,8 @@ end
 @testset "OpenAPI export converters: Source" begin
     bus1 = _export_bus(; number = 1)
     src = Source(;
-        name = "src1", available = true, bus = bus1, active_power = 0.1, R_th = 0.01,
+        name = "src1", available = true, bus = bus1, active_power_setpoint = 0.1,
+        reactive_power_setpoint = 0.0, R_th = 0.01,
         X_th = 0.1, base_power = 100.0,
         input_basis = u"CU",
     )
@@ -377,7 +372,7 @@ end
 
     # An unstated base voltage is omitted from the blob rather than written as null.
     natural_po = PSY.to_openapi(src, refs, NU)
-    @test natural_po.active_power == 10.0
+    @test natural_po.active_power_setpoint == 10.0
     @test natural_po.base_voltage === PSY.IC.ABSENT
     @test PSY.PO._encode(natural_po) !== nothing
 
@@ -420,7 +415,7 @@ end
     bus2 = _export_bus(; number = 2, bustype = ACBusTypes.PQ)
     arc = Arc(; from = bus1, to = bus2)
     hvdc = TwoTerminalGenericHVDCLine(;
-        name = "hvdc1", available = true, active_power_flow = 0.5, arc = arc,
+        name = "hvdc1", available = true, arc = arc, active_power_setpoint = 0.5,
         rating = 1.0,
         reactive_power_limits_from = (min = -0.5, max = 0.5),
         reactive_power_limits_to = (min = -0.5, max = 0.5),
@@ -440,18 +435,18 @@ end
     refs[4] = hvdc
 
     natural_po = PSY.to_openapi(hvdc, refs, NU)
-    @test natural_po.active_power_flow == 50.0
+    @test natural_po.active_power_setpoint == 50.0
     @test natural_po.rating == 100.0
     @test natural_po.reactive_power_limits_to.max == 50.0
     @test natural_po.loss.value_curve.value.function_data.value.proportional_term == 0.01
 
     device_po = PSY.to_openapi(hvdc, refs, CU)
-    @test device_po.active_power_flow == 0.5
+    @test device_po.active_power_setpoint == 0.5
     @test device_po.rating == 1.0
 
     # A loss authored on the component base is written on that basis, not refused.
     hvdc_cu = TwoTerminalGenericHVDCLine(;
-        name = "hvdc_cu", available = true, active_power_flow = 0.5, arc = arc,
+        name = "hvdc_cu", available = true, arc = arc, active_power_setpoint = 0.5,
         rating = 1.0,
         reactive_power_limits_from = (min = -0.5, max = 0.5),
         reactive_power_limits_to = (min = -0.5, max = 0.5),
@@ -473,15 +468,15 @@ end
     # power base) is `r`/`l`/`c`'s own anchor and rides through untouched.
     dcbus1 = DCBus(; input_basis = u"CU",
         number = 1, name = "dcbus1", available = true,
-        magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1), base_voltage = 500.0,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 500.0,
     )
     dcbus2 = DCBus(; input_basis = u"CU",
         number = 2, name = "dcbus2", available = true,
-        magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1), base_voltage = 500.0,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 500.0,
     )
     arc = Arc(; from = dcbus1, to = dcbus2)
     tmodel = TModelHVDCLine(;
-        name = "tmodel1", available = true, active_power_flow = 0.5, arc = arc,
+        name = "tmodel1", available = true, arc = arc,
         r = 0.01, l = 0.02, c = 0.03,
         operational_flow_limit = (
             from_to = (min = 0.0, max = 1.0), to_from = (min = 0.0, max = 1.0),
@@ -504,13 +499,11 @@ end
     natural_po = PSY.to_openapi(tmodel, refs, NU)
     @test !hasfield(typeof(natural_po), :power_units)
     @test !hasfield(typeof(natural_po), :base_power)
-    @test natural_po.active_power_flow == 125.0
     @test natural_po.operational_flow_limit.from_to_max == 250.0
     @test natural_po.operational_flow_limit.to_from_max == 250.0
     @test natural_po.base_current == 0.2
 
     device_po = PSY.to_openapi(tmodel, refs, CU)
-    @test device_po.active_power_flow == 125.0
     @test device_po.operational_flow_limit.from_to_max == 250.0
     @test device_po.base_current == 0.2
 end
@@ -523,7 +516,7 @@ end
     area1 = Area(; name = "area1", input_basis = u"CU")
     area2 = Area(; name = "area2", input_basis = u"CU")
     interchange = AreaInterchange(;
-        name = "flow12", available = true, active_power_flow = 0.25,
+        name = "flow12", available = true, scheduled_transfer = 0.25,
         from_area = area1, to_area = area2,
         flow_limits = (from_to = 1.0, to_from = -1.0),
         input_basis = u"CU",
@@ -539,13 +532,13 @@ end
     refs[3] = interchange
 
     device_po = PSY.to_openapi(interchange, refs, CU)
-    @test device_po.active_power_flow == 0.25
+    @test device_po.scheduled_transfer == 0.25
     @test device_po.flow_limits.from_to == 1.0
     @test device_po.flow_limits.to_from == -1.0
     @test device_po.base_power == 100.0
 
     natural_po = PSY.to_openapi(interchange, refs, NU)
-    @test natural_po.active_power_flow == 25.0
+    @test natural_po.scheduled_transfer == 25.0
     @test natural_po.flow_limits.from_to == 100.0
     @test natural_po.flow_limits.to_from == -100.0
     @test natural_po.base_power == 100.0
@@ -556,8 +549,8 @@ end
     import_refs[2] = area2
     reimported =
         PSY.from_openapi(device_po, import_refs, CU)
-    @test get_active_power_flow(reimported, u"CU") ==
-          get_active_power_flow(interchange, u"SU")
+    @test get_scheduled_transfer(reimported, u"CU") ≈
+          get_scheduled_transfer(interchange, u"CU")
     @test get_flow_limits(reimported, u"CU") == get_flow_limits(interchange, u"SU")
 end
 
@@ -571,7 +564,7 @@ end
     )
     gen = ThermalStandard(;
         name = "gen1", available = true, status = OperationalStates.ONLINE, bus = bus,
-        active_power = 0.25, reactive_power = 0.05, rating = 0.5,
+        active_power_setpoint = 0.25, reactive_power_setpoint = 0.05, rating = 0.5,
         active_power_limits = (min = 0.05, max = 0.5),
         reactive_power_limits = (min = -0.25, max = 0.25),
         ramp_limits = (up = 0.1, down = 0.1), operation_cost = cost, base_power = 200.0,
@@ -598,7 +591,7 @@ end
     refs[3] = load
 
     gen_natural = PSY.to_openapi(gen, refs, NU)
-    @test gen_natural.active_power == 50.0
+    @test gen_natural.active_power_setpoint == 50.0
     @test gen_natural.rating == 100.0
     @test gen_natural.active_power_limits.min == 10.0
     @test gen_natural.active_power_limits.max == 100.0
@@ -609,7 +602,7 @@ end
     @test gen_natural.commitment_mode.value == "COMMITTED"
 
     gen_device = PSY.to_openapi(gen, refs, CU)
-    @test gen_device.active_power == 0.25
+    @test gen_device.active_power_setpoint == 0.25
     @test gen_device.rating == 0.5
 
     load_natural = PSY.to_openapi(load, refs, NU)
@@ -669,8 +662,8 @@ end
         ),
     )
     turbine = HydroTurbine(;
-        name = "turb1", available = true, bus = bus, active_power = 0.2,
-        reactive_power = 0.05,
+        name = "turb1", available = true, bus = bus, active_power_setpoint = 0.2,
+        reactive_power_setpoint = 0.05,
         rating = 0.5, active_power_limits = (min = 0.0, max = 0.5),
         reactive_power_limits = (min = -0.2, max = 0.2), base_power = 100.0,
         operation_cost = hydro_cost, powerhouse_elevation = 100.0,
@@ -681,8 +674,8 @@ end
         input_basis = u"CU",
     )
     ror = HydroDispatch(;
-        name = "ror1", available = true, bus = bus, active_power = 0.15,
-        reactive_power = 0.03,
+        name = "ror1", available = true, bus = bus, active_power_setpoint = 0.15,
+        reactive_power_setpoint = 0.03,
         rating = 0.4, prime_mover_type = PrimeMovers.HY,
         active_power_limits = (min = 0.0, max = 0.4),
         reactive_power_limits = (min = -0.15, max = 0.15),
@@ -697,22 +690,22 @@ end
         ),
     )
     wind = RenewableDispatch(;
-        name = "wind1", available = true, bus = bus, active_power = 0.25,
-        reactive_power = 0.05,
+        name = "wind1", available = true, bus = bus, active_power_setpoint = 0.25,
+        reactive_power_setpoint = 0.05,
         rating = 0.5, prime_mover_type = PrimeMovers.WT,
-        reactive_power_limits = (min = -0.2, max = 0.2), power_factor = 0.95,
+        reactive_power_limits = (min = -0.2, max = 0.2), power_factor_setpoint = 0.95,
         operation_cost = ren_cost, base_power = 100.0,
         input_basis = u"CU",
     )
     solar = RenewableNonDispatch(;
-        name = "solar1", available = true, bus = bus, active_power = 0.15,
-        reactive_power = 0.02,
-        rating = 0.3, prime_mover_type = PrimeMovers.PVe, power_factor = 0.98,
+        name = "solar1", available = true, bus = bus, active_power_setpoint = 0.15,
+        reactive_power_setpoint = 0.02,
+        rating = 0.3, prime_mover_type = PrimeMovers.PVe, power_factor_setpoint = 0.98,
         base_power = 100.0,
         input_basis = u"CU",
     )
     condenser = SynchronousCondenser(;
-        name = "syncon1", available = true, bus = bus, reactive_power = 0.05,
+        name = "syncon1", available = true, bus = bus, reactive_power_setpoint = 0.05,
         rating = 0.2,
         reactive_power_limits = (min = -0.2, max = 0.2), base_power = 100.0,
         active_power_losses = 0.01,
@@ -725,11 +718,12 @@ end
         storage_technology_type = StorageTech.LIB, storage_capacity = 2.0,
         storage_level_limits = (min = 0.0, max = 1.0),
         initial_storage_capacity_level = 0.5,
-        rating = 0.5, active_power = 0.1,
+        rating = 0.5, active_power_setpoint = 0.1,
         input_active_power_limits = (min = 0.0, max = 0.5),
         output_active_power_limits = (min = 0.0, max = 0.5),
         efficiency = (in = 0.9, out = 0.9),
-        reactive_power = 0.025, reactive_power_limits = (min = -0.25, max = 0.25),
+        reactive_power_setpoint = 0.025,
+        reactive_power_limits = (min = -0.25, max = 0.25),
         base_power = 200.0, operation_cost = storage_cost, conversion_factor = 1.0,
         storage_target = 0.5, cycle_limits = 10000,
         ramp_limits = (up = 0.5, down = 0.5),
@@ -753,34 +747,34 @@ end
     refs[7] = storage
 
     turbine_natural = PSY.to_openapi(turbine, refs, NU)
-    @test turbine_natural.active_power == 20.0
+    @test turbine_natural.active_power_setpoint == 20.0
     @test turbine_natural.rating == 50.0
     @test turbine_natural.turbine_type.value == "FRANCIS"
     @test turbine_natural.operation_cost.value.fixed == 1.0
 
     ror_natural = PSY.to_openapi(ror, refs, NU)
-    @test ror_natural.active_power == 15.0
+    @test ror_natural.active_power_setpoint == 15.0
     @test ror_natural.rating == 40.0
 
     wind_natural = PSY.to_openapi(wind, refs, NU)
-    @test wind_natural.active_power == 25.0
+    @test wind_natural.active_power_setpoint == 25.0
     @test wind_natural.rating == 50.0
     @test wind_natural.prime_mover_type.value == "WT"
-    @test wind_natural.power_factor == 0.95
+    @test wind_natural.power_factor_setpoint == 0.95
 
     solar_natural = PSY.to_openapi(solar, refs, NU)
-    @test solar_natural.active_power == 15.0
+    @test solar_natural.active_power_setpoint == 15.0
     @test solar_natural.rating == 30.0
 
     condenser_natural = PSY.to_openapi(condenser, refs, NU)
-    @test condenser_natural.reactive_power == 5.0
+    @test condenser_natural.reactive_power_setpoint == 5.0
     @test condenser_natural.rating == 20.0
     @test condenser_natural.active_power_losses == 1.0
 
     storage_natural = PSY.to_openapi(storage, refs, NU)
     @test storage_natural.storage_capacity == 400.0
     @test storage_natural.rating == 100.0
-    @test storage_natural.active_power == 20.0
+    @test storage_natural.active_power_setpoint == 20.0
     @test storage_natural.input_active_power_limits.max == 100.0
     @test storage_natural.reactive_power_limits.min == -50.0
     @test storage_natural.ramp_limits.up == 100.0
@@ -802,8 +796,8 @@ end
         ),
     )
     turbine = HydroTurbine(;
-        name = "turb1", available = true, bus = bus, active_power = 0.2,
-        reactive_power = 0.05,
+        name = "turb1", available = true, bus = bus, active_power_setpoint = 0.2,
+        reactive_power_setpoint = 0.05,
         rating = 0.5, active_power_limits = (min = 0.0, max = 0.5),
         reactive_power_limits = (min = -0.2, max = 0.2), base_power = 100.0,
         operation_cost = hydro_cost,
@@ -1109,10 +1103,10 @@ end
         out = PSY.to_openapi(sys; units = CU)
         gen_out = only(PSY.PC.get_components(out, "ThermalStandard"))
         @test gen_out.power_units.value == "COMPONENT_BASE"
-        @test gen_out.active_power == 50.0
+        @test gen_out.active_power_setpoint == 50.0
         @test gen_out.rating == 100.0
         gen_in = only(device_doc["components"]["ThermalStandard"])
-        @test gen_out.active_power === gen_in["active_power"]
+        @test gen_out.active_power_setpoint === gen_in["active_power_setpoint"]
         @test gen_out.rating === gen_in["rating"]
     end
 
@@ -1122,7 +1116,7 @@ end
         gen_out = only(PSY.PC.get_components(out, "ThermalStandard"))
         @test gen_out.power_units.value == "NATURAL_UNITS"
         gen_in = only(doc["components"]["ThermalStandard"])
-        @test gen_out.active_power ≈ gen_in["active_power"] rtol = 1e-15
+        @test gen_out.active_power_setpoint ≈ gen_in["active_power_setpoint"] rtol = 1e-15
         @test gen_out.rating ≈ gen_in["rating"] rtol = 1e-15
         load_out = only(PSY.PC.get_components(out, "PowerLoad"))
         load_in = only(doc["components"]["PowerLoad"])
@@ -1151,8 +1145,8 @@ end
         arc = Arc(; from = bus1, to = bus2)
         add_component!(sys, arc)
         line = Line(;
-            name = "line1", available = true, active_power_flow = 0.1,
-            reactive_power_flow = 0.02, arc = arc, r = 0.01, x = 0.1,
+            name = "line1", available = true,
+            arc = arc, r = 0.01, x = 0.1,
             b = (from = 0.0, to = 0.0), rating = 1.0,
             angle_limits = (min = -1.57, max = 1.57),
             input_basis = u"CU",
@@ -1202,21 +1196,21 @@ end
         bus1_po = PSY.PO.ACBus(;
             id = 3, number = 1, name = "bus1", available = true,
             bustype = PSY.PC.ACBusType("REF"),
-            angle = 0.0, magnitude = 1.0,
+
             voltage_limits = PSY.IC.MinMax(; min = 0.9, max = 1.1),
             base_voltage = 138.0, area = 1, load_zone = 2,
         )
         bus2_po = PSY.PO.ACBus(;
             id = 4, number = 2, name = "bus2", available = true,
             bustype = PSY.PC.ACBusType("PQ"),
-            angle = 0.0, magnitude = 1.0,
+
             voltage_limits = PSY.IC.MinMax(; min = 0.9, max = 1.1),
             base_voltage = 138.0, area = 1, load_zone = 2,
         )
         arc_po = PSY.PO.Arc(; id = 5, from_id = 3, to_id = 4)
         line_po = PSY.PO.Line(;
-            id = 6, name = "line1", available = true, active_power_flow = 10.0,
-            reactive_power_flow = 2.0, arc = 5, r = 0.01, x = 0.1, base_power = 100.0,
+            id = 6, name = "line1", available = true,
+            arc = 5, r = 0.01, x = 0.1, base_power = 100.0,
             power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
             b = PSY.IC.FromTo(; from = 0.0, to = 0.0), rating = 175.0,
             angle_limits = PSY.IC.MinMax(; min = -1.57, max = 1.57),
@@ -1435,7 +1429,6 @@ end
     refs[4] = vsc
 
     natural_po = PSY.to_openapi(vsc, refs, NU)
-    @test natural_po.active_power_flow == 50.0
     @test natural_po.rating == 200.0
     @test natural_po.rating_from == 200.0
     @test natural_po.reactive_power_limits_to.max == 100.0
@@ -1451,13 +1444,12 @@ end
     @test natural_po.g == 0.5
     @test natural_po.voltage_limits_from.max == 1.1
     @test natural_po.dc_control_to.value == "DC_VOLTAGE"
-    @test natural_po.ac_control_from.value == "AC_REACTIVE_POWER"
+    @test natural_po.ac_control_from.value == "AC_POWER_FACTOR"
     @test natural_po.converter_loss_to.power_units.value == "NATURAL_UNITS"
     @test natural_po.converter_loss_to.value_curve.value.function_data.value.quadratic_term ==
           0.01
 
     device_po = PSY.to_openapi(vsc, refs, CU)
-    @test device_po.active_power_flow == 0.5
     @test device_po.rating_from == 2.0
     @test device_po.dc_power_setpoint_from == 0.4
     @test device_po.dc_voltage_setpoint_to ≈ 204.0
@@ -1597,7 +1589,7 @@ end
 
 _export_thermal_gen(bus; name = "gen1") = ThermalStandard(;
     name = name, available = true, status = OperationalStates.ONLINE, bus = bus,
-    active_power = 0.4, reactive_power = 0.01, rating = 0.5,
+    active_power_setpoint = 0.4, reactive_power_setpoint = 0.01, rating = 0.5,
     prime_mover_type = PrimeMovers.ST, fuel = ThermalFuels.COAL,
     active_power_limits = (min = 0.0, max = 0.4),
     reactive_power_limits = (min = -0.3, max = 0.3),
@@ -1719,7 +1711,7 @@ end
 
 _cc_thermal_gen(bus, name, prime_mover) = ThermalStandard(;
     name = name, available = true, status = OperationalStates.ONLINE, bus = bus,
-    active_power = 0.0, reactive_power = 0.0, rating = 1.0,
+    active_power_setpoint = 0.0, reactive_power_setpoint = 0.0, rating = 1.0,
     active_power_limits = (min = 0.0, max = 1.0),
     reactive_power_limits = (min = -1.0, max = 1.0), ramp_limits = nothing,
     operation_cost = ThermalGenerationCost(nothing), base_power = 100.0,
@@ -2004,7 +1996,7 @@ end
             store_rows = store_rows, association_id_map = Dict(original_id => new_id),
         )
         gen_out = only(PSY.PC.get_components(doc, "ThermalStandard"))
-        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost_time_series ==
+        @test gen_out.operation_cost.value.variable_operation_cost.value.energy_input_cost.value.association_id ==
               new_id
 
         # A map in force that omits an emitted id is an error, not a fall-through.
@@ -2045,11 +2037,15 @@ end
         DuctFiring(; active_power_limits = (min = 0.0, max = 40.0),
             energy_input_curve = curve),
     )
+    set_operation_cost!(ct, ThermalGenerationCost(curve, 0.0, 0.0, 0.0))
 
     doc = PSY.to_openapi(sys)
     block_po =
         only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
-    @test block_po.hrsg_heat_loss == 15.0
+    heat_loss_po = block_po.hrsg_heat_loss
+    @test heat_loss_po.energy_input_units == "MMBtu"
+    @test heat_loss_po.value_curve.value.function_data.value.constant_term == 15.0
+    @test heat_loss_po.value_curve.value.function_data.value.proportional_term == 0.0
     duct_po = only(block_po.duct_firing)
     @test duct_po.unit_id == IS.get_id(ca)
     @test duct_po.active_power_limits.max == 40.0

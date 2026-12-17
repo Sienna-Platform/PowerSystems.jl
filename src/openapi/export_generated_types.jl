@@ -58,6 +58,9 @@ _complex_number_po(c) = IC.ComplexNumber(; real = real(c), imag = imag(c))
 
 _scale_optional_po(::Nothing, base) = IC.ABSENT
 _scale_optional_po(v, base) = v * base
+# A required-but-nullable wire field takes `null`, not an absent key.
+_scale_nullable_po(::Nothing, base) = nothing
+_scale_nullable_po(v, base) = v * base
 
 """`component_id`, but tolerant of a `nothing` field (e.g. `ACBus.area`/`load_zone`) —
 emits `IC.ABSENT` rather than `nothing`."""
