@@ -7,6 +7,11 @@ $(TYPEDFIELDS)
 
 An operational cost for hydro reservoirs including shortage and surplus costs for
 reservoir levels and spillage costs.
+
+The units of the costs depend on the reservoir model. For an energy reservoir, the level costs are
+in \$/MWh and the spillage cost is in \$/MWh. For a water reservoir, the spillage cost is in
+\$/((m3/s)·h). The water level costs are in \$ per unit of the level: \$/m for a head level,
+or \$/m3 for a volume level.
 """
 @kwdef mutable struct HydroReservoirCost <: OperationalCost
     "(default: 0) Cost incurred by the model for being short of the reservoir level target"

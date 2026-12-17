@@ -57,10 +57,11 @@ $(TYPEDFIELDS)
 
 A reserve product provided by devices already synchronized with the system.
 
-The procurement requirement is static unless a `"requirement"` time series is attached, in which
-case `requirement` acts as the scaling factor. Attach an Operating Reserve Demand Curve through
-`variable` to price the requirement rather than enforce it; [`has_demand_curve`](@ref) reports
-whether one is present.
+The procurement requirement is static unless a `"requirement"` time series is attached. The
+series holds the requirement in active power (MW or SU) and replaces `requirement`. It is not
+a profile that scales `requirement`. To price the requirement instead of enforcing it, attach an
+Operating Reserve Demand Curve through `variable`. [`has_demand_curve`](@ref) reports whether
+one is present.
 
 The `ReserveDirection` must be specified as [`ReserveUp`](@ref), [`ReserveDown`](@ref), or
 [`ReserveSymmetric`](@ref).
@@ -73,7 +74,7 @@ mutable struct OnlineReserve{T <: ReserveDirection, U <: IS.AbstractUnitSystem} 
     available::Bool
     "The saturation time frame in minutes to provide reserve contribution"
     time_frame::Float64
-    "The required quantity of the product in MW, scaled by a `\"requirement\"` time series when one is attached"
+    "The required quantity of the product in MW. A `\"requirement\"` time series, in active power (MW or SU), replaces it when attached"
     requirement::Float64
     # TODO DISCUSS: the ORDC `variable` is a Union of a static and a time-series-backed CostCurve
     # (absorbing the retired ReserveDemandCurve / ReserveDemandTimeSeriesCurve). Revisit later.
@@ -187,7 +188,7 @@ mutable struct OfflineReserve{U <: IS.AbstractUnitSystem} <: AbstractReserve
     available::Bool
     "The saturation time frame in minutes to provide reserve contribution"
     time_frame::Float64
-    "The required quantity of the product in MW, scaled by a `\"requirement\"` time series when one is attached"
+    "The required quantity of the product in MW. A `\"requirement\"` time series, in active power (MW or SU), replaces it when attached"
     requirement::Float64
     # TODO DISCUSS: see OnlineReserve.variable - the ORDC is a Union of a static and a
     # time-series-backed CostCurve. Revisit later.
