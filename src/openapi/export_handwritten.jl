@@ -675,9 +675,6 @@ end
 # COMPONENT_MVAR-on-system-base in both methods, so `NaturalUnit` delegates to
 # `ComponentBaseUnit`.
 
-_switched_admittance_setting_po(value, base_power) =
-    isnothing(value) ? nothing : value * base_power
-
 function to_openapi(shunt::SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentBaseUnit)
     base_power = get_base_power(refs)
     y_increase = [
@@ -692,7 +689,7 @@ function to_openapi(shunt::SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentBas
         number_engaged = get_number_engaged(shunt),
         number_of_steps = get_number_of_steps(shunt),
         y_increase = y_increase,
-        admittance_setting = _switched_admittance_setting_po(
+        admittance_setting = _scale_nullable_po(
             get_admittance_setting(shunt),
             base_power,
         ),

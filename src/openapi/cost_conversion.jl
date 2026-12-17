@@ -257,21 +257,18 @@ end
 # The wire states both units as keys of the schema's unit vocabulary: "MMBtu" and "USD/MMBtu"
 # for a heat content, "m3" and "USD/m3" for a volume.
 const _ENERGY_INPUT_UNIT_KEYS = Dict(
-    MMBtu => ("EnergyInput", "MMBtu"),
-    u"GJ" => ("EnergyInput", "GJ"),
-    u"L" => ("Volume", "L"),
-    u"m^3" => ("Volume", "m3"),
-    u"km^3" => ("Volume", "km3"),
+    MMBtu => "MMBtu",
+    u"GJ" => "GJ",
+    u"L" => "L",
+    u"m^3" => "m3",
+    u"km^3" => "km3",
 )
-const _COST_QUANTITY =
-    Dict("EnergyInput" => "CostPerEnergyInput", "Volume" => "CostPerVolume")
 const _ENERGY_INPUT_COST_UNIT_KEYS = Dict(
-    CommodityUnits.USD / u => (_COST_QUANTITY[q], "USD/" * k) for
-    (u, (q, k)) in _ENERGY_INPUT_UNIT_KEYS
+    CommodityUnits.USD / u => "USD/" * k for (u, k) in _ENERGY_INPUT_UNIT_KEYS
 )
 const _ENERGY_INPUT_UNITS_FROM_WIRE = merge(
-    Dict(k => u for (u, (_, k)) in _ENERGY_INPUT_UNIT_KEYS),
-    Dict(k => u for (u, (_, k)) in _ENERGY_INPUT_COST_UNIT_KEYS),
+    Dict(k => u for (u, k) in _ENERGY_INPUT_UNIT_KEYS),
+    Dict(k => u for (u, k) in _ENERGY_INPUT_COST_UNIT_KEYS),
 )
 
 _energy_unit_from_wire(raw::AbstractString) =
@@ -288,15 +285,15 @@ function _energy_unit_to_wire(keys::AbstractDict, u::Unitful.Units)
     haskey(keys, u) || throw(
         ArgumentError(
             "cannot export an EnergyInputCurve unit $u: it has no key in the schema unit vocabulary; expected one of " *
-            join(sort!([k for (_, k) in values(keys)]), ", "),
+            join(sort!(collect(values(keys))), ", "),
         ),
     )
     return keys[u]
 end
 _energy_input_units_to_wire(u::Unitful.Units) =
-    last(_energy_unit_to_wire(_ENERGY_INPUT_UNIT_KEYS, u))
+    _energy_unit_to_wire(_ENERGY_INPUT_UNIT_KEYS, u)
 _energy_input_cost_units_to_wire(u::Unitful.Units) =
-    last(_energy_unit_to_wire(_ENERGY_INPUT_COST_UNIT_KEYS, u))
+    _energy_unit_to_wire(_ENERGY_INPUT_COST_UNIT_KEYS, u)
 
 """Resolve the `energy_input_cost` choice. `store` is unused on the scalar branch, so a
 plain number converts with no active import at all."""
@@ -304,12 +301,11 @@ _energy_input_cost_fields(::Any, cost::Float64) = (cost, nothing)
 _energy_input_cost_fields(store, ref::PC.ScalarTimeSeriesReference) =
     (nothing, IS.get_time_series_key(store, ref.association_id))
 
-function convert_cost(f::PC.EnergyInputCurve, store)
-    value_curve =
-        convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), store)
-    vom_cost = _vom_cost(f.vom_cost)
-    energy_input_cost, energy_input_cost_time_series =
-        _energy_input_cost_fields(store, f.energy_input_cost.value)
+function _energy_input_curve(
+    f::PC.EnergyInputCurve,
+    value_curve,
+    (energy_input_cost, energy_input_cost_time_series),
+)
     return _with_power_units(f.power_units) do units
         EnergyInputCurve(;
             value_curve = value_curve,
@@ -321,48 +317,38 @@ function convert_cost(f::PC.EnergyInputCurve, store)
             startup_energy_input_offtake = _startup_energy_input_offtake(
                 f.startup_energy_input_offtake,
             ),
-            vom_cost = vom_cost,
+            vom_cost = _vom_cost(f.vom_cost),
             energy_input_type = _energy_input_type_from_wire(f.energy_input_type),
         )
     end
+end
+
+function convert_cost(f::PC.EnergyInputCurve, store)
+    value_curve =
+        convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), store)
+    return _energy_input_curve(
+        f,
+        value_curve,
+        _energy_input_cost_fields(store, f.energy_input_cost.value),
+    )
 end
 
 """Ambient form of `_energy_input_cost_fields`: the store is pulled only for a time series
 reference."""
 _energy_input_cost_fields_ambient(cost::Float64) = (cost, nothing)
 _energy_input_cost_fields_ambient(ref::PC.ScalarTimeSeriesReference) =
-    (
-        nothing,
-        IS.get_time_series_key(_current_import_store(), ref.association_id),
-    )
+    (nothing, IS.get_time_series_key(_current_import_store(), ref.association_id))
 
 """1-arg ambient form for callers with no `store` in hand (the generated per-device
-`from_openapi` methods — see `_current_import_store`). `value_curve` converts through the
-plain 1-arg `convert_cost` chain, exactly like `CostCurve`'s 1-arg form — a time-series-backed
-variant pulls the ambient store itself via its own 1-arg method, regardless of which form
-`energy_input_cost` takes. `energy_input_cost`/`energy_input_cost_time_series` resolve the same way: the store is
-only fetched when `energy_input_cost_time_series` is actually present, so a scalar `energy_input_cost` with a
-non-time-series value curve still converts with no active import bound at all."""
+`from_openapi` methods, see `_current_import_store`). A scalar `energy_input_cost` with a
+non-time-series value curve converts with no active import bound at all."""
 function convert_cost(f::PC.EnergyInputCurve)
     value_curve = convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"))
-    vom_cost = _vom_cost(f.vom_cost)
-    energy_input_cost, energy_input_cost_time_series =
-        _energy_input_cost_fields_ambient(f.energy_input_cost.value)
-    return _with_power_units(f.power_units) do units
-        EnergyInputCurve(;
-            value_curve = value_curve,
-            power_units = units,
-            energy_input_units = _energy_unit_from_wire(f.energy_input_units),
-            energy_input_cost_units = _energy_unit_from_wire(f.energy_input_cost_units),
-            energy_input_cost = energy_input_cost,
-            energy_input_cost_time_series = energy_input_cost_time_series,
-            startup_energy_input_offtake = _startup_energy_input_offtake(
-                f.startup_energy_input_offtake,
-            ),
-            vom_cost = vom_cost,
-            energy_input_type = _energy_input_type_from_wire(f.energy_input_type),
-        )
-    end
+    return _energy_input_curve(
+        f,
+        value_curve,
+        _energy_input_cost_fields_ambient(f.energy_input_cost.value),
+    )
 end
 
 _optional_cost_curve(::Nothing) = zero(CostCurve)

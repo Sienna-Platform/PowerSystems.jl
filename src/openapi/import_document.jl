@@ -463,11 +463,6 @@ end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
-"""`(min, max)` passed through unconverted, or `nothing` when absent. The plant's limits are in
-natural units on the wire and in the struct."""
-_hybrid_limits(::Union{Nothing, IC.Absent}) = nothing
-_hybrid_limits(m) = (min = Float64(m.min), max = Float64(m.max))
-
 # The plant carries no `power_units` or `base_power`: its interconnection fields are in
 # natural units on the wire and in the struct. Members arrive as `PlantAssociation` rows.
 function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
@@ -476,19 +471,15 @@ function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
         bus = resolve_ref(refs, po.bus, ACBus),
         operation_cost = _optional_market_bid(po.operation_cost),
         interconnection_rating = _or_default(po.interconnection_rating, nothing),
-        input_active_power_limits = _hybrid_limits(po.input_active_power_limits),
-        output_active_power_limits = _hybrid_limits(po.output_active_power_limits),
-        reactive_power_limits = _hybrid_limits(po.reactive_power_limits),
-        interconnection_efficiency = _opt_inout(po.interconnection_efficiency),
+        input_active_power_limits = _or_default(po.input_active_power_limits, nothing),
+        output_active_power_limits = _or_default(po.output_active_power_limits, nothing),
+        reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
+        interconnection_efficiency = _or_default(po.interconnection_efficiency, nothing),
     )
 end
 
 _optional_market_bid(::Union{Nothing, IC.Absent}) = nothing
 _optional_market_bid(cost) = convert_cost(cost)::MarketBidCost
-
-"""`(in, out)` passed through unconverted, or `nothing` when absent."""
-_opt_inout(::Union{Nothing, IC.Absent}) = nothing
-_opt_inout(m) = _from_wire(m)
 
 function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
@@ -527,9 +518,8 @@ function _duct_firing_from_openapi(
         haskey(duct_firing, unit_id) && error(
             "from_openapi: block $block_name has more than one duct firing for unit_id=$unit_id",
         )
-        limits = row.active_power_limits
         duct_firing[unit_id] = DuctFiring(;
-            active_power_limits = (min = Float64(limits.min), max = Float64(limits.max)),
+            active_power_limits = _from_wire(row.active_power_limits),
             energy_input_curve = convert_cost(row.energy_input_curve),
         )
     end

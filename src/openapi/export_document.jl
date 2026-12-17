@@ -537,64 +537,14 @@ end
 _group_association!(::Vector, ::Vector, ::SupplementalAttribute, ::Any, ::Int, ::Int) =
     nothing
 function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
+    plant_rows::Vector,
     ::Vector,
-    attr::ThermalPowerPlant,
+    attr::PowerPlant,
     entity,
     attr_id::Int,
     entity_id::Int,
 )
-    _push_plant_association!(plant_rows, get_shaft_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::HydroPowerPlant,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(plant_rows, get_penstock_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::RenewablePowerPlant,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(plant_rows, get_pcc_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::HybridPowerPlant,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(plant_rows, get_pcc_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::CombinedCycleFractional,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(
-        plant_rows,
-        get_operation_exclusion_map(attr),
-        entity,
-        attr_id,
-        entity_id,
-    )
+    _push_plant_association!(plant_rows, _group_map(attr), entity, attr_id, entity_id)
     return nothing
 end
 
