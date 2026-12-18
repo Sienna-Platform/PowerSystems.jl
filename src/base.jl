@@ -970,6 +970,10 @@ throws an `ArgumentError` and changes nothing.
 """
 function set_name!(sys::System, bus::Bus, name::AbstractString)
     arcs = collect(get_components(a -> get_from(a) === bus || get_to(a) === bus, Arc, sys))
+    if isempty(arcs)
+        set_name!(sys.data, bus, name)
+        return nothing
+    end
     stored = sys.data.components.data[Arc]
     renames = [(arc, get_name(arc), _arc_name_after_rename(arc, bus, name)) for arc in arcs]
     for (arc, _, new_name) in renames
