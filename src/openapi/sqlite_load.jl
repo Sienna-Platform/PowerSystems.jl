@@ -61,6 +61,37 @@ function _check_resolved_type_matches(resolved, declared_type, id)
     return nothing
 end
 
+_store_is_read_only(sys::System) = IS.is_read_only(IS.get_data_store(sys.data))
+
+"""
+A read-only store cannot take the rows that the document lists and the catalog lacks, so
+refuse the load with the cause instead of failing on the first write.
+"""
+function _check_read_only_store_has_associations(
+    sys::System,
+    doc::PC.SystemDocument,
+    stored_pairs::Set{Tuple{Int, Int}},
+)
+    _store_is_read_only(sys) || return
+    num_missing = 0
+    example = (0, 0)
+    for assoc in doc.supplemental_attribute_associations
+        pair = (Int(assoc.component_id), Int(assoc.attribute_id))
+        pair in stored_pairs && continue
+        num_missing += 1
+        example = pair
+    end
+    iszero(num_missing) && return
+    throw(
+        IS.DataFormatError(
+            "$num_missing of $(length(doc.supplemental_attribute_associations)) " *
+            "supplemental attribute associations in the document are not in the read-only " *
+            "time series catalog, for example (component_id, attribute_id) = $example. " *
+            "Write these rows into the catalog, or load without time_series_read_only.",
+        ),
+    )
+end
+
 """
 $(TYPEDSIGNATURES)
 
@@ -101,6 +132,7 @@ function load_supplemental_attribute_associations!(
         (Int(row.component_id), Int(row.attribute_id)) for
         row in IS.list_supplemental_attribute_association_rows(sys.data)
     )
+    _check_read_only_store_has_associations(sys, doc, stored_pairs)
     IS.begin_association_batch(sys.data) do
         for assoc in doc.supplemental_attribute_associations
             attribute_id = Int(assoc.attribute_id)
