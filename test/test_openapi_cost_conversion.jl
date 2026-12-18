@@ -646,6 +646,7 @@ end
                 u"MMBtu",
                 key,
                 u"USD/MMBtu",
+                EnergyInputType.FUEL,
             ),
             fixed = 0.0, start_up = 0.0, shut_down = 0.0,
         ),

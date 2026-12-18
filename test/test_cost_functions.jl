@@ -10,6 +10,7 @@
             u"MMBtu",
             4.0,
             u"USD/MMBtu",
+            EnergyInputType.FUEL,
         )
     @test sprint(show, "text/plain", fc) ==
           sprint(show, "text/plain", fc; context = :compact => false) ==
@@ -682,7 +683,9 @@ end
             IS.SingleTimeSeries(; name = "energy_input_cost", data = fuel_ta),
         )
     fuel = ThermalGenerationCost(
-        EnergyInputCurve(LinearCurve(1.0), u"MMBtu", fuel_key, u"USD/MMBtu"),
+        EnergyInputCurve(
+            LinearCurve(1.0), u"MMBtu", fuel_key, u"USD/MMBtu", EnergyInputType.FUEL,
+        ),
         0.0,
         0.0,
         0.0,

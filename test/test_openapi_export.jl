@@ -1909,7 +1909,9 @@ end
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", key, u"USD/MMBtu"), 0.0, 0.0,
+                EnergyInputCurve(
+                    LinearCurve(1.0), u"MMBtu", key, u"USD/MMBtu", EnergyInputType.FUEL,
+                ), 0.0, 0.0,
                 0.0,
             ),
         )
@@ -1959,7 +1961,10 @@ end
         set_operation_cost!(
             gen,
             ThermalGenerationCost(
-                EnergyInputCurve(LinearCurve(1.0), u"MMBtu", original_key, u"USD/MMBtu"),
+                EnergyInputCurve(
+                    LinearCurve(1.0), u"MMBtu", original_key, u"USD/MMBtu",
+                    EnergyInputType.FUEL,
+                ),
                 0.0, 0.0, 0.0,
             ),
         )
