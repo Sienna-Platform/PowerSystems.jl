@@ -183,6 +183,27 @@ get_active_power_limits(value::DuctFiring) = value.active_power_limits
 """Get [`DuctFiring`](@ref) `energy_input_curve`."""
 get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
 
+function _check_hrsg_heat_loss(name, curve::HeatLossCurve{LinearCurve, NaturalUnit})
+    fd = get_function_data(curve)
+    terms = (get_proportional_term(fd), get_constant_term(fd))
+    if !all(t -> isfinite(t) && t >= 0.0, terms)
+        throw(
+            ArgumentError(
+                "CombinedCycleBlock $name: hrsg_heat_loss terms must be finite and not negative; got $(get_value_curve(curve))",
+            ),
+        )
+    end
+    return
+end
+
+function _check_hrsg_heat_loss(name, curve)
+    throw(
+        ArgumentError(
+            "CombinedCycleBlock $name: hrsg_heat_loss must be a HeatLossCurve with a linear input-output curve on natural units (MW); got $(typeof(curve))",
+        ),
+    )
+end
+
 # A CT exhausts into one HRSG; listing it under two would count its exhaust twice.
 function _check_one_hrsg_per_ct(name, hrsg_ct_map)
     hrsgs_of = Dict{Int, Vector{Int}}()
@@ -210,9 +231,10 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: Factor for heat recovery to steam conversion
-- `hrsg_heat_loss::Float64`: Heat each HRSG of the block loses per hour for each committed CT
-  that feeds it, taken from the recovered heat. Finite and not negative, in the energy input
-  units of the block's unit curves, per hour.
+- `hrsg_heat_loss::HeatLossCurve`: Heat each HRSG of the block loses per hour, taken from the
+  recovered heat, as a function of the output of each committed CT that feeds it. It is a
+  linear input-output curve on natural units (MW) with finite, non-negative terms. The constant
+  term is the loss per committed CT. The proportional term is the loss per MW of its output.
 - `hrsg_ct_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs).
   Each CT exhausts into a single HRSG, so a CT id appears under one HRSG number only.
 - `hrsg_ca_map::Dict{Int, Vector{Int}}`: Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs).
@@ -221,11 +243,11 @@ For aggregate representations consider using [`CombinedCycleFractional`](@ref).
   Empty means no duct firing.
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
-mutable struct CombinedCycleBlock <: PowerPlant
+struct CombinedCycleBlock <: PowerPlant
     name::String
     configuration::CombinedCycleConfiguration.Value
     heat_recovery_to_steam_factor::Float64
-    hrsg_heat_loss::Float64
+    hrsg_heat_loss::HeatLossCurve{LinearCurve, NaturalUnit}
     hrsg_ct_map::Dict{Int, Vector{Int}}
     hrsg_ca_map::Dict{Int, Vector{Int}}
     duct_firing::Dict{Int, DuctFiring}
@@ -241,13 +263,7 @@ mutable struct CombinedCycleBlock <: PowerPlant
         duct_firing,
         internal,
     )
-        if !(isfinite(hrsg_heat_loss) && hrsg_heat_loss >= 0.0)
-            throw(
-                ArgumentError(
-                    "CombinedCycleBlock $name: hrsg_heat_loss must be finite and not negative; got $hrsg_heat_loss",
-                ),
-            )
-        end
+        _check_hrsg_heat_loss(name, hrsg_heat_loss)
         _check_one_hrsg_per_ct(name, hrsg_ct_map)
         return new(
             name,
@@ -267,7 +283,7 @@ function CombinedCycleBlock(
     name::String,
     configuration::CombinedCycleConfiguration.Value,
     heat_recovery_to_steam_factor::Float64,
-    hrsg_heat_loss::Float64,
+    hrsg_heat_loss::HeatLossCurve,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
     duct_firing::Dict{Int, DuctFiring},
@@ -294,7 +310,7 @@ function CombinedCycleBlock(
     name::String,
     configuration::String,
     heat_recovery_to_steam_factor::Float64,
-    hrsg_heat_loss::Float64,
+    hrsg_heat_loss::HeatLossCurve,
     hrsg_ct_map::Dict{String, <:Any},
     hrsg_ca_map::Dict{String, <:Any},
     duct_firing::Dict{Int, DuctFiring},
@@ -321,7 +337,7 @@ Construct a [`CombinedCycleBlock`](@ref).
 - `name::String`: Name of the combined cycle block
 - `configuration::CombinedCycleConfiguration.Value`: Configuration type of the combined cycle
 - `heat_recovery_to_steam_factor::Float64`: (default: `0.0`) Factor for heat recovery to steam conversion
-- `hrsg_heat_loss::Float64`: (default: `0.0`) Heat each HRSG loses per hour for each committed CT that feeds it
+- `hrsg_heat_loss::HeatLossCurve`: (default: zero loss in MMBtu) Heat each HRSG loses per hour as a function of the output of each committed CT that feeds it
 - `hrsg_ct_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CT unit ids (CTs as HRSG inputs)
 - `hrsg_ca_map::AbstractDict`: (default: empty dict) Mapping of HRSG numbers to CA unit ids (CAs as HRSG outputs)
 - `duct_firing::AbstractDict`: (default: empty dict) Steam turbine (CA) unit id to its [`DuctFiring`](@ref)
@@ -331,7 +347,7 @@ function CombinedCycleBlock(;
     name,
     configuration,
     heat_recovery_to_steam_factor = 0.0,
-    hrsg_heat_loss = 0.0,
+    hrsg_heat_loss = HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu),
     hrsg_ct_map::AbstractDict = Dict{Int, Vector{Int}}(),
     hrsg_ca_map::AbstractDict = Dict{Int, Vector{Int}}(),
     duct_firing::AbstractDict = Dict{Int, DuctFiring}(),
@@ -370,6 +386,23 @@ get_duct_firing(value::CombinedCycleBlock) = value.duct_firing
 has_duct_firing(block::CombinedCycleBlock, ca::ThermalGen) =
     haskey(block.duct_firing, IS.get_id(ca))
 
+"""Throw an `ArgumentError` unless the unit `id` is a steam turbine (CA) of `block`."""
+function _check_duct_firing_unit(
+    block::CombinedCycleBlock,
+    id::Int,
+    context::AbstractString,
+)
+    if !_in_group_map(get_hrsg_ca_map(block), id)
+        throw(
+            ArgumentError(
+                "$context: duct firing of block $(get_name(block)) names unit id $id, " *
+                "which is not a steam turbine (CA) of the block",
+            ),
+        )
+    end
+    return
+end
+
 """
 The [`DuctFiring`](@ref) of steam turbine `ca` in `block`. Throws when it has none; check
 with [`has_duct_firing`](@ref).
@@ -394,13 +427,7 @@ a steam turbine (CA) of `block`; add it with `add_supplemental_attribute!` first
 """
 function set_duct_firing!(block::CombinedCycleBlock, ca::ThermalGen, duct::DuctFiring)
     id = IS.get_id(ca)
-    if !_in_group_map(block.hrsg_ca_map, id)
-        throw(
-            ArgumentError(
-                "Generator $(get_name(ca)) is not a steam turbine (CA) of block $(get_name(block))",
-            ),
-        )
-    end
+    _check_duct_firing_unit(block, id, "set_duct_firing!")
     block.duct_firing[id] = duct
     return
 end
@@ -638,7 +665,6 @@ and MVAR.
   interconnection, in MVAR
 - `interconnection_efficiency::Union{Nothing, NamedTuple{(:in, :out), Tuple{Float64, Float64}}}`:
   Efficiency [0, 1] of the active power that flows in to and out of the plant at `bus`
-- `pcc_map::Dict{Int, Vector{Int}}`: Mapping of the PCC number to member ids. The only PCC number is 1
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems internal reference
 """
 struct HybridPowerPlant <: PowerPlant
@@ -653,15 +679,15 @@ struct HybridPowerPlant <: PowerPlant
         Nothing,
         NamedTuple{(:in, :out), Tuple{Float64, Float64}},
     }
-    pcc_map::Dict{Int, Vector{Int}}
     internal::InfrastructureSystemsInternal
 end
 
 """
-    HybridPowerPlant(; name, bus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency, pcc_map, internal)
+    HybridPowerPlant(; name, bus, operation_cost, interconnection_rating, input_active_power_limits, output_active_power_limits, reactive_power_limits, interconnection_efficiency, internal)
 
 Construct a [`HybridPowerPlant`](@ref). `name` and `bus` are required. The other fields default
-to `nothing`, an empty map, and a new internal reference.
+to `nothing` and a new internal reference. The members are the components that have the plant
+as a supplemental attribute. Use [`get_associated_components`](@ref) to read them.
 """
 function HybridPowerPlant(;
     name::String,
@@ -672,7 +698,6 @@ function HybridPowerPlant(;
     output_active_power_limits = nothing,
     reactive_power_limits = nothing,
     interconnection_efficiency = nothing,
-    pcc_map::AbstractDict = Dict{Int, Vector{Int}}(),
     internal::InfrastructureSystemsInternal = InfrastructureSystemsInternal(),
 )
     return HybridPowerPlant(
@@ -684,7 +709,6 @@ function HybridPowerPlant(;
         output_active_power_limits,
         reactive_power_limits,
         interconnection_efficiency,
-        pcc_map,
         internal,
     )
 end
@@ -705,10 +729,6 @@ get_output_active_power_limits(value::HybridPowerPlant) = value.output_active_po
 get_reactive_power_limits(value::HybridPowerPlant) = value.reactive_power_limits
 """Get [`HybridPowerPlant`](@ref) `interconnection_efficiency`."""
 get_interconnection_efficiency(value::HybridPowerPlant) = value.interconnection_efficiency
-"""Get [`HybridPowerPlant`](@ref) `pcc_map`."""
-get_pcc_map(value::HybridPowerPlant) = value.pcc_map
-"""Unit id -> PCC number, derived from `pcc_map`."""
-get_reverse_pcc_map(value::HybridPowerPlant) = _reverse_group_map(value.pcc_map)
 
 # Every plant type below groups its members the same way and differs only in which map
 # holds the grouping, what its numbers are called, and which components can be members.
@@ -717,13 +737,11 @@ get_reverse_pcc_map(value::HybridPowerPlant) = _reverse_group_map(value.pcc_map)
 _group_map(plant::ThermalPowerPlant) = plant.shaft_map
 _group_map(plant::HydroPowerPlant) = plant.penstock_map
 _group_map(plant::RenewablePowerPlant) = plant.pcc_map
-_group_map(plant::HybridPowerPlant) = plant.pcc_map
 _group_map(plant::CombinedCycleFractional) = plant.operation_exclusion_map
 
 _group_label(::ThermalPowerPlant) = "Shaft number"
 _group_label(::HydroPowerPlant) = "Penstock number"
 _group_label(::RenewablePowerPlant) = "PCC number"
-_group_label(::HybridPowerPlant) = "PCC number"
 _group_label(::CombinedCycleFractional) = "Exclusion group"
 
 _group_members(sys::System, plant::ThermalPowerPlant) =
@@ -732,8 +750,6 @@ _group_members(sys::System, plant::HydroPowerPlant) =
     get_associated_components(sys, plant; component_type = HydroGen)
 # A RenewablePowerPlant groups generators and storage alike, so it takes no type filter.
 _group_members(sys::System, plant::RenewablePowerPlant) =
-    get_associated_components(sys, plant)
-_group_members(sys::System, plant::HybridPowerPlant) =
     get_associated_components(sys, plant)
 _group_members(sys::System, plant::CombinedCycleFractional) =
     get_associated_components(sys, plant; component_type = ThermalGen)
@@ -766,33 +782,46 @@ function _attach_to_group!(sys::System, component, plant::PowerPlant, group_numb
 end
 
 function _detach_from_group!(sys::System, component, plant::PowerPlant)
-    id = IS.get_id(component)
-    groups = _group_indices(_group_map(plant), id)
-    if isempty(groups)
+    if !_is_member(component, plant)
         throw(
             IS.ArgumentError(
                 "$(get_name(component)) is not part of plant $(get_name(plant))",
             ),
         )
     end
-    _drop_from_group_map!(_group_map(plant), id, groups)
-    _drop_unit_group!(plant, id)
     IS.remove_supplemental_attribute!(sys.data, component, plant)
+    _forget_member!(plant, IS.get_id(component))
     return
 end
 
-"""
-Detach `component` from every plant it belongs to. Component removal calls this first:
-IS drops the associations on its own, which would leave the id behind in the plant maps.
-"""
-function _detach_from_plants!(sys::System, component::Component)
-    IS.throw_if_not_attached(sys.data.components, component)
-    IS._throw_if_read_only(sys.data.time_series_manager)
-    for plant in collect(get_supplemental_attributes(PowerPlant, component))
-        remove_supplemental_attribute!(sys, component, plant)
-    end
+_is_member(component, plant::PowerPlant) =
+    _in_group_map(_group_map(plant), IS.get_id(component))
+
+function _is_member(component, plant::CombinedCycleBlock)
+    id = IS.get_id(component)
+    return _in_group_map(plant.hrsg_ct_map, id) || _in_group_map(plant.hrsg_ca_map, id)
+end
+
+function _is_member(component, plant::HybridPowerPlant)
+    return any(p -> p === plant, get_supplemental_attributes(HybridPowerPlant, component))
+end
+
+"""Drop the id of a removed member from the group maps of `plant`."""
+function _forget_member!(plant::PowerPlant, id::Int)
+    group_map = _group_map(plant)
+    _drop_from_group_map!(group_map, id, _group_indices(group_map, id))
+    _drop_unit_group!(plant, id)
     return
 end
+
+function _forget_member!(plant::CombinedCycleBlock, id::Int)
+    _drop_from_group_map!(plant.hrsg_ct_map, id, _group_indices(plant.hrsg_ct_map, id))
+    _drop_from_group_map!(plant.hrsg_ca_map, id, _group_indices(plant.hrsg_ca_map, id))
+    delete!(plant.duct_firing, id)
+    return
+end
+
+_forget_member!(::HybridPowerPlant, ::Int) = nothing
 
 """Only a `HydroPowerPlant` carries unit groups."""
 _drop_unit_group!(::PowerPlant, ::Int) = nothing
@@ -920,8 +949,8 @@ _push_group_index!(component, attribute::HydroPowerPlant, group_index::Integer) 
     _push_to_group_map!(attribute.penstock_map, IS.get_id(component), group_index)
 _push_group_index!(component, attribute::RenewablePowerPlant, group_index::Integer) =
     _push_to_group_map!(attribute.pcc_map, IS.get_id(component), group_index)
-_push_group_index!(component, attribute::HybridPowerPlant, group_index::Integer) =
-    _push_to_group_map!(attribute.pcc_map, IS.get_id(component), group_index)
+"""A hybrid plant keeps no group map: every member shares its one interconnection."""
+_push_group_index!(::Any, ::HybridPowerPlant, ::Integer) = nothing
 _push_group_index!(component, attribute::CombinedCycleFractional, group_index::Integer) =
     _push_to_group_map!(
         attribute.operation_exclusion_map,
@@ -1050,21 +1079,36 @@ add_supplemental_attribute!(
 ) = _attach_to_group!(sys, component, attribute, pcc_number)
 
 """
-    add_supplemental_attribute!(sys::System, component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}, attribute::HybridPowerPlant)
+    add_supplemental_attribute!(sys::System, component::Component, attribute::HybridPowerPlant)
 
-Add a member to a [`HybridPowerPlant`](@ref). A hybrid power plant has one PCC, so the member
-joins PCC number 1.
+Add a thermal unit, renewable unit, storage, or load to a [`HybridPowerPlant`](@ref).
+The bus of the plant must be attached to `sys`. A component belongs to one hybrid plant at most.
 
 # Arguments
-- `sys::System`: The system containing the member
-- `component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}`: The member to add
+- `sys::System`: The system containing the component
+- `component::Component`: The thermal unit, renewable unit, storage, or load to add
 - `attribute::HybridPowerPlant`: The hybrid power plant
+
+# Throws
+- `ArgumentError`: If the component is of another type
+- `ArgumentError`: If the bus of the plant is not attached to `sys`
+- `ArgumentError`: If the component is already in a hybrid plant
 """
-add_supplemental_attribute!(
+function add_supplemental_attribute!(
     sys::System,
-    component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen},
+    component::Component,
     attribute::HybridPowerPlant,
-) = _attach_to_group!(sys, component, attribute, 1)
+)
+    _check_attachable(sys, component, attribute, nothing)
+    for existing in get_supplemental_attributes(HybridPowerPlant, component)
+        throw(
+            IS.ArgumentError(
+                "$(get_name(component)) is already part of hybrid plant $(get_name(existing))",
+            ),
+        )
+    end
+    return IS.add_supplemental_attribute!(sys.data, component, attribute)
+end
 
 """
     remove_supplemental_attribute!(sys::System, component::Union{ThermalGen, ElectricLoad, Storage, RenewableGen}, attribute::HybridPowerPlant)
@@ -1077,13 +1121,90 @@ remove_supplemental_attribute!(
     attribute::HybridPowerPlant,
 ) = _detach_from_group!(sys, component, attribute)
 
-"""
-    get_components_in_pcc(sys::System, plant::HybridPowerPlant, pcc_number::Int)
+_check_hybrid_group(::HybridPowerPlant, ::Nothing) = nothing
+function _check_hybrid_group(plant::HybridPowerPlant, group_indices::Vector{Int})
+    if group_indices != [1]
+        throw(
+            IS.ArgumentError(
+                "HybridPowerPlant $(get_name(plant)) has one group, 1; got group indices $group_indices",
+            ),
+        )
+    end
+    return
+end
 
-Get all members of a [`HybridPowerPlant`](@ref) at a PCC number. The only PCC number is 1.
+function _check_hybrid_member(
+    sys::System,
+    ::Union{ThermalGen, RenewableGen, Storage, ElectricLoad},
+    plant::HybridPowerPlant,
+)
+    throw_if_not_attached(get_bus(plant), sys)
+    return
+end
+
+function _check_hybrid_member(::System, component::Component, ::HybridPowerPlant)
+    throw(
+        IS.ArgumentError(
+            "$(nameof(typeof(component))) $(get_name(component)) is not supported in a HybridPowerPlant. Members are thermal units, renewable units, storage, and loads.",
+        ),
+    )
+end
+
 """
-get_components_in_pcc(sys::System, plant::HybridPowerPlant, pcc_number::Int) =
-    _get_components_in_group(sys, plant, pcc_number)
+The checks that both attach paths run before they attach: `add_supplemental_attribute!` and
+the document import. Most attributes need none.
+"""
+_check_attachable(::System, ::Any, ::SupplementalAttribute, ::Any) = nothing
+
+function _check_attachable(
+    sys::System,
+    component::Component,
+    plant::HybridPowerPlant,
+    group_indices,
+)
+    _check_hybrid_group(plant, group_indices)
+    _check_hybrid_member(sys, component, plant)
+    return
+end
+
+"""
+Throws ArgumentError if the bus of a [`HybridPowerPlant`](@ref) is not attached to `sys`.
+"""
+function check_hybrid_plant_buses(sys::System)
+    for plant in get_supplemental_attributes(HybridPowerPlant, sys)
+        bus = get_bus(plant)
+        if !is_attached(bus, sys)
+            throw(
+                IS.ArgumentError(
+                    "The bus $(get_name(bus)) of HybridPowerPlant $(get_name(plant)) is not attached to the system",
+                ),
+            )
+        end
+    end
+    return
+end
+
+"""
+A component belongs to one hybrid plant at most. The document import checks it after it
+attaches every attribute, because it cannot read the stored associations before.
+"""
+function _check_hybrid_memberships(sys::System)
+    owners = Dict{Int, String}()
+    for plant in get_supplemental_attributes(HybridPowerPlant, sys)
+        for member in get_associated_components(sys, plant)
+            id = IS.get_id(member)
+            if haskey(owners, id)
+                throw(
+                    IS.ArgumentError(
+                        "$(get_name(member)) is part of hybrid plants $(owners[id]) and $(get_name(plant))",
+                    ),
+                )
+            end
+            owners[id] = get_name(plant)
+        end
+    end
+    return
+end
 
 """
     remove_supplemental_attribute!(sys::System, component::ThermalGen, attribute::ThermalPowerPlant)
@@ -1245,27 +1366,11 @@ generator's id from the block's HRSG maps.
 - `component::ThermalGen`: The thermal generator to remove from the block
 - `attribute::CombinedCycleBlock`: The combined cycle block
 """
-function remove_supplemental_attribute!(
+remove_supplemental_attribute!(
     sys::System,
     component::ThermalGen,
     attribute::CombinedCycleBlock,
-)
-    id = IS.get_id(component)
-    ct_hrsgs = _group_indices(attribute.hrsg_ct_map, id)
-    ca_hrsgs = _group_indices(attribute.hrsg_ca_map, id)
-    if isempty(ct_hrsgs) && isempty(ca_hrsgs)
-        throw(
-            IS.ArgumentError(
-                "Generator $(get_name(component)) is not part of block $(get_name(attribute))",
-            ),
-        )
-    end
-    _drop_from_group_map!(attribute.hrsg_ct_map, id, ct_hrsgs)
-    _drop_from_group_map!(attribute.hrsg_ca_map, id, ca_hrsgs)
-    delete!(attribute.duct_firing, id)
-    IS.remove_supplemental_attribute!(sys.data, component, attribute)
-    return
-end
+) = _detach_from_group!(sys, component, attribute)
 
 """
     add_supplemental_attribute!(sys::System, component::ThermalGen, attribute::CombinedCycleFractional; exclusion_group::Int)

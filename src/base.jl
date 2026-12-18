@@ -979,8 +979,13 @@ Throws ArgumentError if the component is not stored.
 """
 function remove_component!(sys::System, component::T) where {T <: Component}
     check_component_removal(sys, component)
-    _detach_from_plants!(sys, component)
+    IS.throw_if_not_attached(sys.data.components, component)
+    id = IS.get_id(component)
+    plants = collect(get_supplemental_attributes(PowerPlant, component))
     IS.remove_component!(sys.data, component)
+    for plant in plants
+        _forget_member!(plant, id)
+    end
     handle_component_removal!(sys, component)
     return
 end
@@ -1017,10 +1022,9 @@ function remove_component!(
     name::AbstractString,
 ) where {T <: Component}
     if has_component(sys, T, name)
-        _detach_from_plants!(sys, get_component(T, sys, name))
+        return remove_component!(sys, get_component(T, sys, name))
     end
-    component = IS.remove_component!(T, sys.data, name)
-    handle_component_removal!(sys, component)
+    IS.remove_component!(T, sys.data, name)
     return
 end
 
@@ -2093,6 +2097,7 @@ function check(sys::System)
     critical_components_check(sys)
     adequacy_check(sys)
     check_subsystems(sys)
+    check_hybrid_plant_buses(sys)
     return
 end
 
@@ -2574,21 +2579,6 @@ function handle_component_addition!(sys::System, dyn_injector::DynamicInjection;
     return
 end
 
-function handle_component_addition!(
-    sys::System,
-    subsystem::StaticInjectionSubsystem;
-    kwargs...,
-)
-    for subcomponent in get_subcomponents(subsystem)
-        if is_attached(subcomponent, sys)
-            IS.mask_component!(sys.data, subcomponent)
-            copy_subcomponent_time_series!(subsystem, subcomponent)
-        else
-            IS.add_masked_component!(sys.data, subcomponent)
-        end
-    end
-end
-
 function _handle_branch_addition_common!(sys::System, component::Branch)
     # If this arc is already attached to the system, assign it to the branch.
     # Else, add it to the system.
@@ -2662,15 +2652,6 @@ function handle_component_removal!(sys::System, hub::TradingHub)
     _handle_component_removal_common!(hub)
     for vp in get_components(VirtualParticipant, sys)
         _remove_trading_hub!(vp, hub)
-    end
-end
-
-function handle_component_removal!(sys::System, component::StaticInjectionSubsystem)
-    _handle_component_removal_common!(component)
-    subcomponents = collect(get_subcomponents(component))
-    for subcomponent in subcomponents
-        clear_units!(subcomponent)
-        IS.remove_masked_component!(sys.data, subcomponent)
     end
 end
 

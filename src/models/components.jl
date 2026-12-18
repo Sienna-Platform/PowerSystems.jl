@@ -597,16 +597,17 @@ _loss_x_category(units) = throw(
 )
 
 # Energy input has no per-unit base whatever its unit; checked only so `u"MW*hr"` can't pass.
-_energy_input_category(::typeof(MMBtu)) = nothing
-_energy_input_category(::typeof(u"GJ")) = nothing
-_energy_input_category(::typeof(u"L")) = nothing
-_energy_input_category(::typeof(u"m^3")) = nothing
-_energy_input_category(::typeof(u"km^3")) = nothing
-_energy_input_category(units) = throw(
-    ArgumentError(
-        "an EnergyInputCurve's energy_input_units must be u\"MMBtu\", u\"GJ\", u\"L\", u\"m^3\" or u\"km^3\" to rebase; got $units",
-    ),
-)
+function _energy_input_category(units)
+    if !haskey(_ENERGY_INPUT_UNIT_KEYS, units)
+        throw(
+            ArgumentError(
+                "an EnergyInputCurve's energy_input_units must be one of " *
+                "$(join(keys(_ENERGY_INPUT_UNIT_KEYS), ", ")) to rebase; got $units",
+            ),
+        )
+    end
+    return nothing
+end
 
 # `NU` needs no component: its base is 1.0 by definition.
 _axis_base_value(_, ::UnitCategory, ::NaturalUnit) = 1.0

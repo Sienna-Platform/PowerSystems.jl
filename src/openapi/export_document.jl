@@ -87,7 +87,7 @@ function to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs)
         name = get_name(plant),
         unit_group_map = PO.HydroPowerPlantUnitGroupMap(;
             additional_properties = Dict{String, Vector{Int64}}(
-                string(k) => v for (k, v) in get_unit_group_map(plant)
+                string(k) => copy(v) for (k, v) in get_unit_group_map(plant)
             ),
         ),
     )
@@ -125,7 +125,7 @@ function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
-        hrsg_heat_loss = _hrsg_heat_loss_to_openapi(block, refs),
+        hrsg_heat_loss = _hrsg_heat_loss_to_openapi(get_hrsg_heat_loss(block)),
         duct_firing = [
             _duct_firing_to_openapi(block, unit_id, duct, refs) for
             (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)
@@ -133,22 +133,11 @@ function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
     )
 end
 
-# The wire states the loss as a curve with its energy unit. PSY holds a constant in the energy
-# input units of the block's CT unit curves, so the unit comes from the first CT.
-function _hrsg_heat_loss_to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
-    loss = get_hrsg_heat_loss(block)
-    if iszero(loss)
-        return IC.ABSENT
-    end
-    ct_ids = sort!(reduce(vcat, values(get_hrsg_ct_map(block)); init = Int[]))
-    isempty(ct_ids) && error(
-        "to_openapi: block $(get_name(block)) has hrsg_heat_loss but no CT unit to take its energy unit from",
-    )
-    units = get_energy_input_units(_validate_energy_input_curve(refs[first(ct_ids)]))
+function _hrsg_heat_loss_to_openapi(curve::HeatLossCurve)
     return PC.HeatLossCurve(;
-        power_units = _power_units_string(NaturalUnit()),
-        energy_input_units = _energy_input_units_to_wire(units),
-        value_curve = PC.LossValueCurve(convert_cost_to_openapi(LinearCurve(0.0, loss))),
+        power_units = _power_units_string(get_power_units(curve)),
+        energy_input_units = _energy_input_units_to_wire(get_energy_input_units(curve)),
+        value_curve = PC.LossValueCurve(convert_cost_to_openapi(get_value_curve(curve))),
     )
 end
 
@@ -163,10 +152,7 @@ function _duct_firing_to_openapi(
         "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
         "which is not an exported component",
     )
-    _in_group_map(get_hrsg_ca_map(block), unit_id) || error(
-        "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
-        "which is not a steam turbine (CA) of the block",
-    )
+    _check_duct_firing_unit(block, unit_id, "to_openapi")
     return PO.DuctFiring(;
         unit_id = unit_id,
         active_power_limits = _minmax_po(get_active_power_limits(duct)),
@@ -277,9 +263,9 @@ end
 """Enumerate the live instances of a `DOCUMENT_PLAN` type. `TransformerCircuit` is a
 `DeviceParameter` embedded in its owning transformer, never a standalone System component,
 so it enumerates through the owners — both `TwoWindingTransformer` (one circuit) and
-`ThreeWindingTransformer` (three, via `get_circuits`). A `HybridSystem`'s subcomponents are
-masked out of the System's own enumeration but are still exported by id, so the masked
-container is walked alongside the live one."""
+`ThreeWindingTransformer` (three, via `get_circuits`). A masked component is out of the
+System's own enumeration but is still exported by id, so the masked container is walked
+alongside the live one."""
 _plan_components(sys::System, ::Type{T}) where {T} = Iterators.flatten((
     get_components(T, sys),
     IS.get_masked_components(T, sys.data),
@@ -536,6 +522,7 @@ end
 # reverse of the plant-family `_attach_attribute!` dispatch on import. A plain attribute
 # (`EmissionsData`, `GeographicInfo`, the `Outage` types) gets no group row at all, which is
 # why this dispatches on the attribute type rather than on some separate "has a group" flag.
+# A hybrid plant has one PCC, so each member writes `group_index = 1`.
 # `_group_indices` is used rather than the public reverse-map getters, which build a whole
 # dict per call and would make this walk quadratic.
 _group_association!(::Vector, ::Vector, ::SupplementalAttribute, ::Any, ::Int, ::Int) =
@@ -549,6 +536,21 @@ function _group_association!(
     entity_id::Int,
 )
     _push_plant_association!(plant_rows, _group_map(attr), entity, attr_id, entity_id)
+    return nothing
+end
+
+function _group_association!(
+    plant_rows::Vector,
+    ::Vector,
+    ::HybridPowerPlant,
+    ::Any,
+    attr_id::Int,
+    entity_id::Int,
+)
+    push!(
+        plant_rows,
+        PO.PlantAssociation(; plant_id = attr_id, entity_id = entity_id, group_index = 1),
+    )
     return nothing
 end
 

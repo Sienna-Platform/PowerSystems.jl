@@ -158,6 +158,7 @@ function load_supplemental_attribute_associations!(
             )
         end
     end
+    _check_hybrid_memberships(sys)
     for assoc in doc.service_associations
         service_id = Int(assoc.service_id)
         entity_id = Int(assoc.entity_id)

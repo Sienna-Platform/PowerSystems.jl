@@ -255,7 +255,6 @@ supports_reactive_power(d::FACTSControlDevice) = _facts_is_active(d)
 supports_voltage_control(::Generator) = true
 supports_voltage_control(::Source) = true
 supports_voltage_control(::Storage) = true
-supports_voltage_control(::StaticInjectionSubsystem) = true
 
 supports_voltage_control(d::FACTSControlDevice) = _facts_is_active(d)
 

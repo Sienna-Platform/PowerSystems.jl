@@ -49,9 +49,8 @@ container. Do not add zip or archive dependencies here.
 
 **What the document forms lose:** subsystem membership, which only `sienna_extras.json` carries —
 `_warn_on_document_data_loss` warns (never errors) from the document forms only. Frequency
-survives both. Masked components survive both but are **derived, not recorded**:
-`handle_component_addition!(sys, ::StaticInjectionSubsystem)` re-masks on import. Do not add a
-list for them — that would give one truth two writers.
+survives both. The document does not record masked components, and no PSY type masks one. Do not
+add a list for them — that would give one truth two writers.
 
 **Deleted, stays deleted:** `src/data_format_conversions.jl`, `DATA_FORMAT_VERSION`,
 `_post_deserialize_handling`, `from_dict(::Type{System}, …)`, `deserialize_components!`,

@@ -415,10 +415,42 @@ function _check_converter_terminal(
     return dc_ok && ac_ok
 end
 
+_regulated_bus(own_bus::ACBus, ::Nothing) = own_bus
+_regulated_bus(::ACBus, remote_bus::ACBus) = remote_bus
+
+function _check_regulated_voltage_setpoint(
+    owner::AbstractString,
+    mode_field::AbstractString,
+    mode,
+    own_bus::ACBus,
+    remote_bus,
+)
+    regulated_bus = _regulated_bus(own_bus, remote_bus)
+    if isnothing(get_voltage_setpoint(regulated_bus))
+        @error "$owner: $mode_field = $mode requires voltage_setpoint of regulated bus $(get_name(regulated_bus)), which is nothing." _group =
+            IS.LOG_GROUP_PARSING maxlog = PS_MAX_LOG
+        return false
+    end
+    return true
+end
+
 function validate_component_with_system(vsc::TwoTerminalVSCLine, ::System)
     owner = "TwoTerminalVSCLine $(get_name(vsc))"
     from_ok = _check_converter_terminal(owner, vsc, "_from")
     to_ok = _check_converter_terminal(owner, vsc, "_to")
+    arc = get_arc(vsc)
+    if get_ac_control_from(vsc) == VSCACControlModes.AC_VOLTAGE
+        from_ok &= _check_regulated_voltage_setpoint(
+            owner, "ac_control_from", VSCACControlModes.AC_VOLTAGE,
+            get_from(arc), get_remote_regulated_bus_from(vsc),
+        )
+    end
+    if get_ac_control_to(vsc) == VSCACControlModes.AC_VOLTAGE
+        to_ok &= _check_regulated_voltage_setpoint(
+            owner, "ac_control_to", VSCACControlModes.AC_VOLTAGE,
+            get_to(arc), get_remote_regulated_bus_to(vsc),
+        )
+    end
     return from_ok && to_ok
 end
 
@@ -438,17 +470,23 @@ function validate_component_with_system(line::TModelHVDCLine, ::System)
 end
 
 const CONVERTER_DC_TARGET_MODES =
-    Set([VSCDCControlModes.DC_VOLTAGE, VSCDCControlModes.DC_VOLTAGE_DROOP])
+    (VSCDCControlModes.DC_VOLTAGE, VSCDCControlModes.DC_VOLTAGE_DROOP)
 
 function validate_component_with_system(conv::InterconnectingConverter, ::System)
     owner = "InterconnectingConverter $(get_name(conv))"
     is_valid = _check_converter_terminal(owner, conv, "", CONVERTER_DC_SETPOINT_FIELDS)
     mode = get_dc_control(conv)
-    if mode in CONVERTER_DC_TARGET_MODES &&
-       isnothing(get_voltage_setpoint(get_dc_bus(conv), u"CU"))
-        @error "$owner: dc_control = $mode requires voltage_setpoint of dc_bus $(get_name(get_dc_bus(conv))), which is nothing." _group =
+    dc_bus = get_dc_bus(conv)
+    if mode in CONVERTER_DC_TARGET_MODES && isnothing(get_voltage_setpoint(dc_bus, u"CU"))
+        @error "$owner: dc_control = $mode requires voltage_setpoint of dc_bus $(get_name(dc_bus)), which is nothing." _group =
             IS.LOG_GROUP_PARSING maxlog = PS_MAX_LOG
         is_valid = false
+    end
+    if get_ac_control(conv) == VSCACControlModes.AC_VOLTAGE
+        is_valid &= _check_regulated_voltage_setpoint(
+            owner, "ac_control", VSCACControlModes.AC_VOLTAGE,
+            get_bus(conv), get_remote_regulated_bus(conv),
+        )
     end
     return is_valid
 end
@@ -463,6 +501,12 @@ function validate_component_with_system(cond::SynchronousCondenser, ::System)
         @error "$owner: control_mode = FIXED requires reactive_power_setpoint, which is nothing." _group =
             IS.LOG_GROUP_PARSING maxlog = PS_MAX_LOG
         is_valid = false
+    end
+    if get_control_mode(cond) == SynchronousCondenserControlMode.VOLTAGE
+        is_valid &= _check_regulated_voltage_setpoint(
+            owner, "control_mode", SynchronousCondenserControlMode.VOLTAGE,
+            get_bus(cond), get_remote_regulated_bus(cond),
+        )
     end
     return is_valid
 end

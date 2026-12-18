@@ -491,13 +491,15 @@ function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     )
 end
 
-_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = 0.0
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) =
+    HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu)
+
 function _hrsg_heat_loss_from_wire(curve::PC.HeatLossCurve)
-    loss = _hvdc_loss_curve(_unwrap_oneof(curve.value_curve))
-    iszero(get_proportional_term(get_function_data(loss))) || error(
-        "from_openapi: hrsg_heat_loss must be a constant curve; PSY holds a constant per committed CT",
+    return HeatLossCurve(
+        _hvdc_loss_curve(_unwrap_oneof(curve.value_curve)),
+        _power_units_marker("HeatLossCurve", "", curve.power_units),
+        _energy_unit_from_wire(_ENERGY_INPUT_QUANTITY_FROM_WIRE, curve.energy_input_units),
     )
-    return Float64(get_constant_term(get_function_data(loss)))
 end
 
 _duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
@@ -534,22 +536,24 @@ _finish_plant_import!(::OpenAPIRefs, po) = nothing
 function _finish_plant_import!(refs::OpenAPIRefs, po::PO.CombinedCycleBlock)
     block = refs[Int(po.id)]
     for unit_id in keys(get_duct_firing(block))
-        _in_group_map(get_hrsg_ca_map(block), unit_id) || error(
-            "from_openapi: duct firing of block $(get_name(block)) names unit id " *
-            "$unit_id, which is not a steam turbine (CA) of the block",
-        )
+        _check_duct_firing_unit(block, unit_id, "from_openapi")
     end
-    _rebase_hrsg_heat_loss!(refs, block, po.hrsg_heat_loss)
     return nothing
 end
 
 function _finish_plant_import!(refs::OpenAPIRefs, po::PO.HydroPowerPlant)
     plant = refs[Int(po.id)]
+    seen = Set{Int}()
     for (group, ids) in get_unit_group_map(plant), id in ids
         _is_penstock_turbine(refs, plant, id) || error(
             "from_openapi: unit group $group of plant $(get_name(plant)) names id $id, " *
             "which is not a HydroTurbine on a penstock of the plant",
         )
+        id in seen && error(
+            "from_openapi: plant $(get_name(plant)) names turbine id $id in more than one " *
+            "unit group position; a turbine belongs to at most one unit group",
+        )
+        push!(seen, id)
     end
     return nothing
 end
@@ -557,35 +561,10 @@ end
 function _is_penstock_turbine(refs::OpenAPIRefs, plant::HydroPowerPlant, id::Int)
     has_ref(refs, id) || return false
     _is_hydro_turbine(refs[id]) || return false
-    return !isempty(_group_indices(get_penstock_map(plant), id))
+    return _in_group_map(get_penstock_map(plant), id)
 end
 _is_hydro_turbine(::HydroTurbine) = true
 _is_hydro_turbine(_) = false
-
-# The wire states the constant with its energy unit. The struct holds it in the energy input
-# units of the CT unit curves, so a different wire unit converts to that one.
-_rebase_hrsg_heat_loss!(::OpenAPIRefs, ::CombinedCycleBlock, ::Union{Nothing, IC.Absent}) =
-    nothing
-
-function _rebase_hrsg_heat_loss!(
-    refs::OpenAPIRefs,
-    block::CombinedCycleBlock,
-    curve::PC.HeatLossCurve,
-)
-    ct_ids = sort!(reduce(vcat, values(get_hrsg_ct_map(block)); init = Int[]))
-    isempty(ct_ids) && error(
-        "from_openapi: block $(get_name(block)) has hrsg_heat_loss but no CT unit to take its energy unit from",
-    )
-    wire_units =
-        _energy_unit_from_wire(_ENERGY_INPUT_QUANTITY_FROM_WIRE, curve.energy_input_units)
-    ct_units = get_energy_input_units(_validate_energy_input_curve(refs[first(ct_ids)]))
-    Unitful.dimension(wire_units) == Unitful.dimension(ct_units) || error(
-        "from_openapi: block $(get_name(block)) hrsg_heat_loss is in $wire_units, " *
-        "which cannot convert to the $ct_units of its CT unit curves",
-    )
-    block.hrsg_heat_loss *= ustrip(ct_units, 1.0 * wire_units)
-    return nothing
-end
 
 function from_openapi(po::PO.CombinedCycleFractional, ::OpenAPIRefs)
     return CombinedCycleFractional(;
@@ -665,6 +644,7 @@ function _attach_attribute!(
     attribute,
     group_indices,
 )
+    _check_attachable(sys, component, attribute, group_indices)
     pair = (IS.get_id(component), IS.get_id(attribute))
     if pair in stored_pairs
         IS.attach_supplemental_attribute!(

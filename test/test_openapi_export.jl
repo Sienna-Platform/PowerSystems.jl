@@ -4,10 +4,16 @@
 # struct's fields, including the exact inverted unit-conversion numbers. The round-trip
 # assertions follow the exact specification.
 
-_export_bus(; number = 1, area = nothing, load_zone = nothing, bustype = ACBusTypes.REF) =
+_export_bus(;
+    number = 1,
+    area = nothing,
+    load_zone = nothing,
+    bustype = ACBusTypes.REF,
+    voltage_setpoint = nothing,
+) =
     ACBus(; input_basis = u"CU",
         number = number, name = "bus$number", available = true, bustype = bustype,
-        voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1), voltage_setpoint = voltage_setpoint,
         base_voltage = 138.0, area = area, load_zone = load_zone,
     )
 
@@ -1457,7 +1463,7 @@ end
 end
 
 @testset "OpenAPI export converters: TwoTerminalVSCLine AC_VOLTAGE mode" begin
-    bus1 = _export_bus(; number = 1)
+    bus1 = _export_bus(; number = 1, voltage_setpoint = 1.02)
     bus2 = _export_bus(; number = 2, bustype = ACBusTypes.PQ)
     arc = Arc(; from = bus1, to = bus2)
     vsc = _export_vsc(
@@ -1513,7 +1519,7 @@ end
     # row must carry both bases (not just convert the setpoints through them) for a
     # PSY→doc→PSY round trip to reproduce the same PSY values back.
     for units in (NU, CU)
-        bus1 = _export_bus(; number = 1)
+        bus1 = _export_bus(; number = 1, voltage_setpoint = 1.02)
         bus2 = _export_bus(; number = 2, bustype = ACBusTypes.PQ)
         arc = Arc(; from = bus1, to = bus2)
         vsc = _export_vsc(
@@ -2010,6 +2016,10 @@ end
     end
 end
 
+_is_block_po(::PSY.PO.CombinedCycleBlock) = true
+_is_block_po(_) = false
+_block_po(doc) = only(filter(_is_block_po, doc.supplemental_attributes))
+
 @testset "OpenAPI export: combined cycle duct firing and HRSG heat loss" begin
     bus = _export_bus(; number = 1)
     ct = _cc_thermal_gen(bus, "CT", PrimeMovers.CT)
@@ -2022,7 +2032,7 @@ end
         name = "block",
         configuration = CombinedCycleConfiguration.SeparateShaftCombustionSteam,
         heat_recovery_to_steam_factor = 0.6,
-        hrsg_heat_loss = 15.0,
+        hrsg_heat_loss = HeatLossCurve(LinearCurve(0.5, 15.0), NaturalUnit(), u"MMBtu"),
     )
     add_supplemental_attribute!(sys, ct, block; hrsg_number = 1)
     add_supplemental_attribute!(sys, ca, block; hrsg_number = 1)
@@ -2040,12 +2050,11 @@ end
     set_operation_cost!(ct, ThermalGenerationCost(curve, 0.0, 0.0, 0.0))
 
     doc = PSY.to_openapi(sys)
-    block_po =
-        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    block_po = _block_po(doc)
     heat_loss_po = block_po.hrsg_heat_loss
     @test heat_loss_po.energy_input_units == "MMBtu"
     @test heat_loss_po.value_curve.value.function_data.value.constant_term == 15.0
-    @test heat_loss_po.value_curve.value.function_data.value.proportional_term == 0.0
+    @test heat_loss_po.value_curve.value.function_data.value.proportional_term == 0.5
     duct_po = only(block_po.duct_firing)
     @test duct_po.unit_id == IS.get_id(ca)
     @test duct_po.active_power_limits.max == 40.0
@@ -2053,7 +2062,11 @@ end
     function check_block(restored_sys)
         restored = only(get_supplemental_attributes(CombinedCycleBlock, restored_sys))
         ca2 = get_component(ThermalStandard, restored_sys, "CA")
-        @test get_hrsg_heat_loss(restored) == 15.0
+        loss = get_hrsg_heat_loss(restored)
+        @test get_constant_term(get_function_data(loss)) == 15.0
+        @test get_proportional_term(get_function_data(loss)) == 0.5
+        @test get_energy_input_units(loss) == u"MMBtu"
+        @test get_power_units(loss) == NaturalUnit()
         @test get_heat_recovery_to_steam_factor(restored) == 0.6
         duct = get_duct_firing(restored, ca2)
         @test get_active_power_limits(duct) == (min = 0.0, max = 40.0)
@@ -2081,7 +2094,7 @@ end
 end
 
 function _cc_block_system(;
-    hrsg_heat_loss = 15.0,
+    hrsg_heat_loss = HeatLossCurve(LinearCurve(0.0, 15.0), NaturalUnit(), u"MMBtu"),
     ct_units = u"MMBtu",
     cost_units = u"USD/MMBtu",
 )
@@ -2108,7 +2121,7 @@ function _cc_block_system(;
     return sys, ct, ca, block, curve
 end
 
-function _replace_block_po!(doc, block_po, ; overrides...)
+function _replace_block_po!(doc, block_po; overrides...)
     index = findfirst(a -> a === block_po, doc.supplemental_attributes)
     doc.supplemental_attributes[index] = PSY._po_with(block_po; overrides...)
     return nothing
@@ -2133,7 +2146,7 @@ end
 
 @testset "OpenAPI export: duct firing unit must be a steam turbine of the block" begin
     sys, ct, _, block, curve = _cc_block_system()
-    block.duct_firing[IS.get_id(ct)] = DuctFiring(;
+    get_duct_firing(block)[IS.get_id(ct)] = DuctFiring(;
         active_power_limits = (min = 0.0, max = 40.0), energy_input_curve = curve,
     )
     @test_throws r"not a steam turbine \(CA\)" PSY.to_openapi(sys)
@@ -2147,8 +2160,7 @@ end
             energy_input_curve = curve),
     )
     doc = PSY.to_openapi(sys)
-    block_po =
-        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    block_po = _block_po(doc)
     duct_po = only(block_po.duct_firing)
     _replace_block_po!(
         doc, block_po;
@@ -2159,23 +2171,35 @@ end
     @test_throws r"not a steam turbine \(CA\)" PSY.from_openapi(System, doc)
 end
 
-@testset "OpenAPI import: hrsg_heat_loss converts to the CT energy input unit" begin
+@testset "OpenAPI import: hrsg_heat_loss keeps its own units" begin
     sys, _, _, _, _ = _cc_block_system()
     doc = PSY.to_openapi(sys)
-    block_po =
-        only(filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes))
+    block_po = _block_po(doc)
     gj = PSY._po_with(block_po.hrsg_heat_loss; energy_input_units = "GJ")
     _replace_block_po!(doc, block_po; hrsg_heat_loss = gj)
     restored =
         only(get_supplemental_attributes(CombinedCycleBlock, PSY.from_openapi(System, doc)))
-    @test get_hrsg_heat_loss(restored) ≈ 15.0 * ustrip(u"MMBtu", 1.0 * u"GJ")
+    loss = get_hrsg_heat_loss(restored)
+    @test get_energy_input_units(loss) == u"GJ"
+    @test get_constant_term(get_function_data(loss)) == 15.0
 
     block_po = only(
         filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes),
     )
     litres = PSY._po_with(block_po.hrsg_heat_loss; energy_input_units = "L")
     _replace_block_po!(doc, block_po; hrsg_heat_loss = litres)
-    @test_throws r"cannot convert" PSY.from_openapi(System, doc)
+    @test_throws ArgumentError PSY.from_openapi(System, doc)
+
+    block_po = only(
+        filter(a -> a isa PSY.PO.CombinedCycleBlock, doc.supplemental_attributes),
+    )
+    component_base = PSY._po_with(
+        block_po.hrsg_heat_loss;
+        energy_input_units = "MMBtu",
+        power_units = PSY._power_units_string(CU),
+    )
+    _replace_block_po!(doc, block_po; hrsg_heat_loss = component_base)
+    @test_throws r"natural units" PSY.from_openapi(System, doc)
 end
 
 @testset "OpenAPI round trip: hybrid plant ancillary service offers" begin

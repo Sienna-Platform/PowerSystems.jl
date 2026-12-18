@@ -133,8 +133,8 @@ storage devices connect through a common **Point of Common Coupling (PCC)** to t
 ### HybridPowerPlant
 
 Represents a hybrid plant: thermal, renewable, storage and load units behind one
-interconnection. It replaces the removed `HybridSystem` component. The members stay
-ordinary components of the system. They join the plant at PCC group 1.
+interconnection. The members stay ordinary components of the system. Use
+`get_associated_components` to read them. A component belongs to one hybrid plant at most.
 
 | Field                                                     | Type                                      | Description                                    |
 |:--------------------------------------------------------- |:----------------------------------------- |:---------------------------------------------- |
@@ -144,7 +144,6 @@ ordinary components of the system. They join the plant at PCC group 1.
 | `input_active_power_limits`, `output_active_power_limits` | `Union{Nothing, MinMax}`                  | Active power limits at the interconnection     |
 | `reactive_power_limits`                                   | `Union{Nothing, MinMax}`                  | Reactive power limits at the interconnection   |
 | `interconnection_efficiency`                              | `Union{Nothing, NamedTuple{(:in, :out)}}` | Efficiency into and out of the interconnection |
-| `pcc_map`                                                 | `Dict{Int, Vector{Int}}`                  | PCC number to member ids                       |
 
 ## Creating Plant Attributes
 

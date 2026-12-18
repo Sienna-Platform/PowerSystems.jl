@@ -314,17 +314,14 @@ end
     end
 
     # A masked component is any component `add_component!`'d then removed via
-    # `IS.mask_component!` (the same primitive `add_component!(::StaticInjectionSubsystem)`
-    # uses for its subcomponents) — no PSB fixture needed to exercise the
-    # warning, so build the smallest System that can hold one.
+    # `IS.mask_component!`. Build the smallest System that can hold one.
     masked_sys = _file_io_fixture(; with_time_series = false)
     gen = get_component(ThermalStandard, masked_sys, "g1")
     IS.mask_component!(masked_sys.data, gen)
     @test !isempty(IS.get_masked_components(Component, masked_sys.data))
     mktempdir() do dir
-        # No warning: masking is not recorded because it is re-derived on read, when the
-        # owning `StaticInjectionSubsystem` is added. `mask_component!` here reaches a state
-        # the public API cannot, which is why this fixture has to call IS directly.
+        # No warning: the document does not record masking. `mask_component!` here reaches
+        # a state the public API cannot, so this fixture calls IS directly.
         to_file(masked_sys, joinpath(dir, "case"))
         @test sort(readdir(joinpath(dir, "case"))) == ["system.json"]
     end

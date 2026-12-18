@@ -21,8 +21,7 @@ is Sienna-only, because reading it means reading InfraStore's catalog.
 
     Only the `.sns` archive preserves a `System`'s user-defined subsystems; the two document
     forms warn (they do not error) when the system has any, because the document has no
-    representation for them. Masked components survive every form, being re-masked on read when their owning
-    `StaticInjectionSubsystem` is added.
+    representation for them.
 
 ## Write data
 

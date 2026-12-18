@@ -645,8 +645,10 @@ end
         input_basis = u"CU", number = 1, name = "dc1", available = true,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 320.0,
     )
+    ac_bus = ACBus(nothing)
+    set_voltage_setpoint!(ac_bus, 1.0)
     converter(mode) = InterconnectingConverter(;
-        name = "ipc", available = true, bus = ACBus(nothing), dc_bus = dc_bus,
+        name = "ipc", available = true, bus = ac_bus, dc_bus = dc_bus,
         rating = 1.0, active_power_limits = (min = -1.0, max = 1.0), base_power = 100.0,
         dc_control = mode, ac_control = VSCACControlModes.AC_VOLTAGE,
         input_basis = u"CU",
@@ -667,4 +669,83 @@ end
         converter(VSCDCControlModes.DC_VOLTAGE),
         sys,
     )
+end
+
+@testset "AC voltage modes need a regulated-bus voltage_setpoint" begin
+    sys = System(100.0)
+    bus_set(setpoint) = begin
+        bus = ACBus(nothing)
+        set_voltage_setpoint!(bus, setpoint)
+        return bus
+    end
+    unset_bus = bus_set(nothing)
+    set_bus = bus_set(1.02)
+    msg = r"requires voltage_setpoint of regulated bus"
+
+    condenser(bus, remote) = SynchronousCondenser(;
+        name = "sc", available = true, bus = bus, remote_regulated_bus = remote,
+        control_mode = SynchronousCondenserControlMode.VOLTAGE,
+        rating = 0.2, reactive_power_limits = (min = -0.2, max = 0.2),
+        reactive_power_setpoint = nothing, base_power = 100.0, input_basis = u"CU",
+    )
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(condenser(unset_bus, nothing), sys)
+    end
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(condenser(set_bus, unset_bus), sys)
+    end
+    @test PSY.validate_component_with_system(condenser(set_bus, nothing), sys)
+    @test PSY.validate_component_with_system(condenser(unset_bus, set_bus), sys)
+
+    converter(bus, remote) = InterconnectingConverter(;
+        name = "ipc", available = true, bus = bus, remote_regulated_bus = remote,
+        dc_bus = DCBus(nothing), rating = 1.0,
+        active_power_limits = (min = -1.0, max = 1.0), base_power = 100.0,
+        dc_control = VSCDCControlModes.UNDEFINED,
+        ac_control = VSCACControlModes.AC_VOLTAGE, input_basis = u"CU",
+    )
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(converter(unset_bus, nothing), sys)
+    end
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(converter(set_bus, unset_bus), sys)
+    end
+    @test PSY.validate_component_with_system(converter(set_bus, nothing), sys)
+    @test PSY.validate_component_with_system(converter(unset_bus, set_bus), sys)
+
+    vsc(from, to, remote_from, remote_to, mode_from, mode_to, q = nothing) =
+        TwoTerminalVSCLine(;
+            name = "vsc", available = true, arc = Arc(; from = from, to = to), rating = 2.0,
+            dc_control_from = VSCDCControlModes.DC_POWER,
+            ac_control_from = mode_from,
+            dc_control_to = VSCDCControlModes.DC_VOLTAGE,
+            ac_control_to = mode_to,
+            dc_power_setpoint_from = 0.1,
+            dc_voltage_setpoint_to = 1.0,
+            reactive_power_setpoint_from = q,
+            reactive_power_setpoint_to = q,
+            remote_regulated_bus_from = remote_from,
+            remote_regulated_bus_to = remote_to,
+            input_basis = u"CU",
+        )
+    AC_Q = VSCACControlModes.AC_REACTIVE_POWER
+    AC_V = VSCACControlModes.AC_VOLTAGE
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(
+            vsc(unset_bus, set_bus, nothing, nothing, AC_V, AC_V), sys)
+    end
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(
+            vsc(set_bus, unset_bus, nothing, nothing, AC_V, AC_V), sys)
+    end
+    @test_logs (:error, msg) match_mode = :any begin
+        @test !PSY.validate_component_with_system(
+            vsc(set_bus, set_bus, unset_bus, nothing, AC_V, AC_V), sys)
+    end
+    @test PSY.validate_component_with_system(
+        vsc(set_bus, set_bus, nothing, nothing, AC_V, AC_V), sys)
+    @test PSY.validate_component_with_system(
+        vsc(unset_bus, set_bus, set_bus, nothing, AC_V, AC_V), sys)
+    @test PSY.validate_component_with_system(
+        vsc(unset_bus, unset_bus, nothing, nothing, AC_Q, AC_Q, 0.0), sys)
 end

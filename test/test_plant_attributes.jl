@@ -922,6 +922,7 @@ const PSY = PowerSystems
 
         # A component that was never added still fails loudly
         @test_throws ArgumentError remove_component!(sys, HydroTurbine(nothing))
+        @test_throws ArgumentError remove_component!(HydroTurbine, sys, "not stored")
 
         # A steam turbine fed by two HRSGs of a block leaves both
         ca = ThermalStandard(nothing)
@@ -1579,13 +1580,24 @@ end
 end
 
 @testset "CombinedCycleBlock hrsg_heat_loss and duct firing" begin
-    @test get_hrsg_heat_loss(
+    default_loss = get_hrsg_heat_loss(
         CombinedCycleBlock(; name = "b", configuration = CombinedCycleConfiguration.Other),
-    ) == 0.0
-    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
-        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = -1.0)
-    @test_throws r"hrsg_heat_loss must be finite and not negative" CombinedCycleBlock(;
-        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = NaN)
+    )
+    @test default_loss isa HeatLossCurve
+    @test iszero(get_constant_term(get_function_data(default_loss)))
+    @test iszero(get_proportional_term(get_function_data(default_loss)))
+    @test get_energy_input_units(default_loss) == u"MMBtu"
+    for bad_term in (-1.0, NaN)
+        @test_throws r"hrsg_heat_loss terms must be finite and not negative" CombinedCycleBlock(;
+            name = "b", configuration = CombinedCycleConfiguration.Other,
+            hrsg_heat_loss = HeatLossCurve(
+                LinearCurve(0.0, bad_term), NaturalUnit(), u"MMBtu"))
+    end
+    @test_throws r"hrsg_heat_loss must be a HeatLossCurve" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other, hrsg_heat_loss = 1.0)
+    @test_throws r"hrsg_heat_loss must be a HeatLossCurve" CombinedCycleBlock(;
+        name = "b", configuration = CombinedCycleConfiguration.Other,
+        hrsg_heat_loss = HeatLossCurve(LinearCurve(0.0, 1.0), CU, u"MMBtu"))
     @test_throws r"CT unit id 7 is mapped to HRSGs \[1, 2\]" CombinedCycleBlock(;
         name = "b", configuration = CombinedCycleConfiguration.Other,
         hrsg_ct_map = Dict(1 => [7], 2 => [7, 8]))
