@@ -792,9 +792,6 @@ _switched_admittance_y_increase(::Union{Nothing, IC.Absent}, base_power) =
 _switched_admittance_y_increase(values, base_power) =
     [_from_wire(v) / base_power for v in values]
 
-_switched_admittance_setting(::Union{Nothing, IC.Absent}, base_power) = nothing
-_switched_admittance_setting(value, base_power) = value / base_power
-
 function from_openapi(po::PO.SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentBaseUnit)
     _check_switched_admittance_units(po)
     base_power = get_base_power(refs)
@@ -805,10 +802,7 @@ function from_openapi(po::PO.SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentB
         number_engaged = _or_default(po.number_engaged, Int[]),
         number_of_steps = _or_default(po.number_of_steps, Int[]),
         Y_increase = _switched_admittance_y_increase(po.y_increase, base_power),
-        admittance_setting = _switched_admittance_setting(
-            po.admittance_setting,
-            base_power,
-        ),
+        admittance_setting = _or_default(po.admittance_setting, nothing, /, base_power),
         voltage_limits = _or_default(po.voltage_limits, nothing),
         reactive_power_range_limits = _or_default(po.reactive_power_range_limits, nothing),
         control_mode = _or_default(po.control_mode, SwitchedAdmittanceControlMode.FIXED),
@@ -1060,8 +1054,10 @@ _linear_curve_from_function_data(fd::IC.LinearFunctionData) =
 _linear_curve_from_function_data(fd) =
     error("unmapped LossCurve FunctionData variant: $(typeof(fd))")
 
-_hvdc_loss_curve(c::PC.InputOutputCurve) =
-    _linear_curve_from_function_data(_unwrap_oneof(c.function_data))
+function _hvdc_loss_curve(c::PC.InputOutputCurve)
+    curve = _linear_curve_from_function_data(_unwrap_oneof(c.function_data))
+    return InputOutputCurve(get_function_data(curve), _optional_from_wire(c.input_at_zero))
+end
 _hvdc_loss_curve(c) = error("unmapped LossCurve value_curve variant: $(typeof(c))")
 
 # `LossCurve` records its own basis: keep it, since rebuilding a COMPONENT_BASE curve as

@@ -95,16 +95,13 @@ end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
 
-_hybrid_operation_cost_po(::Nothing) = IC.ABSENT
-_hybrid_operation_cost_po(cost::MarketBidCost) = convert_cost_to_openapi(cost)
-
 # The interconnection fields are natural units in the struct and on the wire.
 function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
     return PO.HybridPowerPlant(;
         id = component_id(refs, plant),
         name = get_name(plant),
         bus = component_id(refs, get_bus(plant)),
-        operation_cost = _hybrid_operation_cost_po(get_operation_cost(plant)),
+        operation_cost = _optional_curve_to_wire(get_operation_cost(plant)),
         interconnection_rating = _optional_to_wire(get_interconnection_rating(plant)),
         input_active_power_limits = _minmax_po_optional(
             get_input_active_power_limits(plant),

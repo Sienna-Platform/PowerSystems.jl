@@ -469,7 +469,7 @@ function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
     return HybridPowerPlant(;
         name = po.name,
         bus = resolve_ref(refs, po.bus, ACBus),
-        operation_cost = _optional_market_bid(po.operation_cost),
+        operation_cost = _optional_curve(po.operation_cost),
         interconnection_rating = _or_default(po.interconnection_rating, nothing),
         input_active_power_limits = _or_default(po.input_active_power_limits, nothing),
         output_active_power_limits = _or_default(po.output_active_power_limits, nothing),
@@ -477,9 +477,6 @@ function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
         interconnection_efficiency = _or_default(po.interconnection_efficiency, nothing),
     )
 end
-
-_optional_market_bid(::Union{Nothing, IC.Absent}) = nothing
-_optional_market_bid(cost) = convert_cost(cost)::MarketBidCost
 
 function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
@@ -491,8 +488,7 @@ function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     )
 end
 
-_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) =
-    HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu)
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = _zero_hrsg_heat_loss()
 
 function _hrsg_heat_loss_from_wire(curve::PC.HeatLossCurve)
     return HeatLossCurve(

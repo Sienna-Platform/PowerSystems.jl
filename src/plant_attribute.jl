@@ -46,9 +46,9 @@ function _reverse_multi_group_map(group_map::AbstractDict)
     return reverse_map
 end
 
-"""Drop `id` from each listed group of `group_map`, deleting groups left empty."""
-function _drop_from_group_map!(group_map::AbstractDict, id::Int, indices)
-    for index in indices
+"""Drop `id` from every group of `group_map`, deleting groups left empty."""
+function _drop_from_group_map!(group_map::AbstractDict, id::Int)
+    for index in _group_indices(group_map, id)
         filter!(x -> x != id, group_map[index])
         if isempty(group_map[index])
             delete!(group_map, index)
@@ -183,6 +183,8 @@ get_active_power_limits(value::DuctFiring) = value.active_power_limits
 """Get [`DuctFiring`](@ref) `energy_input_curve`."""
 get_energy_input_curve(value::DuctFiring) = value.energy_input_curve
 
+_zero_hrsg_heat_loss() = HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu)
+
 function _check_hrsg_heat_loss(name, curve::HeatLossCurve{LinearCurve, NaturalUnit})
     fd = get_function_data(curve)
     terms = (get_proportional_term(fd), get_constant_term(fd))
@@ -206,16 +208,12 @@ end
 
 # A CT exhausts into one HRSG; listing it under two would count its exhaust twice.
 function _check_one_hrsg_per_ct(name, hrsg_ct_map)
-    hrsgs_of = Dict{Int, Vector{Int}}()
-    for (hrsg, ids) in hrsg_ct_map, id in ids
-        push!(get!(() -> Int[], hrsgs_of, id), hrsg)
-    end
-    for (id, hrsgs) in hrsgs_of
+    for (id, hrsgs) in _reverse_multi_group_map(hrsg_ct_map)
         if length(hrsgs) > 1
             throw(
                 ArgumentError(
                     "CombinedCycleBlock $name: CT unit id $id is mapped to HRSGs " *
-                    "$(sort(hrsgs)); each CT feeds a single HRSG",
+                    "$(hrsgs); each CT feeds a single HRSG",
                 ),
             )
         end
@@ -347,7 +345,7 @@ function CombinedCycleBlock(;
     name,
     configuration,
     heat_recovery_to_steam_factor = 0.0,
-    hrsg_heat_loss = HeatLossCurve(LinearCurve(0.0, 0.0), NaturalUnit(), MMBtu),
+    hrsg_heat_loss = _zero_hrsg_heat_loss(),
     hrsg_ct_map::AbstractDict = Dict{Int, Vector{Int}}(),
     hrsg_ca_map::AbstractDict = Dict{Int, Vector{Int}}(),
     duct_firing::AbstractDict = Dict{Int, DuctFiring}(),
@@ -808,29 +806,24 @@ end
 
 """Drop the id of a removed member from the group maps of `plant`."""
 function _forget_member!(plant::PowerPlant, id::Int)
-    group_map = _group_map(plant)
-    _drop_from_group_map!(group_map, id, _group_indices(group_map, id))
-    _drop_unit_group!(plant, id)
+    _drop_from_group_map!(_group_map(plant), id)
+    return
+end
+
+function _forget_member!(plant::HydroPowerPlant, id::Int)
+    _drop_from_group_map!(_group_map(plant), id)
+    _drop_from_group_map!(get_unit_group_map(plant), id)
     return
 end
 
 function _forget_member!(plant::CombinedCycleBlock, id::Int)
-    _drop_from_group_map!(plant.hrsg_ct_map, id, _group_indices(plant.hrsg_ct_map, id))
-    _drop_from_group_map!(plant.hrsg_ca_map, id, _group_indices(plant.hrsg_ca_map, id))
+    _drop_from_group_map!(plant.hrsg_ct_map, id)
+    _drop_from_group_map!(plant.hrsg_ca_map, id)
     delete!(plant.duct_firing, id)
     return
 end
 
 _forget_member!(::HybridPowerPlant, ::Int) = nothing
-
-"""Only a `HydroPowerPlant` carries unit groups."""
-_drop_unit_group!(::PowerPlant, ::Int) = nothing
-
-function _drop_unit_group!(plant::HydroPowerPlant, id::Int)
-    unit_group_map = get_unit_group_map(plant)
-    _drop_from_group_map!(unit_group_map, id, _group_indices(unit_group_map, id))
-    return
-end
 
 """
     get_components_in_shaft(sys::System, plant::ThermalPowerPlant, shaft_number::Int)
@@ -1265,15 +1258,17 @@ commitment order.
 - `group_number::Int`: The unit group number, created if it does not exist
 
 # Throws
+- `ArgumentError`: If the turbine is not attached to `sys`
 - `ArgumentError`: If the turbine is not attached to the plant
 - `ArgumentError`: If the turbine is already in a unit group of the plant
 """
 function set_unit_group!(
-    ::System,
+    sys::System,
     component::HydroTurbine,
     plant::HydroPowerPlant,
     group_number::Int,
 )
+    throw_if_not_attached(component, sys)
     id = IS.get_id(component)
     if isempty(_group_indices(get_penstock_map(plant), id))
         throw(

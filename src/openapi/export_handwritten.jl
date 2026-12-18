@@ -987,10 +987,6 @@ function _vsc_setpoint_to_wire(vsc, value, rated, field, rated_field)
     return value * rated
 end
 
-"""`nothing` is absent on the wire; a present value scales by `power_base`."""
-_optional_scaled_to_wire(::Nothing, _power_base) = IC.ABSENT
-_optional_scaled_to_wire(value, power_base) = value * power_base
-
 function to_openapi(
     vsc::TwoTerminalVSCLine,
     refs::OpenAPIRefs,
@@ -1008,12 +1004,12 @@ function to_openapi(
         arc = component_id(refs, get_arc(vsc)),
         rating = get_rating(vsc, u"SU") * power_base,
         g = get_g(vsc),
-        reactive_power_setpoint_from = _optional_scaled_to_wire(
+        reactive_power_setpoint_from = _scale_optional_po(
             get_reactive_power_setpoint_from(vsc, u"SU"), power_base,
         ),
         dc_control_from = PO.VSCDCControlModes(string(get_dc_control_from(vsc))),
         ac_control_from = PO.VSCACControlModes(string(get_ac_control_from(vsc))),
-        dc_power_setpoint_from = _optional_scaled_to_wire(
+        dc_power_setpoint_from = _scale_optional_po(
             get_dc_power_setpoint_from(vsc, u"SU"), power_base,
         ),
         dc_voltage_setpoint_from = _vsc_setpoint_to_wire(
@@ -1032,12 +1028,12 @@ function to_openapi(
         get_power_factor_weighting_fraction_from(vsc),
         voltage_limits_from = _minmax_po(get_voltage_limits_from(vsc)),
         dc_voltage_droop_from = get_dc_voltage_droop_from(vsc),
-        reactive_power_setpoint_to = _optional_scaled_to_wire(
+        reactive_power_setpoint_to = _scale_optional_po(
             get_reactive_power_setpoint_to(vsc, u"SU"), power_base,
         ),
         dc_control_to = PO.VSCDCControlModes(string(get_dc_control_to(vsc))),
         ac_control_to = PO.VSCACControlModes(string(get_ac_control_to(vsc))),
-        dc_power_setpoint_to = _optional_scaled_to_wire(
+        dc_power_setpoint_to = _scale_optional_po(
             get_dc_power_setpoint_to(vsc, u"SU"), power_base,
         ),
         dc_voltage_setpoint_to = _vsc_setpoint_to_wire(
