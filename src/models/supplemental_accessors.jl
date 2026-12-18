@@ -113,13 +113,13 @@ function get_max_reactive_power(d::T, units) where {T <: StaticInjection}   # un
 end
 
 """
-Return the max reactive power for a [`RenewableDispatch`](@ref) generator calculated as the `rating` * `power_factor` if
+Return the max reactive power for a [`RenewableDispatch`](@ref) generator calculated as the `rating` * `power_factor_setpoint` if
 the field `reactive_power_limits` is `nothing`
 """
 function get_max_reactive_power(d::RenewableDispatch, units::UnitArg)
     limits = get_reactive_power_limits(d, units)
     if isnothing(limits)
-        return get_rating(d, units) * sin(acos(get_power_factor(d)))
+        return get_rating(d, units) * sin(acos(_require_power_factor_setpoint(d)))
     end
     return limits.max
 end
@@ -143,11 +143,11 @@ that don't implement this function.
 get_rating(::T, _) where {T <: Device} =
     throw(ArgumentError("get_rating not implemented for $T"))
 """
-Generic fallback function for getting power factor. Throws `ArgumentError` for devices
+Generic fallback function for getting the power factor setpoint. Throws `ArgumentError` for devices
 that don't implement this function.
 """
-get_power_factor(::T) where {T <: Device} =
-    throw(ArgumentError("get_power_factor not implemented for $T"))
+get_power_factor_setpoint(::T) where {T <: Device} =
+    throw(ArgumentError("get_power_factor_setpoint not implemented for $T"))
 
 """
 Calculate the maximum active power for a [`StandardLoad`](@ref) or [`InterruptibleStandardLoad`](@ref)
@@ -219,7 +219,7 @@ supports_reactive_power(d::FixedAdmittance) = _nonzero_admittance(imag(get_Y(d))
 
 # SwitchedAdmittance has no fixed admittance: it shifts admittance only via the
 # per-block switchable steps, so capability is any block with steps and an
-# above-threshold increment in the relevant component. `solved_admittance` is a
+# above-threshold increment in the relevant component. `admittance_setting` is a
 # susceptance, so it can additionally establish reactive support.
 function supports_active_power(d::SwitchedAdmittance)
     return any(
@@ -229,8 +229,8 @@ function supports_active_power(d::SwitchedAdmittance)
 end
 
 function supports_reactive_power(d::SwitchedAdmittance)
-    solved = get_solved_admittance(d)
-    !isnothing(solved) && _nonzero_admittance(solved) && return true
+    setting = get_admittance_setting(d)
+    !isnothing(setting) && _nonzero_admittance(setting) && return true
     return any(
         n > 0 && _nonzero_admittance(imag(yi))
         for (n, yi) in zip(get_number_of_steps(d), get_Y_increase(d))
@@ -255,24 +255,12 @@ supports_reactive_power(d::FACTSControlDevice) = _facts_is_active(d)
 supports_voltage_control(::Generator) = true
 supports_voltage_control(::Source) = true
 supports_voltage_control(::Storage) = true
-supports_voltage_control(::StaticInjectionSubsystem) = true
 
 supports_voltage_control(d::FACTSControlDevice) = _facts_is_active(d)
 
 function supports_voltage_control(d::SynchronousCondenser)
     bustype = get_bustype(get_bus(d))
     return bustype ∈ (ACBusTypes.PV, ACBusTypes.REF, ACBusTypes.SLACK)
-end
-
-function set_units_setting!(
-    value::HybridSystem,
-    settings::Union{Float64, Nothing},
-)
-    IS.set_base_value!(value, settings)
-    for component in get_subcomponents(value)
-        IS.set_base_value!(component, settings)
-    end
-    return
 end
 
 function set_units_setting!(
@@ -284,26 +272,4 @@ function set_units_setting!(
         IS.set_base_value!(w, value)
     end
     return
-end
-
-"""
-Return an iterator over the subcomponents in the HybridSystem.
-
-# Examples
-```julia
-for subcomponent in get_subcomponents(hybrid_sys)
-    @show subcomponent
-end
-subcomponents = collect(get_subcomponents(hybrid_sys))
-```
-"""
-function get_subcomponents(hybrid::HybridSystem)
-    return (
-        sc for sc in (
-            hybrid.thermal_unit,
-            hybrid.electric_load,
-            hybrid.storage,
-            hybrid.renewable_unit,
-        ) if !isnothing(sc)
-    )
 end

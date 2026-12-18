@@ -109,7 +109,7 @@ end
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
 
     @test length(sys.bus_numbers) > 0
-    buses = get_components(ACBus, sys)
+    buses = collect(get_components(ACBus, sys))
     bus_numbers = sort!([get_number(bus) for bus in buses])
     @test bus_numbers == get_bus_numbers(sys)
 
@@ -222,34 +222,35 @@ end
     sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
     component_base = PSY._get_base_power(gen)
     system_base = PSY._get_base_power(sys)
-    raw_active = gen.active_power
+    raw_active = gen.active_power_setpoint
 
-    P_mw = get_active_power(gen, u"MW")
+    P_mw = get_active_power_setpoint(gen, u"MW")
     @test P_mw isa Float64
     @test P_mw ≈ raw_active * component_base
-    @test get_active_power_unitful(gen, u"MW") isa Unitful.Quantity
-    @test Unitful.ustrip(get_active_power_unitful(gen, u"MW")) ≈ raw_active * component_base
+    @test get_active_power_setpoint_unitful(gen, u"MW") isa Unitful.Quantity
+    @test Unitful.ustrip(get_active_power_setpoint_unitful(gen, u"MW")) ≈
+          raw_active * component_base
 
-    P_du = get_active_power(gen, u"CU")
+    P_du = get_active_power_setpoint(gen, u"CU")
     @test P_du isa Float64
     @test P_du ≈ raw_active
-    @test get_active_power_unitful(gen, u"CU") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(gen, u"CU") isa Unitful.Quantity
 
-    P_su = get_active_power(gen, u"SU")
+    P_su = get_active_power_setpoint(gen, u"SU")
     @test P_su isa Float64
     @test P_su ≈ raw_active * component_base / system_base
-    @test get_active_power_unitful(gen, u"SU") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(gen, u"SU") isa Unitful.Quantity
 end
 
 @testset "Test explicit units setters" begin
     sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
     component_base = PSY._get_base_power(gen)
 
-    set_active_power!(gen, 50.0 * u"MW")
-    @test gen.active_power ≈ 50.0 / component_base
+    set_active_power_setpoint!(gen, 50.0 * u"MW")
+    @test gen.active_power_setpoint ≈ 50.0 / component_base
 
-    set_active_power!(gen, 0.6 * u"CU")
-    @test gen.active_power ≈ 0.6
+    set_active_power_setpoint!(gen, 0.6 * u"CU")
+    @test gen.active_power_setpoint ≈ 0.6
 end
 
 @testset "Test add_time_series multiple components" begin
@@ -904,7 +905,7 @@ end
     # Two independent builds mint their own UUIDs, so only field-by-field comparison is
     # meaningful here, not whole-system equality.
 
-    set_active_power!(gen1, (get_active_power(gen1, u"SU") + 0.1) * u"SU")
+    set_active_power_setpoint!(gen1, (get_active_power_setpoint(gen1, u"SU") + 0.1) * u"SU")
     @test(
         @test_logs(
             (:error, r"not match"),
@@ -955,7 +956,7 @@ end
         set_base_voltage!(bus, orig)
     end
 
-    gen.active_power = 100.0
+    set_active_power_setpoint!(gen, 100.0u"CU")
     @test_logs :warn, "Invalid range" match_mode = :any check_component(sys, gen)
     @test_logs :warn, "Invalid range" match_mode = :any check_components(
         sys,

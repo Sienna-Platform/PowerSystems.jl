@@ -11,7 +11,7 @@ abstract type HydroUnit <: HydroGen end
 """
 Supertype for all renewable generation technologies
 
-Requires the implementation of `get_rating`and `get_power_factor` methods
+Requires the implementation of `get_rating`and `get_power_factor_setpoint` methods
 """
 abstract type RenewableGen <: Generator end
 
@@ -27,16 +27,29 @@ function IS.get_limits(
     return (min = valid_range.min, max = valid_range.max, zero = 0.0)
 end
 
-"""
-Return the max active power for the Renewable Generation calculated as the `rating` * `power_factor`
-"""
-function get_max_active_power(d::T, units::UnitArg) where {T <: RenewableGen}
-    return get_rating(d, units) * get_power_factor(d)
+"""Return `power_factor_setpoint` of `d`; throw when `d` has none, since the maximum power is then undefined."""
+function _require_power_factor_setpoint(d::RenewableGen)
+    pf = get_power_factor_setpoint(d)
+    if isnothing(pf)
+        throw(
+            ArgumentError(
+                "$(summary(d)) has no power_factor_setpoint; its maximum power is undefined",
+            ),
+        )
+    end
+    return pf
 end
 
 """
-Return the max reactive power for the Renewable Generation calculated as the `rating` * sin(acos(`power_factor`))
+Return the max active power for the Renewable Generation calculated as the `rating` * `power_factor_setpoint`
+"""
+function get_max_active_power(d::T, units::UnitArg) where {T <: RenewableGen}
+    return get_rating(d, units) * _require_power_factor_setpoint(d)
+end
+
+"""
+Return the max reactive power for the Renewable Generation calculated as the `rating` * sin(acos(`power_factor_setpoint`))
 """
 function get_max_reactive_power(d::T, units::UnitArg) where {T <: RenewableGen}
-    return get_rating(d, units) * sin(acos(get_power_factor(d)))
+    return get_rating(d, units) * sin(acos(_require_power_factor_setpoint(d)))
 end

@@ -20,7 +20,7 @@ end
     area_interchange12 = AreaInterchange(;
         name = "interchange_a1_a2",
         available = true,
-        active_power_flow = 0.0,
+        scheduled_transfer = 0.0,
         from_area = area1,
         to_area = area2,
         flow_limits = (from_to = 100.0, to_from = 100.0),
@@ -29,7 +29,7 @@ end
     area_interchange13 = AreaInterchange(;
         name = "interchange_a1_a3",
         available = true,
-        active_power_flow = 0.0,
+        scheduled_transfer = 0.0,
         from_area = area1,
         to_area = area3,
         flow_limits = (from_to = 100.0, to_from = 100.0),
@@ -110,7 +110,6 @@ end
     @test supports_active_power(ExponentialLoad(nothing)) == true
     @test supports_active_power(InterruptiblePowerLoad(nothing)) == true
     @test supports_active_power(ShiftablePowerLoad(nothing)) == true
-    @test supports_active_power(HybridSystem(nothing)) == true
     @test supports_active_power(SynchronousCondenser(nothing)) == false
     @test supports_active_power(FixedAdmittance(nothing)) == false  # Y = 0
     @test supports_active_power(
@@ -139,7 +138,7 @@ end
     # A solved susceptance is reactive only: it never establishes active support.
     @test supports_active_power(
         SwitchedAdmittance(; name = "sa_solved_g", available = true, bus = ACBus(nothing),
-            solved_admittance = 1.0),
+            admittance_setting = 1.0),
     ) == false
 
     # FACTSControlDevice active power depends on control_mode (true only for NML)
@@ -161,7 +160,6 @@ end
     @test supports_reactive_power(SynchronousCondenser(nothing)) == true
     @test supports_reactive_power(PowerLoad(nothing)) == true
     @test supports_reactive_power(EnergyReservoirStorage(nothing)) == true
-    @test supports_reactive_power(HybridSystem(nothing)) == true
     @test supports_reactive_power(InterconnectingConverter(nothing)) == false
     @test supports_reactive_power(FixedAdmittance(nothing)) == false  # Y = 0
     @test supports_reactive_power(
@@ -190,11 +188,11 @@ end
     # A solved susceptance establishes reactive support on its own.
     @test supports_reactive_power(
         SwitchedAdmittance(; name = "sa_solved_b", available = true, bus = ACBus(nothing),
-            solved_admittance = 1.0),
+            admittance_setting = 1.0),
     ) == true
     @test supports_reactive_power(
         SwitchedAdmittance(; name = "sa_solved_tiny", available = true,
-            bus = ACBus(nothing), solved_admittance = 1e-6),
+            bus = ACBus(nothing), admittance_setting = 1e-6),
     ) == false
 
     # FACTSControlDevice reactive power depends on control_mode
@@ -217,7 +215,6 @@ end
     @test supports_voltage_control(HydroDispatch(nothing)) == true
     @test supports_voltage_control(Source(nothing)) == true
     @test supports_voltage_control(EnergyReservoirStorage(nothing)) == true
-    @test supports_voltage_control(HybridSystem(nothing)) == true
     @test supports_voltage_control(PowerLoad(nothing)) == false
     @test supports_voltage_control(StandardLoad(nothing)) == false
     @test supports_voltage_control(ExponentialLoad(nothing)) == false
@@ -237,21 +234,21 @@ end
     sc_pv = SynchronousCondenser(nothing)
     sc_pv.bus = ACBus(; input_basis = u"CU",
         number = 1, name = "pv_bus", available = true, bustype = ACBusTypes.PV,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0,
     )
     @test supports_voltage_control(sc_pv) == true
     sc_ref = SynchronousCondenser(nothing)
     sc_ref.bus = ACBus(; input_basis = u"CU",
         number = 2, name = "ref_bus", available = true, bustype = ACBusTypes.REF,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0,
     )
     @test supports_voltage_control(sc_ref) == true
     sc_pq = SynchronousCondenser(nothing)
     sc_pq.bus = ACBus(; input_basis = u"CU",
         number = 2, name = "pq_bus", available = true, bustype = ACBusTypes.PQ,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0,
     )
     @test supports_voltage_control(sc_pq) == false
@@ -263,7 +260,6 @@ end
     @test ustrip(get_max_reactive_power(fd, u"CU")) == 0.0  # demo constructor => 0.0
     @test get_shunt_control_type(fd) == FACTSShuntControlType.STATCOM
     @test isnothing(get_remote_regulated_bus(fd))
-    @test get_reactive_power_required(fd) == 0.0
 
     fd_kw = FACTSControlDevice(;
         name = "F1", available = true, bus = ACBus(nothing),
@@ -302,23 +298,23 @@ end
     set_control_mode!(sa_kw, SwitchedAdmittanceControlMode.CONTINUOUS_VOLTAGE)
     @test get_control_mode(sa_kw) == SwitchedAdmittanceControlMode.CONTINUOUS_VOLTAGE
 
-    # SwitchedAdmittance: number_engaged (PSS/E Si) and solved_admittance (PSS/E BINIT).
+    # SwitchedAdmittance: number_engaged (PSS/E Si) and admittance_setting (PSS/E BINIT).
     # Both default to their unset values, and power flow writes back to each.
     @test get_number_engaged(sa) == Int[]
-    @test isnothing(get_solved_admittance(sa))
+    @test isnothing(get_admittance_setting(sa))
 
     sa_solved = SwitchedAdmittance(;
         name = "sa2", available = true, bus = ACBus(nothing),
         number_engaged = [2, 1],
         number_of_steps = [4, 3],
         Y_increase = [0.0 + 0.1im, 0.0 + 0.2im],
-        solved_admittance = 0.35,
+        admittance_setting = 0.35,
     )
     @test get_number_engaged(sa_solved) == [2, 1]
-    @test get_solved_admittance(sa_solved) == 0.35
+    @test get_admittance_setting(sa_solved) == 0.35
     # Both fields are written back by the power flow solve, so both stay settable.
     set_number_engaged!(sa_solved, [3, 0])
     @test get_number_engaged(sa_solved) == [3, 0]
-    set_solved_admittance!(sa_solved, nothing)
-    @test isnothing(get_solved_admittance(sa_solved))
+    set_admittance_setting!(sa_solved, nothing)
+    @test isnothing(get_admittance_setting(sa_solved))
 end

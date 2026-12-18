@@ -103,8 +103,6 @@ for row in eachrow(bus_params)
         name = "bus$(row[bus_number])",
         available = true,
         bustype = ACBusTypes.PQ,
-        angle = 0.0,
-        magnitude = 1.0,
         voltage_limits = (min = row[min_volt], max = row[max_volt]),
         base_voltage = row[base_volt],
         area = get_component(Area, sys, row[region]),
@@ -159,8 +157,6 @@ for row in eachrow(branch_params)
         branch = Line(;
             name = "line$(row[branch_num])",
             available = true,
-            active_power_flow = 0.0,
-            reactive_power_flow = 0.0,
             arc = Arc(; from = bus_from, to = bus_to),
             r = row[resistance],
             x = row[reactance],
@@ -176,8 +172,6 @@ for row in eachrow(branch_params)
             circuit = TransformerCircuit(;
                 arc = Arc(; from = bus_from, to = bus_to),
                 available = true,
-                active_power_flow = 0.0,
-                reactive_power_flow = 0.0,
                 r = row[resistance],
                 x = row[reactance],
                 rating = row[max_flow] * u"MVA",
@@ -260,8 +254,8 @@ for row in eachrow(thermal_gens)
         available = true,
         status = OperationalStates.ONLINE,
         bus = get_bus(sys, row[bus_connection]),
-        active_power = 0.0,
-        reactive_power = 0.0,
+        active_power_setpoint = 0.0,
+        reactive_power_setpoint = 0.0,
         rating = 1.0,
         active_power_limits = (
             min = row[min_active_power] / base,
@@ -283,8 +277,8 @@ end
 ### Add [`ThermalGenerationCost`](@ref)
 
 In this example the [`ThermalGenerationCost`](@ref) constructor is defined by a
-[`FuelCurve`](@ref). We are also assuming that the data needed to build each
-[`FuelCurve`](@ref) can be found in two separate CSV files. The first,
+[`EnergyInputCurve`](@ref). We are also assuming that the data needed to build each
+[`EnergyInputCurve`](@ref) can be found in two separate CSV files. The first,
 `Thermal_Gens.csv`, has already been defined in the previous step. The second,
 `Thermal_Fuel_Rates.csv`, contains information regarding each [`FuelType`](@ref
 tf_list) and its cost:
@@ -309,16 +303,16 @@ fuel_params = CSV.read("MyData/Thermal_Fuels_Rates.csv", DataFrame)
 type = "Fuel Type"
 price = "Fuel Price"
 
-fuel_cost_dict = Dict{ThermalFuels, Float64}()
+energy_input_cost_dict = Dict{ThermalFuels, Float64}()
 for row in eachrow(fuel_params)
-    fuel_cost_dict[row[type]] = row[price]
+    energy_input_cost_dict[row[type]] = row[price]
 end
 ```
 
 Next, we will create column name variables for heat rate bases, heat rates,
 load points, fixed, start up, and shut down costs from the thermal_gens
 data frame.  Use this data to build the [`PiecewiseIncrementalCurve`](@ref) and
-the [`FuelCurve`](@ref) functions, and add them to their associated thermal
+the [`EnergyInputCurve`](@ref) functions, and add them to their associated thermal
 generator.
 
 ```julia
@@ -335,10 +329,10 @@ for row in eachrow(thermal_gens)
     heat_rate_curve =
         PieceWiseIncrementalCurve(row[heat_rate_base], row[load_point], row[heat_rate])
     fuel_curve =
-        FuelCurve(;
+        EnergyInputCurve(;
             value_curve = heat_rate_curve,
-            fuel_units = u"MMBtu",
-            fuel_cost = fuel_cost_dict[row[fuel]],
+            energy_input_units = u"MMBtu", energy_input_cost_units = u"USD/MMBtu",
+            energy_input_cost = energy_input_cost_dict[row[fuel]],
         )
     cost_thermal = ThermalGenerationCost(;
         variable = fuel_curve,
@@ -450,12 +444,12 @@ for row in eachrow(solar_gens)
         name = row[name],
         available = true,
         bus = get_bus(sys, row[bus_connection]),
-        active_power = 0.0,
-        reactive_power = 0.0,
+        active_power_setpoint = 0.0,
+        reactive_power_setpoint = 0.0,
         rating = 1.0,
         prime_mover_type = prime_mover,
         reactive_power_limits = (min = 0.0, max = 0.0),
-        power_factor = 1.0,
+        power_factor_setpoint = 1.0,
         operation_cost = RenewableGenerationCost(zero(CostCurve)),
         base_power = base,
         input_basis = u"CU",
@@ -555,8 +549,8 @@ for row in eachrow(hydro_gens)
         name = row[name],
         available = true,
         bus = get_bus(sys, row[bus_connection]),
-        active_power = 0.0,
-        reactive_power = 0.0,
+        active_power_setpoint = 0.0,
+        reactive_power_setpoint = 0.0,
         rating = 1.0,
         prime_mover_type = PrimeMovers.HA,
         active_power_limits = (

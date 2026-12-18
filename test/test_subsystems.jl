@@ -234,43 +234,12 @@ end
     @test_throws IS.InvalidValue PSY._check_device_service_consistency(sys, device)
 end
 
-# Disabled: building this system serializes it through the OpenAPI document, and the schema
-# has no way to express that a HybridSystem's four subcomponents are owned by it rather than
-# standalone injectors. Blocked on SiennaSchemas#16.
-#=
-@testset "Test subsystems with HybridSystem" begin
-    sys = PSB.build_system(PSB.PSITestSystems, "test_RTS_GMLC_sys_with_hybrid")
-    h_sys = first(get_components(HybridSystem, sys))
-    subcomponents = collect(get_subcomponents(h_sys))
-
-    subsystem_name = "subsystem_1"
-    add_subsystem!(sys, subsystem_name)
-    add_component_to_subsystem!(sys, subsystem_name, h_sys)
-    # Ensure that subcomponents get added automatically.
-    for subcomponent in subcomponents
-        @test is_assigned_to_subsystem(sys, subcomponent, subsystem_name)
-    end
-
-    remove_component_from_subsystem!(sys, subsystem_name, subcomponents[1])
-    @test_throws IS.InvalidValue PSY._check_subcomponent_consistency(sys, h_sys)
-
-    add_component_to_subsystem!(sys, subsystem_name, subcomponents[1])
-    remove_component_from_subsystem!(sys, subsystem_name, h_sys)
-    # Ensure that subcomponents get removed automatically.
-    for subcomponent in subcomponents
-        @test !is_assigned_to_subsystem(sys, subcomponent, subsystem_name)
-    end
-end
-=#
-
 @testset "Test get subsystems and components for c_sys5" begin
     bus_c = ACBus(
         3,
         "nodeC",
         true,
         "PV",
-        0,
-        1.0,
         (min = 0.9, max = 1.05),
         230,
         nothing,
@@ -281,8 +250,6 @@ end
         "nodeD",
         true,
         "REF",
-        0,
-        1.0,
         (min = 0.9, max = 1.05),
         230,
         nothing,
@@ -294,8 +261,6 @@ end
             "nodeD2",
             true,
             "REF",
-            0,
-            1.0,
             (min = 0.9, max = 1.05),
             230,
             nothing,
@@ -305,8 +270,6 @@ end
     d_d2 = Line(
         "nodeD-nodeD2",
         true,
-        0.0,
-        0.0,
         Arc(; from = bus_d, to = bus_d2),
         0.00108,
         0.0108,
@@ -318,8 +281,6 @@ end
     c_d2 = Line(
         "nodeC-nodeD2",
         true,
-        0.0,
-        0.0,
         Arc(; from = bus_c, to = bus_d2),
         0.00297,
         0.0297,

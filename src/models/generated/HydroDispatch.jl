@@ -9,8 +9,8 @@ This file is auto-generated. Do not edit.
         name::String
         available::Bool
         bus::ACBus
-        active_power::Float64
-        reactive_power::Float64
+        active_power_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         rating::Float64
         prime_mover_type::PrimeMovers.Value
         active_power_limits::MinMax
@@ -36,8 +36,8 @@ For hydro generators with an upper reservoir, see [`HydroReservoir`](@ref)
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `bus::ACBus`: Bus that this component is connected to
-- `active_power::Float64`: Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used
-- `reactive_power::Float64`: Initial reactive power set point of the unit (MVAR), validation range: `reactive_power_limits`
+- `active_power_setpoint::Union{Nothing, Float64}`: Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value
+- `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value, validation range: `reactive_power_limits`
 - `rating::Float64`: Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power, validation range: `(0, nothing)`
 - `prime_mover_type::PrimeMovers.Value`: Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)
 - `active_power_limits::MinMax`: Minimum and maximum stable active power levels (MW), validation range: `(0, nothing)`
@@ -62,10 +62,10 @@ mutable struct HydroDispatch <: HydroGen
     available::Bool
     "Bus that this component is connected to"
     bus::ACBus
-    "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power::Float64
-    "Initial reactive power set point of the unit (MVAR)"
-    reactive_power::Float64
+    "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value"
+    active_power_setpoint::Union{Nothing, Float64}
+    "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value"
+    reactive_power_setpoint::Union{Nothing, Float64}
     "Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power"
     rating::Float64
     "Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)"
@@ -98,14 +98,14 @@ mutable struct HydroDispatch <: HydroGen
     internal::InfrastructureSystemsInternal
 end
 
-function HydroDispatch(name, available, bus, active_power, reactive_power, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
-    HydroDispatch(name, available, bus, active_power, reactive_power, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status, time_at_status, operation_cost, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
+function HydroDispatch(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
+    HydroDispatch(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status, time_at_status, operation_cost, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
 end
 
-function HydroDispatch(; name, available, bus, active_power, reactive_power, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = HydroDispatch(name, available, bus, _placeholder(active_power), _placeholder(reactive_power), _placeholder(rating), prime_mover_type, _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), time_limits, base_power, status, time_at_status, operation_cost, remote_regulated_bus, services, dynamic_injector, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
-    set_reactive_power!(value, _tag(reactive_power, input_basis, Val(:mvar)))
+function HydroDispatch(; name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, active_power_limits, reactive_power_limits, ramp_limits, time_limits, base_power, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = HydroDispatch(name, available, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(rating), prime_mover_type, _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), time_limits, base_power, status, time_at_status, operation_cost, remote_regulated_bus, services, dynamic_injector, ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
@@ -120,8 +120,8 @@ function HydroDispatch(::Nothing)
         name="init",
         available=false,
         bus=ACBus(nothing),
-        active_power=0.0,
-        reactive_power=0.0,
+        active_power_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         rating=0.0,
         prime_mover_type=PrimeMovers.HY,
         active_power_limits=(min=0.0, max=0.0),
@@ -146,22 +146,22 @@ get_name(value::HydroDispatch) = value.name
 get_available(value::HydroDispatch) = value.available
 """Get [`HydroDispatch`](@ref) `bus`."""
 get_bus(value::HydroDispatch) = value.bus
-"""Get [`HydroDispatch`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::HydroDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`HydroDispatch`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::HydroDispatch, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::HydroDispatch) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::HydroDispatch) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{HydroDispatch}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{HydroDispatch}) = u"SU"
-"""Get [`HydroDispatch`](@ref) `reactive_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_unitful`](@ref)."""
-get_reactive_power(value::HydroDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power), Val(:mvar), units))
-"""Get [`HydroDispatch`](@ref) `reactive_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power`](@ref)."""
-get_reactive_power_unitful(value::HydroDispatch, units) = get_value(value, Val(:reactive_power), Val(:mvar), units)
-get_reactive_power(value::HydroDispatch) = _units_arg_required(get_reactive_power, value, :reactive_power, Val(:mvar))
-get_reactive_power_unitful(value::HydroDispatch) = _units_arg_required(get_reactive_power_unitful, value, :reactive_power, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power), ::Type{HydroDispatch}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_unitful), ::Type{HydroDispatch}) = u"SU"
+"""Get [`HydroDispatch`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::HydroDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`HydroDispatch`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::HydroDispatch, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::HydroDispatch) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::HydroDispatch) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{HydroDispatch}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{HydroDispatch}) = u"SU"
+"""Get [`HydroDispatch`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::HydroDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`HydroDispatch`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::HydroDispatch, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::HydroDispatch) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::HydroDispatch) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{HydroDispatch}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{HydroDispatch}) = u"SU"
 """Get [`HydroDispatch`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::HydroDispatch, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`HydroDispatch`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -221,12 +221,12 @@ get_internal(value::HydroDispatch) = value.internal
 set_available!(value::HydroDispatch, val) = value.available = val
 """Set [`HydroDispatch`](@ref) `bus`."""
 set_bus!(value::HydroDispatch, val) = value.bus = val
-"""Set [`HydroDispatch`](@ref) `active_power`."""
-set_active_power!(value::HydroDispatch, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::HydroDispatch, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
-"""Set [`HydroDispatch`](@ref) `reactive_power`."""
-set_reactive_power!(value::HydroDispatch, val) = value.reactive_power = set_value(value, Val(:reactive_power), val, Val(:mvar))
-set_reactive_power!(value::HydroDispatch, val::_UntaggedNumber) = _units_tag_required(set_reactive_power!, value, :reactive_power, Val(:mvar), val)
+"""Set [`HydroDispatch`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::HydroDispatch, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::HydroDispatch, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
+"""Set [`HydroDispatch`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::HydroDispatch, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::HydroDispatch, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`HydroDispatch`](@ref) `rating`."""
 set_rating!(value::HydroDispatch, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::HydroDispatch, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -265,8 +265,8 @@ function from_openapi(po::PO.HydroDispatch, refs::OpenAPIRefs, ::ComponentBaseUn
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power,
-        reactive_power = po.reactive_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing),
         rating = po.rating,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         active_power_limits = _or_default(po.active_power_limits, nothing),
@@ -287,8 +287,8 @@ function from_openapi(po::PO.HydroDispatch, refs::OpenAPIRefs, ::NaturalUnit)
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power / po.base_power,
-        reactive_power = po.reactive_power / po.base_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing, (/), po.base_power),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing, (/), po.base_power),
         rating = po.rating / po.base_power,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         active_power_limits = _or_default(po.active_power_limits, nothing, (/), po.base_power),
@@ -314,8 +314,8 @@ function to_openapi(value::HydroDispatch, refs::OpenAPIRefs, ::ComponentBaseUnit
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU"),
-        reactive_power = get_reactive_power(value, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(value, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(value, u"CU"),
         rating = get_rating(value, u"CU"),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         active_power_limits = _minmax_po(get_active_power_limits(value, u"CU")),
@@ -337,8 +337,8 @@ function to_openapi(value::HydroDispatch, refs::OpenAPIRefs, ::NaturalUnit)
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU") * _get_base_power(value),
-        reactive_power = get_reactive_power(value, u"CU") * _get_base_power(value),
+        active_power_setpoint = _scale_nullable_po(get_active_power_setpoint(value, u"CU"), _get_base_power(value)),
+        reactive_power_setpoint = _scale_nullable_po(get_reactive_power_setpoint(value, u"CU"), _get_base_power(value)),
         rating = get_rating(value, u"CU") * _get_base_power(value),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         active_power_limits = _minmax_po_scaled(get_active_power_limits(value, u"CU"), _get_base_power(value)),

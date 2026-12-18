@@ -16,13 +16,13 @@ end
 
 _dyn_bus() = ACBus(;
     input_basis = u"CU", number = 1, name = "bus1", available = true,
-    bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+    bustype = ACBusTypes.REF,
     voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
 )
 
 _dyn_static(bus, name; base_power = 100.0) = ThermalStandard(;
     name = name, available = true, status = OperationalStates.ONLINE, bus = bus,
-    active_power = 0.4, reactive_power = 0.01, rating = 0.5,
+    active_power_setpoint = 0.4, reactive_power_setpoint = 0.01, rating = 0.5,
     prime_mover_type = PrimeMovers.ST, fuel = ThermalFuels.COAL,
     active_power_limits = (min = 0.0, max = 0.4),
     reactive_power_limits = (min = -0.3, max = 0.3),

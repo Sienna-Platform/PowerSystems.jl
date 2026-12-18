@@ -47,8 +47,8 @@ const TIME_SERIES_CATALOG_SUFFIX = ".sqlite"
 
 """
 Archive member holding subsystem membership — the only System state the document cannot
-represent. Masked components need no entry: `add_component!` re-masks them on read, and
-recording them would give one truth two writers.
+represent. Masked components need no entry: no PSY type masks one, and recording them would
+give one truth two writers.
 """
 const SIENNA_EXTRAS_FILE = "sienna_extras.json"
 

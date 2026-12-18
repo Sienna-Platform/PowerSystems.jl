@@ -10,8 +10,8 @@ This file is auto-generated. Do not edit.
         available::Bool
         status::OperationalStates.Value
         bus::ACBus
-        active_power::Float64
-        reactive_power::Float64
+        active_power_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         rating::Float64
         prime_mover_type::PrimeMovers.Value
         fuel::ThermalFuels.Value
@@ -43,8 +43,8 @@ A thermal generator, such as a fossil fuel or nuclear generator, that can start-
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `status::OperationalStates.Value`: Operating state of the unit at the start of a simulation. Options are listed [here](@ref opstate_list)
 - `bus::ACBus`: Bus that this component is connected to
-- `active_power::Float64`: Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used, validation range: `active_power_limits`
-- `reactive_power::Float64`: Initial reactive power set point of the unit (MVAR), validation range: `reactive_power_limits`
+- `active_power_setpoint::Union{Nothing, Float64}`: Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value, validation range: `active_power_limits`
+- `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value, validation range: `reactive_power_limits`
 - `rating::Float64`: Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power, validation range: `(0, nothing)`
 - `prime_mover_type::PrimeMovers.Value`: Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)
 - `fuel::ThermalFuels.Value`: Prime mover fuel according to EIA 923. Options are listed [here](@ref tf_list)
@@ -76,10 +76,10 @@ mutable struct ThermalMultiStart <: ThermalGen
     status::OperationalStates.Value
     "Bus that this component is connected to"
     bus::ACBus
-    "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power::Float64
-    "Initial reactive power set point of the unit (MVAR)"
-    reactive_power::Float64
+    "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value"
+    active_power_setpoint::Union{Nothing, Float64}
+    "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value"
+    reactive_power_setpoint::Union{Nothing, Float64}
     "Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power"
     rating::Float64
     "Prime mover technology according to EIA 923. Options are listed [here](@ref pm_list)"
@@ -122,14 +122,14 @@ mutable struct ThermalMultiStart <: ThermalGen
     internal::InfrastructureSystemsInternal
 end
 
-function ThermalMultiStart(name, available, status, bus, active_power, reactive_power, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, commitment_mode=CommitmentModes.COMMITTED, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), )
-    ThermalMultiStart(name, available, status, bus, active_power, reactive_power, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus, services, time_at_status, commitment_mode, dynamic_injector, switching_times, ext, InfrastructureSystemsInternal(), )
+function ThermalMultiStart(name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, commitment_mode=CommitmentModes.COMMITTED, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), )
+    ThermalMultiStart(name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus, services, time_at_status, commitment_mode, dynamic_injector, switching_times, ext, InfrastructureSystemsInternal(), )
 end
 
-function ThermalMultiStart(; name, available, status, bus, active_power, reactive_power, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, commitment_mode=CommitmentModes.COMMITTED, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = ThermalMultiStart(name, available, status, bus, _placeholder(active_power), _placeholder(reactive_power), _placeholder(rating), prime_mover_type, fuel, _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), _placeholder(power_trajectory), time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus, services, time_at_status, commitment_mode, dynamic_injector, switching_times, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
-    set_reactive_power!(value, _tag(reactive_power, input_basis, Val(:mvar)))
+function ThermalMultiStart(; name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, prime_mover_type, fuel, active_power_limits, reactive_power_limits, ramp_limits, power_trajectory, time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, commitment_mode=CommitmentModes.COMMITTED, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = ThermalMultiStart(name, available, status, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(rating), prime_mover_type, fuel, _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), _placeholder(power_trajectory), time_limits, start_time_limits, start_types, operation_cost, base_power, remote_regulated_bus, services, time_at_status, commitment_mode, dynamic_injector, switching_times, ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
@@ -146,8 +146,8 @@ function ThermalMultiStart(::Nothing)
         available=false,
         status=OperationalStates.OFFLINE,
         bus=ACBus(nothing),
-        active_power=0.0,
-        reactive_power=0.0,
+        active_power_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         rating=0.0,
         prime_mover_type=PrimeMovers.OT,
         fuel=ThermalFuels.OTHER,
@@ -179,22 +179,22 @@ get_available(value::ThermalMultiStart) = value.available
 get_status(value::ThermalMultiStart) = value.status
 """Get [`ThermalMultiStart`](@ref) `bus`."""
 get_bus(value::ThermalMultiStart) = value.bus
-"""Get [`ThermalMultiStart`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::ThermalMultiStart, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`ThermalMultiStart`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::ThermalMultiStart, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::ThermalMultiStart) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::ThermalMultiStart) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{ThermalMultiStart}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{ThermalMultiStart}) = u"SU"
-"""Get [`ThermalMultiStart`](@ref) `reactive_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_unitful`](@ref)."""
-get_reactive_power(value::ThermalMultiStart, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power), Val(:mvar), units))
-"""Get [`ThermalMultiStart`](@ref) `reactive_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power`](@ref)."""
-get_reactive_power_unitful(value::ThermalMultiStart, units) = get_value(value, Val(:reactive_power), Val(:mvar), units)
-get_reactive_power(value::ThermalMultiStart) = _units_arg_required(get_reactive_power, value, :reactive_power, Val(:mvar))
-get_reactive_power_unitful(value::ThermalMultiStart) = _units_arg_required(get_reactive_power_unitful, value, :reactive_power, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power), ::Type{ThermalMultiStart}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_unitful), ::Type{ThermalMultiStart}) = u"SU"
+"""Get [`ThermalMultiStart`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::ThermalMultiStart, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`ThermalMultiStart`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::ThermalMultiStart, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::ThermalMultiStart) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::ThermalMultiStart) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{ThermalMultiStart}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{ThermalMultiStart}) = u"SU"
+"""Get [`ThermalMultiStart`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::ThermalMultiStart, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`ThermalMultiStart`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::ThermalMultiStart, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::ThermalMultiStart) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::ThermalMultiStart) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{ThermalMultiStart}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{ThermalMultiStart}) = u"SU"
 """Get [`ThermalMultiStart`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::ThermalMultiStart, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`ThermalMultiStart`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -272,12 +272,12 @@ set_available!(value::ThermalMultiStart, val) = value.available = val
 set_status!(value::ThermalMultiStart, val) = value.status = val
 """Set [`ThermalMultiStart`](@ref) `bus`."""
 set_bus!(value::ThermalMultiStart, val) = value.bus = val
-"""Set [`ThermalMultiStart`](@ref) `active_power`."""
-set_active_power!(value::ThermalMultiStart, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::ThermalMultiStart, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
-"""Set [`ThermalMultiStart`](@ref) `reactive_power`."""
-set_reactive_power!(value::ThermalMultiStart, val) = value.reactive_power = set_value(value, Val(:reactive_power), val, Val(:mvar))
-set_reactive_power!(value::ThermalMultiStart, val::_UntaggedNumber) = _units_tag_required(set_reactive_power!, value, :reactive_power, Val(:mvar), val)
+"""Set [`ThermalMultiStart`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::ThermalMultiStart, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::ThermalMultiStart, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
+"""Set [`ThermalMultiStart`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::ThermalMultiStart, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::ThermalMultiStart, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`ThermalMultiStart`](@ref) `rating`."""
 set_rating!(value::ThermalMultiStart, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::ThermalMultiStart, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -329,8 +329,8 @@ function from_openapi(po::PO.ThermalMultiStart, refs::OpenAPIRefs, ::ComponentBa
         available = po.available,
         status = OperationalStates.Value(po.status.value),
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power,
-        reactive_power = po.reactive_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing),
         rating = po.rating,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         fuel = ThermalFuels.Value(po.fuel.value),
@@ -357,8 +357,8 @@ function from_openapi(po::PO.ThermalMultiStart, refs::OpenAPIRefs, ::NaturalUnit
         available = po.available,
         status = OperationalStates.Value(po.status.value),
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power / po.base_power,
-        reactive_power = po.reactive_power / po.base_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing, (/), po.base_power),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing, (/), po.base_power),
         rating = po.rating / po.base_power,
         prime_mover_type = PrimeMovers.Value(po.prime_mover_type.value),
         fuel = ThermalFuels.Value(po.fuel.value),
@@ -390,8 +390,8 @@ function to_openapi(value::ThermalMultiStart, refs::OpenAPIRefs, ::ComponentBase
         available = get_available(value),
         status = PO.OperationalStates(string(get_status(value))),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU"),
-        reactive_power = get_reactive_power(value, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(value, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(value, u"CU"),
         rating = get_rating(value, u"CU"),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         fuel = PO.ThermalFuels(string(get_fuel(value))),
@@ -419,8 +419,8 @@ function to_openapi(value::ThermalMultiStart, refs::OpenAPIRefs, ::NaturalUnit)
         available = get_available(value),
         status = PO.OperationalStates(string(get_status(value))),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU") * _get_base_power(value),
-        reactive_power = get_reactive_power(value, u"CU") * _get_base_power(value),
+        active_power_setpoint = _scale_nullable_po(get_active_power_setpoint(value, u"CU"), _get_base_power(value)),
+        reactive_power_setpoint = _scale_nullable_po(get_reactive_power_setpoint(value, u"CU"), _get_base_power(value)),
         rating = get_rating(value, u"CU") * _get_base_power(value),
         prime_mover_type = PO.PrimeMovers(string(get_prime_mover_type(value))),
         fuel = PO.ThermalFuels(string(get_fuel(value))),

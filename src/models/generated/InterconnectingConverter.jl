@@ -10,18 +10,16 @@ This file is auto-generated. Do not edit.
         available::Bool
         bus::ACBus
         dc_bus::DCBus
-        active_power::Float64
         rating::Float64
         active_power_limits::MinMax
         base_power::Float64
         dc_control::VSCDCControlModes.Value
         ac_control::VSCACControlModes.Value
         reactive_power_limits::Union{Nothing, MinMax}
-        dc_current::Float64
         max_dc_current::Float64
         loss_function::Union{CurrentLossCurve{LinearCurve}, CurrentLossCurve{QuadraticCurve}}
         dc_power_setpoint::Union{Nothing, Float64}
-        dc_voltage_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         power_factor_setpoint::Union{Nothing, Float64}
         dc_voltage_droop::Float64
         remote_regulated_bus::Union{Nothing, ACBus}
@@ -42,25 +40,23 @@ Interconnecting Power Converter (IPC) for transforming power from an ACBus to a 
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `bus::ACBus`: Bus on the AC side of this converter
 - `dc_bus::DCBus`: Bus on the DC side of this converter
-- `active_power::Float64`: Active power (MW) on the DC side, validation range: `active_power_limits`
 - `rating::Float64`: Maximum output power rating of the converter (MVA), validation range: `(0, nothing)`
 - `active_power_limits::MinMax`: Minimum and maximum stable active power levels (MW)
 - `base_power::Float64`: Base power of the converter in MVA, validation range: `(0.0001, nothing)`
 - `dc_control::VSCDCControlModes.Value`: DC-side control mode of the converter; see [`VSCDCControlModes`](@ref). No default: an in-service converter always controls something on each side, so the mode is supplied explicitly. The `(::Nothing)` demo constructor is the one place a mode is asserted without a matching setpoint.
 - `ac_control::VSCACControlModes.Value`: AC-side control mode of the converter; see [`VSCACControlModes`](@ref). No default: an in-service converter always controls something on each side, so the mode is supplied explicitly. The `(::Nothing)` demo constructor is the one place a mode is asserted without a matching setpoint.
 - `reactive_power_limits::Union{Nothing, MinMax}`: (default: `nothing`) Minimum and maximum reactive power limits. Set to `Nothing` if not applicable
-- `dc_current::Float64`: (default: `0.0`) DC current on the converter in kA
 - `max_dc_current::Float64`: (default: `INFINITE_CURRENT`) Maximum stable DC current limit in kA. INFINITE_CURRENT means no limit.
 - `loss_function::Union{CurrentLossCurve{LinearCurve}, CurrentLossCurve{QuadraticCurve}}`: (default: `LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA)`) Linear or quadratic loss (MW) as a function of the converter current (kA)
 - `dc_power_setpoint::Union{Nothing, Float64}`: (default: `nothing`) Active-power order of the converter, used when `dc_control` is `DC_POWER`; `nothing` otherwise. Positive means the converter supplies power to the AC network, negative means it withdraws.
-- `dc_voltage_setpoint::Union{Nothing, Float64}`: (default: `nothing`) DC-side voltage target of the converter in kV, used when `dc_control` is `DC_VOLTAGE` or `DC_VOLTAGE_DROOP`; `nothing` otherwise.
-- `power_factor_setpoint::Union{Nothing, Float64}`: (default: `nothing`) Power-factor setpoint of the converter, used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise.
-- `dc_voltage_droop::Float64`: (default: `0.0`) DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = dc_voltage_setpoint - dc_voltage_droop * P_c. A value of 0.0 disables droop.
+- `reactive_power_setpoint::Union{Nothing, Float64}`: (default: `nothing`) Reactive power setpoint of the converter in MVAR, injected into the AC bus. Used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise
+- `power_factor_setpoint::Union{Nothing, Float64}`: (default: `nothing`) Power-factor setpoint of the converter, used when `ac_control` is `AC_POWER_FACTOR`; `nothing` otherwise.
+- `dc_voltage_droop::Float64`: (default: `0.0`) DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = voltage_setpoint - dc_voltage_droop * P_c, with `voltage_setpoint` the one of `dc_bus`. A value of 0.0 disables droop.
 - `remote_regulated_bus::Union{Nothing, ACBus}`: (default: `nothing`) AC bus whose voltage the converter regulates when `ac_control` is `AC_VOLTAGE`, to the `voltage_setpoint` of that bus. `nothing` regulates the AC bus of the converter. The bus must not be the same as `bus`.
 - `power_factor_weighting_fraction::Float64`: (default: `1.0`) Power weighting factor fraction used in reducing the active power order and either the reactive power order when the converter rating is violated. When is 0.0, only the active power is reduced; when is 1.0, only the reactive power is reduced; otherwise, a weighted reduction of both active and reactive power is applied., validation range: `(0, 1)`
 - `voltage_limits::MinMax`: (default: `(min=0.0, max=999.9)`) Limits on the voltage at the DC bus in kV.
 - `rated_ac_voltage::Float64`: (default: `0.0`) Rated AC voltage at the AC terminal of the converter, in kV. `0.0` means unspecified.
-- `rated_dc_voltage::Float64`: (default: `0.0`) Rated DC voltage of the converter, in kV. It is the base for `dc_voltage_setpoint` and `voltage_limits`. `0.0` means unspecified.
+- `rated_dc_voltage::Float64`: (default: `0.0`) Rated DC voltage of the converter, in kV. It is the base for `voltage_limits`. `0.0` means unspecified.
 - `services::Vector{Service}`: (default: `Device[]`) Services that this device contributes to
 - `dynamic_injector::Union{Nothing, DynamicInjection}`: (default: `nothing`) corresponding dynamic injection device
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
@@ -76,8 +72,6 @@ mutable struct InterconnectingConverter <: StaticInjection
     bus::ACBus
     "Bus on the DC side of this converter"
     dc_bus::DCBus
-    "Active power (MW) on the DC side"
-    active_power::Float64
     "Maximum output power rating of the converter (MVA)"
     rating::Float64
     "Minimum and maximum stable active power levels (MW)"
@@ -90,19 +84,17 @@ mutable struct InterconnectingConverter <: StaticInjection
     ac_control::VSCACControlModes.Value
     "Minimum and maximum reactive power limits. Set to `Nothing` if not applicable"
     reactive_power_limits::Union{Nothing, MinMax}
-    "DC current on the converter in kA"
-    dc_current::Float64
     "Maximum stable DC current limit in kA. INFINITE_CURRENT means no limit."
     max_dc_current::Float64
     "Linear or quadratic loss (MW) as a function of the converter current (kA)"
     loss_function::Union{CurrentLossCurve{LinearCurve}, CurrentLossCurve{QuadraticCurve}}
     "Active-power order of the converter, used when `dc_control` is `DC_POWER`; `nothing` otherwise. Positive means the converter supplies power to the AC network, negative means it withdraws."
     dc_power_setpoint::Union{Nothing, Float64}
-    "DC-side voltage target of the converter in kV, used when `dc_control` is `DC_VOLTAGE` or `DC_VOLTAGE_DROOP`; `nothing` otherwise."
-    dc_voltage_setpoint::Union{Nothing, Float64}
-    "Power-factor setpoint of the converter, used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise."
+    "Reactive power setpoint of the converter in MVAR, injected into the AC bus. Used when `ac_control` is `AC_REACTIVE_POWER`; `nothing` otherwise"
+    reactive_power_setpoint::Union{Nothing, Float64}
+    "Power-factor setpoint of the converter, used when `ac_control` is `AC_POWER_FACTOR`; `nothing` otherwise."
     power_factor_setpoint::Union{Nothing, Float64}
-    "DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = dc_voltage_setpoint - dc_voltage_droop * P_c. A value of 0.0 disables droop."
+    "DC-voltage droop gain in kV/MW relating DC voltage to converter active power as V_dc = voltage_setpoint - dc_voltage_droop * P_c, with `voltage_setpoint` the one of `dc_bus`. A value of 0.0 disables droop."
     dc_voltage_droop::Float64
     "AC bus whose voltage the converter regulates when `ac_control` is `AC_VOLTAGE`, to the `voltage_setpoint` of that bus. `nothing` regulates the AC bus of the converter. The bus must not be the same as `bus`."
     remote_regulated_bus::Union{Nothing, ACBus}
@@ -112,7 +104,7 @@ mutable struct InterconnectingConverter <: StaticInjection
     voltage_limits::MinMax
     "Rated AC voltage at the AC terminal of the converter, in kV. `0.0` means unspecified."
     rated_ac_voltage::Float64
-    "Rated DC voltage of the converter, in kV. It is the base for `dc_voltage_setpoint` and `voltage_limits`. `0.0` means unspecified."
+    "Rated DC voltage of the converter, in kV. It is the base for `voltage_limits`. `0.0` means unspecified."
     rated_dc_voltage::Float64
     "Services that this device contributes to"
     services::Vector{Service}
@@ -124,17 +116,17 @@ mutable struct InterconnectingConverter <: StaticInjection
     internal::InfrastructureSystemsInternal
 end
 
-function InterconnectingConverter(name, available, bus, dc_bus, active_power, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits=nothing, dc_current=0.0, max_dc_current=INFINITE_CURRENT, loss_function=LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA), dc_power_setpoint=nothing, dc_voltage_setpoint=nothing, power_factor_setpoint=nothing, dc_voltage_droop=0.0, remote_regulated_bus=nothing, power_factor_weighting_fraction=1.0, voltage_limits=(min=0.0, max=999.9), rated_ac_voltage=0.0, rated_dc_voltage=0.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
-    InterconnectingConverter(name, available, bus, dc_bus, active_power, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits, dc_current, max_dc_current, loss_function, dc_power_setpoint, dc_voltage_setpoint, power_factor_setpoint, dc_voltage_droop, remote_regulated_bus, power_factor_weighting_fraction, voltage_limits, rated_ac_voltage, rated_dc_voltage, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
+function InterconnectingConverter(name, available, bus, dc_bus, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits=nothing, max_dc_current=INFINITE_CURRENT, loss_function=LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA), dc_power_setpoint=nothing, reactive_power_setpoint=nothing, power_factor_setpoint=nothing, dc_voltage_droop=0.0, remote_regulated_bus=nothing, power_factor_weighting_fraction=1.0, voltage_limits=(min=0.0, max=999.9), rated_ac_voltage=0.0, rated_dc_voltage=0.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
+    InterconnectingConverter(name, available, bus, dc_bus, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits, max_dc_current, loss_function, dc_power_setpoint, reactive_power_setpoint, power_factor_setpoint, dc_voltage_droop, remote_regulated_bus, power_factor_weighting_fraction, voltage_limits, rated_ac_voltage, rated_dc_voltage, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
 end
 
-function InterconnectingConverter(; name, available, bus, dc_bus, active_power, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits=nothing, dc_current=0.0, max_dc_current=INFINITE_CURRENT, loss_function=LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA), dc_power_setpoint=nothing, dc_voltage_setpoint=nothing, power_factor_setpoint=nothing, dc_voltage_droop=0.0, remote_regulated_bus=nothing, power_factor_weighting_fraction=1.0, voltage_limits=(min=0.0, max=999.9), rated_ac_voltage=0.0, rated_dc_voltage=0.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = InterconnectingConverter(name, available, bus, dc_bus, _placeholder(active_power), _placeholder(rating), _placeholder(active_power_limits), base_power, dc_control, ac_control, _placeholder(reactive_power_limits), dc_current, max_dc_current, loss_function, _placeholder(dc_power_setpoint), dc_voltage_setpoint, power_factor_setpoint, dc_voltage_droop, remote_regulated_bus, power_factor_weighting_fraction, voltage_limits, rated_ac_voltage, rated_dc_voltage, services, dynamic_injector, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
+function InterconnectingConverter(; name, available, bus, dc_bus, rating, active_power_limits, base_power, dc_control, ac_control, reactive_power_limits=nothing, max_dc_current=INFINITE_CURRENT, loss_function=LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA), dc_power_setpoint=nothing, reactive_power_setpoint=nothing, power_factor_setpoint=nothing, dc_voltage_droop=0.0, remote_regulated_bus=nothing, power_factor_weighting_fraction=1.0, voltage_limits=(min=0.0, max=999.9), rated_ac_voltage=0.0, rated_dc_voltage=0.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = InterconnectingConverter(name, available, bus, dc_bus, _placeholder(rating), _placeholder(active_power_limits), base_power, dc_control, ac_control, _placeholder(reactive_power_limits), max_dc_current, loss_function, _placeholder(dc_power_setpoint), _placeholder(reactive_power_setpoint), power_factor_setpoint, dc_voltage_droop, remote_regulated_bus, power_factor_weighting_fraction, voltage_limits, rated_ac_voltage, rated_dc_voltage, services, dynamic_injector, ext, internal, )
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
     set_dc_power_setpoint!(value, _tag(dc_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     return value
 end
 _takes_input_basis(::Type{<:InterconnectingConverter}) = true
@@ -146,18 +138,16 @@ function InterconnectingConverter(::Nothing)
         available=false,
         bus=ACBus(nothing),
         dc_bus=DCBus(nothing),
-        active_power=0.0,
         rating=0.0,
         active_power_limits=(min=0.0, max=0.0),
         base_power=100.0,
         dc_control=VSCDCControlModes.DC_VOLTAGE,
         ac_control=VSCACControlModes.AC_REACTIVE_POWER,
         reactive_power_limits=nothing,
-        dc_current=0.0,
         max_dc_current=0.0,
         loss_function=LossCurve(LinearCurve(0.0), NaturalUnit(), Unitful.kA),
         dc_power_setpoint=nothing,
-        dc_voltage_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         power_factor_setpoint=nothing,
         dc_voltage_droop=0.0,
         remote_regulated_bus=nothing,
@@ -180,14 +170,6 @@ get_available(value::InterconnectingConverter) = value.available
 get_bus(value::InterconnectingConverter) = value.bus
 """Get [`InterconnectingConverter`](@ref) `dc_bus`."""
 get_dc_bus(value::InterconnectingConverter) = value.dc_bus
-"""Get [`InterconnectingConverter`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::InterconnectingConverter, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`InterconnectingConverter`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::InterconnectingConverter, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::InterconnectingConverter) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::InterconnectingConverter) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{InterconnectingConverter}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{InterconnectingConverter}) = u"SU"
 """Get [`InterconnectingConverter`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::InterconnectingConverter, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`InterconnectingConverter`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -218,8 +200,6 @@ get_reactive_power_limits(value::InterconnectingConverter) = _units_arg_required
 get_reactive_power_limits_unitful(value::InterconnectingConverter) = _units_arg_required(get_reactive_power_limits_unitful, value, :reactive_power_limits, Val(:mvar))
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits), ::Type{InterconnectingConverter}) = u"SU"
 InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_limits_unitful), ::Type{InterconnectingConverter}) = u"SU"
-"""Get [`InterconnectingConverter`](@ref) `dc_current`."""
-get_dc_current(value::InterconnectingConverter) = value.dc_current
 """Get [`InterconnectingConverter`](@ref) `max_dc_current`."""
 get_max_dc_current(value::InterconnectingConverter) = value.max_dc_current
 """Get [`InterconnectingConverter`](@ref) `loss_function`."""
@@ -232,8 +212,14 @@ get_dc_power_setpoint(value::InterconnectingConverter) = _units_arg_required(get
 get_dc_power_setpoint_unitful(value::InterconnectingConverter) = _units_arg_required(get_dc_power_setpoint_unitful, value, :dc_power_setpoint, Val(:mw))
 InfrastructureSystems.display_units_arg(::typeof(get_dc_power_setpoint), ::Type{InterconnectingConverter}) = u"SU"
 InfrastructureSystems.display_units_arg(::typeof(get_dc_power_setpoint_unitful), ::Type{InterconnectingConverter}) = u"SU"
-"""Get [`InterconnectingConverter`](@ref) `dc_voltage_setpoint`."""
-get_dc_voltage_setpoint(value::InterconnectingConverter) = value.dc_voltage_setpoint
+"""Get [`InterconnectingConverter`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::InterconnectingConverter, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`InterconnectingConverter`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::InterconnectingConverter, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::InterconnectingConverter) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::InterconnectingConverter) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{InterconnectingConverter}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{InterconnectingConverter}) = u"SU"
 """Get [`InterconnectingConverter`](@ref) `power_factor_setpoint`."""
 get_power_factor_setpoint(value::InterconnectingConverter) = value.power_factor_setpoint
 """Get [`InterconnectingConverter`](@ref) `dc_voltage_droop`."""
@@ -263,9 +249,6 @@ set_available!(value::InterconnectingConverter, val) = value.available = val
 set_bus!(value::InterconnectingConverter, val) = value.bus = val
 """Set [`InterconnectingConverter`](@ref) `dc_bus`."""
 set_dc_bus!(value::InterconnectingConverter, val) = value.dc_bus = val
-"""Set [`InterconnectingConverter`](@ref) `active_power`."""
-set_active_power!(value::InterconnectingConverter, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::InterconnectingConverter, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
 """Set [`InterconnectingConverter`](@ref) `rating`."""
 set_rating!(value::InterconnectingConverter, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::InterconnectingConverter, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -281,8 +264,6 @@ set_ac_control!(value::InterconnectingConverter, val) = value.ac_control = val
 set_reactive_power_limits!(value::InterconnectingConverter, val) = value.reactive_power_limits = set_value(value, Val(:reactive_power_limits), val, Val(:mvar))
 set_reactive_power_limits!(value::InterconnectingConverter, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
 set_reactive_power_limits!(value::InterconnectingConverter, val::NamedTuple{(:min, :max), <:Tuple{Vararg{_UntaggedNumber}}}) = _units_tag_required(set_reactive_power_limits!, value, :reactive_power_limits, Val(:mvar), val)
-"""Set [`InterconnectingConverter`](@ref) `dc_current`."""
-set_dc_current!(value::InterconnectingConverter, val) = value.dc_current = val
 """Set [`InterconnectingConverter`](@ref) `max_dc_current`."""
 set_max_dc_current!(value::InterconnectingConverter, val) = value.max_dc_current = val
 """Set [`InterconnectingConverter`](@ref) `loss_function`."""
@@ -290,8 +271,9 @@ set_loss_function!(value::InterconnectingConverter, val) = value.loss_function =
 """Set [`InterconnectingConverter`](@ref) `dc_power_setpoint`."""
 set_dc_power_setpoint!(value::InterconnectingConverter, val) = value.dc_power_setpoint = set_value(value, Val(:dc_power_setpoint), val, Val(:mw))
 set_dc_power_setpoint!(value::InterconnectingConverter, val::_UntaggedNumber) = _units_tag_required(set_dc_power_setpoint!, value, :dc_power_setpoint, Val(:mw), val)
-"""Set [`InterconnectingConverter`](@ref) `dc_voltage_setpoint`."""
-set_dc_voltage_setpoint!(value::InterconnectingConverter, val) = value.dc_voltage_setpoint = val
+"""Set [`InterconnectingConverter`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::InterconnectingConverter, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::InterconnectingConverter, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`InterconnectingConverter`](@ref) `power_factor_setpoint`."""
 set_power_factor_setpoint!(value::InterconnectingConverter, val) = value.power_factor_setpoint = val
 """Set [`InterconnectingConverter`](@ref) `dc_voltage_droop`."""

@@ -12,7 +12,7 @@ Unitless component-base power (MVA). Fallback for components with no `base_power
 field: the component base equals the system base. This is also the path
 `TModelHVDCLine` resolves through — it has no `base_power` field at all (it
 per-unitizes against `base_current` instead), so its power-dimensioned fields
-(`active_power_flow`, `operational_flow_limit`) anchor on the system base.
+(`operational_flow_limit`) anchor on the system base.
 """
 _get_base_power(c::Component) = _get_system_base_power(c)
 
@@ -581,13 +581,13 @@ _unit_category(::Val{:mw_per_minute}) = ACTIVE_POWER_CHANGE_RATE
 #######################################################
 
 # The (x, y) categories a curve's axes per-unitize as, decided by its family; `nothing`
-# is an axis with no per-unit base (currency, fuel), which every basis reads the same. The
+# is an axis with no per-unit base (currency, energy input), which every basis reads the same. The
 # unit is consulted only where the family leaves it open, and only the units the data
 # format carries are accepted: anything else would otherwise be read as base-free and
 # rebased wrongly.
 _axis_categories(::IS.CostCurve) = (ACTIVE_POWER, nothing)
-_axis_categories(curve::IS.FuelCurve) =
-    (ACTIVE_POWER, _fuel_category(get_fuel_units(curve)))
+_axis_categories(curve::IS.EnergyInputCurve) =
+    (ACTIVE_POWER, _energy_input_category(get_energy_input_units(curve)))
 _axis_categories(curve::IS.LossCurve) = (_loss_x_category(get_x_units(curve)), ACTIVE_POWER)
 
 _loss_x_category(::typeof(u"MW")) = ACTIVE_POWER
@@ -596,13 +596,18 @@ _loss_x_category(units) = throw(
     ArgumentError("a LossCurve's x-axis must be u\"MW\" or u\"kA\" to rebase; got $units"),
 )
 
-# Fuel has no per-unit base whatever its unit; checked only so `u"MW*hr"` fuel can't pass.
-_fuel_category(::Union{typeof(MMBtu), typeof(u"GJ")}) = nothing
-_fuel_category(units) = throw(
-    ArgumentError(
-        "a FuelCurve's fuel_units must be u\"MMBtu\" or u\"GJ\" to rebase; got $units",
-    ),
-)
+# Energy input has no per-unit base whatever its unit; checked only so `u"MW*hr"` can't pass.
+function _energy_input_category(units)
+    if !haskey(_ENERGY_INPUT_UNIT_KEYS, units)
+        throw(
+            ArgumentError(
+                "an EnergyInputCurve's energy_input_units must be one of " *
+                "$(join(keys(_ENERGY_INPUT_UNIT_KEYS), ", ")) to rebase; got $units",
+            ),
+        )
+    end
+    return nothing
+end
 
 # `NU` needs no component: its base is 1.0 by definition.
 _axis_base_value(_, ::UnitCategory, ::NaturalUnit) = 1.0
@@ -640,11 +645,11 @@ _curve_basis_error(t) = throw(
 Rebase `curve` onto `to` (`u"CU"`, `u"SU"`, or `u"NU"`), resolving each axis's bases from
 `component`. The `to`-basis copy is returned; `curve` is unchanged.
 
-Works for any curve family: a [`CostCurve`](@ref) or `FuelCurve` has a currency or fuel
+Works for any curve family: a [`CostCurve`](@ref) or `EnergyInputCurve` has a currency or energy input
 y-axis that no basis touches, a `LossCurve`'s y-axis is power, and a converter's
 `LossCurve` has a current x-axis whose base is the component's base power over its base
 voltage. Throws an `ArgumentError` for a `LossCurve` x-axis other than `u"MW"`/`u"kA"` or
-a `FuelCurve` fuel unit other than `u"MMBtu"`/`u"GJ"`.
+an `EnergyInputCurve` energy input unit other than `u"MMBtu"`, `u"GJ"`, `u"L"`, `u"m^3"` or `u"km^3"`.
 """
 function IS.convert_power_units(
     c::Component,

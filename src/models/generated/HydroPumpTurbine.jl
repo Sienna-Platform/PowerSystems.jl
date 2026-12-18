@@ -9,8 +9,8 @@ This file is auto-generated. Do not edit.
         name::String
         available::Bool
         bus::ACBus
-        active_power::Float64
-        reactive_power::Float64
+        active_power_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         rating::Float64
         active_power_limits::MinMax
         reactive_power_limits::Union{Nothing, MinMax}
@@ -24,7 +24,7 @@ This file is auto-generated. Do not edit.
         status::OperationalStates.Value
         time_at_status::Float64
         operation_cost::OperationalCost
-        active_power_pump::Float64
+        active_power_pump_setpoint::Float64
         efficiency::TurbinePump
         transition_time::TurbinePump
         minimum_time::TurbinePump
@@ -45,8 +45,8 @@ A hydropower pumped turbine that needs to have two [`HydroReservoir`](@ref)s att
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `bus::ACBus`: Bus that this component is connected to
-- `active_power::Float64`: Initial active power set point of the turbine unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used
-- `reactive_power::Float64`: Initial reactive power set point of the unit (MVAR), validation range: `reactive_power_limits`
+- `active_power_setpoint::Union{Nothing, Float64}`: Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value
+- `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value, validation range: `reactive_power_limits`
 - `rating::Float64`: Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power, validation range: `(0, nothing)`
 - `active_power_limits::MinMax`: Minimum and maximum stable active power levels (MW) for the turbine, validation range: `(0, nothing)`
 - `reactive_power_limits::Union{Nothing, MinMax}`: Minimum and maximum reactive power limits. Set to `Nothing` if not applicable
@@ -60,7 +60,7 @@ A hydropower pumped turbine that needs to have two [`HydroReservoir`](@ref)s att
 - `status::OperationalStates.Value`: (default: `OperationalStates.OFFLINE`) Operating state of the unit at the start of a simulation. Options are listed [here](@ref opstate_list)
 - `time_at_status::Float64`: (default: `INFINITE_TIME`) Time (e.g., `Minutes(360)`) the generator has been in its current `status`
 - `operation_cost::OperationalCost`: (default: `HydroGenerationCost(nothing)`) [`OperationalCost`](@ref) of generation
-- `active_power_pump::Float64`: (default: `0.0`) Initial active power set point of the pump unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used
+- `active_power_pump_setpoint::Float64`: (default: `0.0`) Active power dispatch setpoint of the pump unit in MW. It is an input, not a solved value
 - `efficiency::TurbinePump`: (default: `(turbine = 1.0, pump = 1.0)`) Turbine/Pump efficiency (0, 1.0]. Both must be greater than zero, validation range: `(0, 1)`
 - `transition_time::TurbinePump`: (default: `(turbine = 0.0, pump = 0.0)`) Transition time in minutes to switch into the specific mode.
 - `minimum_time::TurbinePump`: (default: `(turbine = 0.0, pump = 0.0)`) Minimum operating time in minutes for the specific mode.
@@ -82,10 +82,10 @@ mutable struct HydroPumpTurbine <: HydroUnit
     available::Bool
     "Bus that this component is connected to"
     bus::ACBus
-    "Initial active power set point of the turbine unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power::Float64
-    "Initial reactive power set point of the unit (MVAR)"
-    reactive_power::Float64
+    "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value"
+    active_power_setpoint::Union{Nothing, Float64}
+    "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value"
+    reactive_power_setpoint::Union{Nothing, Float64}
     "Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power"
     rating::Float64
     "Minimum and maximum stable active power levels (MW) for the turbine"
@@ -112,8 +112,8 @@ mutable struct HydroPumpTurbine <: HydroUnit
     time_at_status::Float64
     "[`OperationalCost`](@ref) of generation"
     operation_cost::OperationalCost
-    "Initial active power set point of the pump unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power_pump::Float64
+    "Active power dispatch setpoint of the pump unit in MW. It is an input, not a solved value"
+    active_power_pump_setpoint::Float64
     "Turbine/Pump efficiency (0, 1.0]. Both must be greater than zero"
     efficiency::TurbinePump
     "Transition time in minutes to switch into the specific mode."
@@ -140,20 +140,20 @@ mutable struct HydroPumpTurbine <: HydroUnit
     internal::InfrastructureSystemsInternal
 end
 
-function HydroPumpTurbine(name, available, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode=HydroPumpTurbineStatus.OFF, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), active_power_pump=0.0, efficiency=(turbine = 1.0, pump = 1.0), transition_time=(turbine = 0.0, pump = 0.0), minimum_time=(turbine = 0.0, pump = 0.0), travel_time=nothing, conversion_factor=1.0, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.PS, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
-    HydroPumpTurbine(name, available, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode, status, time_at_status, operation_cost, active_power_pump, efficiency, transition_time, minimum_time, travel_time, conversion_factor, commitment_mode, prime_mover_type, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
+function HydroPumpTurbine(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode=HydroPumpTurbineStatus.OFF, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), active_power_pump_setpoint=0.0, efficiency=(turbine = 1.0, pump = 1.0), transition_time=(turbine = 0.0, pump = 0.0), minimum_time=(turbine = 0.0, pump = 0.0), travel_time=nothing, conversion_factor=1.0, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.PS, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
+    HydroPumpTurbine(name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode, status, time_at_status, operation_cost, active_power_pump_setpoint, efficiency, transition_time, minimum_time, travel_time, conversion_factor, commitment_mode, prime_mover_type, remote_regulated_bus, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
 end
 
-function HydroPumpTurbine(; name, available, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode=HydroPumpTurbineStatus.OFF, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), active_power_pump=0.0, efficiency=(turbine = 1.0, pump = 1.0), transition_time=(turbine = 0.0, pump = 0.0), minimum_time=(turbine = 0.0, pump = 0.0), travel_time=nothing, conversion_factor=1.0, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.PS, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = HydroPumpTurbine(name, available, bus, _placeholder(active_power), _placeholder(reactive_power), _placeholder(rating), _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(active_power_limits_pump), outflow_limits, powerhouse_elevation, _placeholder(ramp_limits), time_limits, base_power, operating_mode, status, time_at_status, operation_cost, _placeholder(active_power_pump), efficiency, transition_time, minimum_time, travel_time, conversion_factor, commitment_mode, prime_mover_type, remote_regulated_bus, services, dynamic_injector, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
-    set_reactive_power!(value, _tag(reactive_power, input_basis, Val(:mvar)))
+function HydroPumpTurbine(; name, available, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, active_power_limits_pump, outflow_limits, powerhouse_elevation, ramp_limits, time_limits, base_power, operating_mode=HydroPumpTurbineStatus.OFF, status=OperationalStates.OFFLINE, time_at_status=INFINITE_TIME, operation_cost=HydroGenerationCost(nothing), active_power_pump_setpoint=0.0, efficiency=(turbine = 1.0, pump = 1.0), transition_time=(turbine = 0.0, pump = 0.0), minimum_time=(turbine = 0.0, pump = 0.0), travel_time=nothing, conversion_factor=1.0, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.PS, remote_regulated_bus=nothing, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = HydroPumpTurbine(name, available, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(rating), _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(active_power_limits_pump), outflow_limits, powerhouse_elevation, _placeholder(ramp_limits), time_limits, base_power, operating_mode, status, time_at_status, operation_cost, _placeholder(active_power_pump_setpoint), efficiency, transition_time, minimum_time, travel_time, conversion_factor, commitment_mode, prime_mover_type, remote_regulated_bus, services, dynamic_injector, ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
     set_active_power_limits_pump!(value, _tag(active_power_limits_pump, input_basis, Val(:mw)))
     set_ramp_limits!(value, _tag(ramp_limits, input_basis, Val(:mw_per_minute)))
-    set_active_power_pump!(value, _tag(active_power_pump, input_basis, Val(:mw)))
+    set_active_power_pump_setpoint!(value, _tag(active_power_pump_setpoint, input_basis, Val(:mw)))
     return value
 end
 _takes_input_basis(::Type{<:HydroPumpTurbine}) = true
@@ -164,8 +164,8 @@ function HydroPumpTurbine(::Nothing)
         name="init",
         available=false,
         bus=ACBus(nothing),
-        active_power=0.0,
-        reactive_power=0.0,
+        active_power_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         rating=0.0,
         active_power_limits=(min=0.0, max=0.0),
         reactive_power_limits=nothing,
@@ -179,7 +179,7 @@ function HydroPumpTurbine(::Nothing)
         status=OperationalStates.OFFLINE,
         time_at_status=INFINITE_TIME,
         operation_cost=HydroGenerationCost(nothing),
-        active_power_pump=0.0,
+        active_power_pump_setpoint=0.0,
         efficiency=(turbine = 1.0, pump = 1.0),
         transition_time=(turbine = 0.0, pump = 0.0),
         minimum_time=(turbine = 0.0, pump = 0.0),
@@ -201,22 +201,22 @@ get_name(value::HydroPumpTurbine) = value.name
 get_available(value::HydroPumpTurbine) = value.available
 """Get [`HydroPumpTurbine`](@ref) `bus`."""
 get_bus(value::HydroPumpTurbine) = value.bus
-"""Get [`HydroPumpTurbine`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`HydroPumpTurbine`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::HydroPumpTurbine) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::HydroPumpTurbine) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{HydroPumpTurbine}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{HydroPumpTurbine}) = u"SU"
-"""Get [`HydroPumpTurbine`](@ref) `reactive_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_unitful`](@ref)."""
-get_reactive_power(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power), Val(:mvar), units))
-"""Get [`HydroPumpTurbine`](@ref) `reactive_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power`](@ref)."""
-get_reactive_power_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:reactive_power), Val(:mvar), units)
-get_reactive_power(value::HydroPumpTurbine) = _units_arg_required(get_reactive_power, value, :reactive_power, Val(:mvar))
-get_reactive_power_unitful(value::HydroPumpTurbine) = _units_arg_required(get_reactive_power_unitful, value, :reactive_power, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power), ::Type{HydroPumpTurbine}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_unitful), ::Type{HydroPumpTurbine}) = u"SU"
+"""Get [`HydroPumpTurbine`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`HydroPumpTurbine`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::HydroPumpTurbine) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::HydroPumpTurbine) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{HydroPumpTurbine}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{HydroPumpTurbine}) = u"SU"
+"""Get [`HydroPumpTurbine`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`HydroPumpTurbine`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::HydroPumpTurbine) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::HydroPumpTurbine) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{HydroPumpTurbine}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{HydroPumpTurbine}) = u"SU"
 """Get [`HydroPumpTurbine`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`HydroPumpTurbine`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -273,14 +273,14 @@ get_status(value::HydroPumpTurbine) = value.status
 get_time_at_status(value::HydroPumpTurbine) = value.time_at_status
 """Get [`HydroPumpTurbine`](@ref) `operation_cost`."""
 get_operation_cost(value::HydroPumpTurbine) = value.operation_cost
-"""Get [`HydroPumpTurbine`](@ref) `active_power_pump` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_pump_unitful`](@ref)."""
-get_active_power_pump(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_pump), Val(:mw), units))
-"""Get [`HydroPumpTurbine`](@ref) `active_power_pump` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_pump`](@ref)."""
-get_active_power_pump_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:active_power_pump), Val(:mw), units)
-get_active_power_pump(value::HydroPumpTurbine) = _units_arg_required(get_active_power_pump, value, :active_power_pump, Val(:mw))
-get_active_power_pump_unitful(value::HydroPumpTurbine) = _units_arg_required(get_active_power_pump_unitful, value, :active_power_pump, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_pump), ::Type{HydroPumpTurbine}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_pump_unitful), ::Type{HydroPumpTurbine}) = u"SU"
+"""Get [`HydroPumpTurbine`](@ref) `active_power_pump_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_pump_setpoint_unitful`](@ref)."""
+get_active_power_pump_setpoint(value::HydroPumpTurbine, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_pump_setpoint), Val(:mw), units))
+"""Get [`HydroPumpTurbine`](@ref) `active_power_pump_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_pump_setpoint`](@ref)."""
+get_active_power_pump_setpoint_unitful(value::HydroPumpTurbine, units) = get_value(value, Val(:active_power_pump_setpoint), Val(:mw), units)
+get_active_power_pump_setpoint(value::HydroPumpTurbine) = _units_arg_required(get_active_power_pump_setpoint, value, :active_power_pump_setpoint, Val(:mw))
+get_active_power_pump_setpoint_unitful(value::HydroPumpTurbine) = _units_arg_required(get_active_power_pump_setpoint_unitful, value, :active_power_pump_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_pump_setpoint), ::Type{HydroPumpTurbine}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_pump_setpoint_unitful), ::Type{HydroPumpTurbine}) = u"SU"
 """Get [`HydroPumpTurbine`](@ref) `efficiency`."""
 get_efficiency(value::HydroPumpTurbine) = value.efficiency
 """Get [`HydroPumpTurbine`](@ref) `transition_time`."""
@@ -310,12 +310,12 @@ get_internal(value::HydroPumpTurbine) = value.internal
 set_available!(value::HydroPumpTurbine, val) = value.available = val
 """Set [`HydroPumpTurbine`](@ref) `bus`."""
 set_bus!(value::HydroPumpTurbine, val) = value.bus = val
-"""Set [`HydroPumpTurbine`](@ref) `active_power`."""
-set_active_power!(value::HydroPumpTurbine, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
-"""Set [`HydroPumpTurbine`](@ref) `reactive_power`."""
-set_reactive_power!(value::HydroPumpTurbine, val) = value.reactive_power = set_value(value, Val(:reactive_power), val, Val(:mvar))
-set_reactive_power!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_reactive_power!, value, :reactive_power, Val(:mvar), val)
+"""Set [`HydroPumpTurbine`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::HydroPumpTurbine, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
+"""Set [`HydroPumpTurbine`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::HydroPumpTurbine, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`HydroPumpTurbine`](@ref) `rating`."""
 set_rating!(value::HydroPumpTurbine, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -349,9 +349,9 @@ set_status!(value::HydroPumpTurbine, val) = value.status = val
 set_time_at_status!(value::HydroPumpTurbine, val) = value.time_at_status = val
 """Set [`HydroPumpTurbine`](@ref) `operation_cost`."""
 set_operation_cost!(value::HydroPumpTurbine, val) = value.operation_cost = val
-"""Set [`HydroPumpTurbine`](@ref) `active_power_pump`."""
-set_active_power_pump!(value::HydroPumpTurbine, val) = value.active_power_pump = set_value(value, Val(:active_power_pump), val, Val(:mw))
-set_active_power_pump!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_active_power_pump!, value, :active_power_pump, Val(:mw), val)
+"""Set [`HydroPumpTurbine`](@ref) `active_power_pump_setpoint`."""
+set_active_power_pump_setpoint!(value::HydroPumpTurbine, val) = value.active_power_pump_setpoint = set_value(value, Val(:active_power_pump_setpoint), val, Val(:mw))
+set_active_power_pump_setpoint!(value::HydroPumpTurbine, val::_UntaggedNumber) = _units_tag_required(set_active_power_pump_setpoint!, value, :active_power_pump_setpoint, Val(:mw), val)
 """Set [`HydroPumpTurbine`](@ref) `efficiency`."""
 set_efficiency!(value::HydroPumpTurbine, val) = value.efficiency = val
 """Set [`HydroPumpTurbine`](@ref) `transition_time`."""
@@ -379,8 +379,8 @@ function from_openapi(po::PO.HydroPumpTurbine, refs::OpenAPIRefs, ::ComponentBas
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power,
-        reactive_power = po.reactive_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing),
         rating = po.rating,
         active_power_limits = _or_default(po.active_power_limits, nothing),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
@@ -394,7 +394,7 @@ function from_openapi(po::PO.HydroPumpTurbine, refs::OpenAPIRefs, ::ComponentBas
         status = _or_default(po.status, OperationalStates.OFFLINE),
         time_at_status = _or_default(po.time_at_status, INFINITE_TIME),
         operation_cost = convert_cost(po.operation_cost.value)::OperationalCost,
-        active_power_pump = _or_default(po.active_power_pump, 0.0),
+        active_power_pump_setpoint = _or_default(po.active_power_pump_setpoint, 0.0),
         efficiency = _or_default(po.efficiency, nothing),
         transition_time = _or_default(po.transition_time, nothing),
         minimum_time = _or_default(po.minimum_time, nothing),
@@ -412,8 +412,8 @@ function from_openapi(po::PO.HydroPumpTurbine, refs::OpenAPIRefs, ::NaturalUnit)
         name = po.name,
         available = po.available,
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power / po.base_power,
-        reactive_power = po.reactive_power / po.base_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing, (/), po.base_power),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing, (/), po.base_power),
         rating = po.rating / po.base_power,
         active_power_limits = _or_default(po.active_power_limits, nothing, (/), po.base_power),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing, (/), po.base_power),
@@ -427,7 +427,7 @@ function from_openapi(po::PO.HydroPumpTurbine, refs::OpenAPIRefs, ::NaturalUnit)
         status = _or_default(po.status, OperationalStates.OFFLINE),
         time_at_status = _or_default(po.time_at_status, INFINITE_TIME),
         operation_cost = convert_cost(po.operation_cost.value)::OperationalCost,
-        active_power_pump = _or_default(po.active_power_pump, 0.0, (/), po.base_power),
+        active_power_pump_setpoint = _or_default(po.active_power_pump_setpoint, 0.0, (/), po.base_power),
         efficiency = _or_default(po.efficiency, nothing),
         transition_time = _or_default(po.transition_time, nothing),
         minimum_time = _or_default(po.minimum_time, nothing),
@@ -450,8 +450,8 @@ function to_openapi(value::HydroPumpTurbine, refs::OpenAPIRefs, ::ComponentBaseU
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU"),
-        reactive_power = get_reactive_power(value, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(value, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(value, u"CU"),
         rating = get_rating(value, u"CU"),
         active_power_limits = _minmax_po(get_active_power_limits(value, u"CU")),
         reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(value, u"CU")),
@@ -465,7 +465,7 @@ function to_openapi(value::HydroPumpTurbine, refs::OpenAPIRefs, ::ComponentBaseU
         status = PO.OperationalStates(string(get_status(value))),
         time_at_status = get_time_at_status(value),
         operation_cost = PO.HydroPumpTurbineOperationCost(convert_cost_to_openapi(get_operation_cost(value))),
-        active_power_pump = get_active_power_pump(value, u"CU"),
+        active_power_pump_setpoint = get_active_power_pump_setpoint(value, u"CU"),
         efficiency = _turbinepump_po(get_efficiency(value)),
         transition_time = _turbinepump_po(get_transition_time(value)),
         minimum_time = _turbinepump_po(get_minimum_time(value)),
@@ -484,8 +484,8 @@ function to_openapi(value::HydroPumpTurbine, refs::OpenAPIRefs, ::NaturalUnit)
         name = get_name(value),
         available = get_available(value),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU") * _get_base_power(value),
-        reactive_power = get_reactive_power(value, u"CU") * _get_base_power(value),
+        active_power_setpoint = _scale_nullable_po(get_active_power_setpoint(value, u"CU"), _get_base_power(value)),
+        reactive_power_setpoint = _scale_nullable_po(get_reactive_power_setpoint(value, u"CU"), _get_base_power(value)),
         rating = get_rating(value, u"CU") * _get_base_power(value),
         active_power_limits = _minmax_po_scaled(get_active_power_limits(value, u"CU"), _get_base_power(value)),
         reactive_power_limits = _minmax_po_scaled_optional(get_reactive_power_limits(value, u"CU"), _get_base_power(value)),
@@ -499,7 +499,7 @@ function to_openapi(value::HydroPumpTurbine, refs::OpenAPIRefs, ::NaturalUnit)
         status = PO.OperationalStates(string(get_status(value))),
         time_at_status = get_time_at_status(value),
         operation_cost = PO.HydroPumpTurbineOperationCost(convert_cost_to_openapi(get_operation_cost(value))),
-        active_power_pump = get_active_power_pump(value, u"CU") * _get_base_power(value),
+        active_power_pump_setpoint = get_active_power_pump_setpoint(value, u"CU") * _get_base_power(value),
         efficiency = _turbinepump_po(get_efficiency(value)),
         transition_time = _turbinepump_po(get_transition_time(value)),
         minimum_time = _turbinepump_po(get_minimum_time(value)),

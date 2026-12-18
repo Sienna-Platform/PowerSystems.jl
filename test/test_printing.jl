@@ -136,15 +136,15 @@ end
     io = IOBuffer()
     show(io, "text/plain", gen)
     attached_out = String(take!(io))
-    @test occursin("active_power: 1.25", attached_out)
-    @test !occursin("active_power: 125.0", attached_out)
-    @test !occursin("active_power: 0.5", attached_out)
+    @test occursin("active_power_setpoint: 1.25", attached_out)
+    @test !occursin("active_power_setpoint: 125.0", attached_out)
+    @test !occursin("active_power_setpoint: 0.5", attached_out)
 
     bus = first(get_components(ACBus, sys))
     detached = ThermalStandard(;
         name = "detached", available = true, status = OperationalStates.ONLINE,
         bus = bus,
-        active_power = 0.5, reactive_power = 0.1, rating = 1.0,
+        active_power_setpoint = 0.5, reactive_power_setpoint = 0.1, rating = 1.0,
         active_power_limits = (min = 0.0, max = 1.0),
         reactive_power_limits = (min = -1.0, max = 1.0),
         ramp_limits = nothing,
@@ -155,9 +155,9 @@ end
     io = IOBuffer()
     @test_logs (:warn, r"not attached to a System") show(io, "text/plain", detached)
     detached_out = String(take!(io))
-    @test occursin("active_power: 125.0", detached_out)
-    @test !occursin("active_power: 1.25", detached_out)
-    @test !occursin("active_power: 0.5", detached_out)
+    @test occursin("active_power_setpoint: 125.0", detached_out)
+    @test !occursin("active_power_setpoint: 1.25", detached_out)
+    @test !occursin("active_power_setpoint: 0.5", detached_out)
 end
 
 @testset "Test detached component: SU getter/setter errors, CU/NU OK" begin
@@ -166,7 +166,7 @@ end
     detached = ThermalStandard(;
         name = "detached", available = true, status = OperationalStates.ONLINE,
         bus = bus,
-        active_power = 0.5, reactive_power = 0.1, rating = 1.0,
+        active_power_setpoint = 0.5, reactive_power_setpoint = 0.1, rating = 1.0,
         active_power_limits = (min = 0.0, max = 1.0),
         reactive_power_limits = (min = -1.0, max = 1.0),
         ramp_limits = nothing,
@@ -176,19 +176,19 @@ end
     )
 
     # Getters: SU errors, CU/NU work.
-    @test_throws Exception get_active_power(detached, u"SU")
-    @test get_active_power(detached, u"CU") ≈ 0.5
-    @test get_active_power(detached, u"NU") ≈ 125.0
-    @test_throws Exception get_active_power_unitful(detached, u"SU")
-    @test get_active_power_unitful(detached, u"CU") isa Unitful.Quantity
-    @test get_active_power_unitful(detached, u"NU") isa Unitful.Quantity
+    @test_throws Exception get_active_power_setpoint(detached, u"SU")
+    @test get_active_power_setpoint(detached, u"CU") ≈ 0.5
+    @test get_active_power_setpoint(detached, u"NU") ≈ 125.0
+    @test_throws Exception get_active_power_setpoint_unitful(detached, u"SU")
+    @test get_active_power_setpoint_unitful(detached, u"CU") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(detached, u"NU") isa Unitful.Quantity
 
     # Setters: SU errors, CU/NU work.
-    @test_throws Exception set_active_power!(detached, 1.0 * u"SU")
-    set_active_power!(detached, 0.4 * u"CU")
-    @test get_active_power(detached, u"CU") ≈ 0.4
-    set_active_power!(detached, 100.0 * u"MW")
-    @test get_active_power(detached, u"NU") ≈ 100.0
+    @test_throws Exception set_active_power_setpoint!(detached, 1.0 * u"SU")
+    set_active_power_setpoint!(detached, 0.4 * u"CU")
+    @test get_active_power_setpoint(detached, u"CU") ≈ 0.4
+    set_active_power_setpoint!(detached, 100.0 * u"MW")
+    @test get_active_power_setpoint(detached, u"NU") ≈ 100.0
 end
 
 @testset "Test printing of non-PowerSystems struct" begin
@@ -245,8 +245,8 @@ end
     end
 
     non_rating_getters = [
-        (ThermalStandard, get_active_power),
-        (ThermalStandard, get_reactive_power),
+        (ThermalStandard, get_active_power_setpoint),
+        (ThermalStandard, get_reactive_power_setpoint),
         (Line, get_r),
     ]
     for (T, getter) in non_rating_getters
@@ -270,12 +270,13 @@ end
     @test rating_val == 1.0 * u"CU"
 
     # active_power: attached defaults to SU.
-    active_power_val = PowerSystems._show_accessor_value(get_active_power, gen)
+    active_power_val = PowerSystems._show_accessor_value(get_active_power_setpoint, gen)
     @test active_power_val isa Unitful.Quantity
     @test active_power_val == 1.25 * u"SU"
 
     # An explicit `units` override takes precedence over the trait default.
-    forced_val = PowerSystems._show_accessor_value(get_active_power, gen; units = u"MW")
+    forced_val =
+        PowerSystems._show_accessor_value(get_active_power_setpoint, gen; units = u"MW")
     @test forced_val isa Unitful.Quantity
     @test Unitful.ustrip(forced_val) ≈ 125.0
 
@@ -288,7 +289,7 @@ end
 
     # The verbose display spells `SU`/`CU` out; only terse contexts keep the tags.
     attached_out = sprint(show_component, gen)
-    @test occursin("active_power: 1.25 p.u. in system base", attached_out)
+    @test occursin("active_power_setpoint: 1.25 p.u. in system base", attached_out)
     @test occursin("rating: 1.0 p.u. in component base", attached_out)
     # Compound fields state their shared base once, after the tuple, rather than
     # repeating it per element.
@@ -300,14 +301,14 @@ end
     io = IOBuffer()
     show_component(io, gen; units = u"MW")
     forced_out = String(take!(io))
-    @test occursin("active_power: 125.0 MW", forced_out)
+    @test occursin("active_power_setpoint: 125.0 MW", forced_out)
     @test occursin("rating: 250.0 MW", forced_out)
 
     bus = first(get_components(ACBus, sys))
     detached = ThermalStandard(;
         name = "detached", available = true, status = OperationalStates.ONLINE,
         bus = bus,
-        active_power = 0.5, reactive_power = 0.1, rating = 1.0,
+        active_power_setpoint = 0.5, reactive_power_setpoint = 0.1, rating = 1.0,
         active_power_limits = (min = 0.0, max = 1.0),
         reactive_power_limits = (min = -1.0, max = 1.0),
         ramp_limits = nothing,
@@ -316,9 +317,9 @@ end
         input_basis = u"CU",
     )
     detached_out = sprint(show_component, detached)
-    @test occursin("active_power: 125.0 MW", detached_out) # SU fails, falls back to NU
+    @test occursin("active_power_setpoint: 125.0 MW", detached_out) # SU fails, falls back to NU
     # Reactive power reads in MVAr and the apparent-power `rating` in MVA, not MW.
-    @test occursin("reactive_power: 25.0 MVAr", detached_out)
+    @test occursin("reactive_power_setpoint: 25.0 MVAr", detached_out)
     @test occursin("rating: 1.0 p.u. in component base", detached_out) # CU regardless of attachment
     @test occursin("base_power: 250.0 MVA", detached_out)
 
@@ -333,15 +334,26 @@ end
     # Column order must reflect the caller's Vector, not alphabetical order
     # (which would put active_power before reactive_power/rating).
     io = IOBuffer()
-    show_components(io, sys, ThermalStandard, [:reactive_power, :rating, :active_power])
+    show_components(
+        io,
+        sys,
+        ThermalStandard,
+        [:reactive_power_setpoint, :rating, :active_power_setpoint],
+    )
     text = String(take!(io))
-    reactive_idx = first(findfirst("reactive_power", text))
+    reactive_idx = first(findfirst("reactive_power_setpoint", text))
     rating_idx = first(findfirst("rating", text))
-    active_idx = first(findlast("active_power", text))
+    active_idx = first(findlast("active_power_setpoint", text))
     @test reactive_idx < rating_idx < active_idx
 
     io2 = IOBuffer()
-    show_components(io2, sys, ThermalStandard, [:rating, :active_power]; units = u"MW")
+    show_components(
+        io2,
+        sys,
+        ThermalStandard,
+        [:rating, :active_power_setpoint];
+        units = u"MW",
+    )
     text2 = String(take!(io2))
     @test occursin("250.0 MW", text2)
     @test occursin("125.0 MW", text2)
@@ -366,8 +378,8 @@ end
         io,
         sys,
         ThermalStandard,
-        [:active_power, :rating];
-        units = Dict(:active_power => u"MW", :rating => u"CU"),
+        [:active_power_setpoint, :rating];
+        units = Dict(:active_power_setpoint => u"MW", :rating => u"CU"),
     )
     text = String(take!(io))
     @test occursin("125.0 MW", text)
@@ -376,7 +388,7 @@ end
     # A column absent from the mapping keeps its own `display_units_arg` default
     # (SU for active_power) rather than inheriting a neighbour's unit.
     io2 = IOBuffer()
-    show_components(io2, sys, ThermalStandard, [:active_power, :rating];
+    show_components(io2, sys, ThermalStandard, [:active_power_setpoint, :rating];
         units = Dict(:rating => u"MW"))
     text2 = String(take!(io2))
     @test occursin("1.25 SU", text2)
@@ -384,8 +396,8 @@ end
 
     # NamedTuple mappings work the same way.
     io3 = IOBuffer()
-    show_components(io3, sys, ThermalStandard, [:active_power, :rating];
-        units = (active_power = u"CU", rating = u"MW"))
+    show_components(io3, sys, ThermalStandard, [:active_power_setpoint, :rating];
+        units = (active_power_setpoint = u"CU", rating = u"MW"))
     text3 = String(take!(io3))
     @test occursin("0.5 CU", text3)
     @test occursin("250.0 MW", text3)

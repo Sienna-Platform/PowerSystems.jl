@@ -39,13 +39,13 @@ function _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
     sys = System(system_base)
     bus = ACBus(; input_basis = u"CU",
         number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.REF,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys, bus)
     gen = ThermalStandard(;
         name = "g1", available = true, status = OperationalStates.ONLINE, bus = bus,
-        active_power = 0.5, reactive_power = 0.1, rating = 1.0,
+        active_power_setpoint = 0.5, reactive_power_setpoint = 0.1, rating = 1.0,
         active_power_limits = (min = 0.0, max = 1.0),
         reactive_power_limits = (min = -1.0, max = 1.0),
         ramp_limits = nothing,
@@ -281,14 +281,14 @@ function make_openapi_test_doc(;
     bus1_po = PSY.PO.ACBus(;
         id = 3, number = 1, name = "bus1", available = true,
         bustype = PSY.PC.ACBusType(bus1_bustype),
-        angle = 0.0, magnitude = 1.0,
+
         voltage_limits = PSY.IC.MinMax(; min = 0.9, max = 1.1),
         base_voltage = 138.0, area = 1, load_zone = 2,
     )
     bus2_po = PSY.PO.ACBus(;
         id = 4, number = 2, name = "bus2", available = true,
         bustype = PSY.PC.ACBusType("PQ"),
-        angle = 0.0, magnitude = 1.0,
+
         voltage_limits = PSY.IC.MinMax(; min = 0.9, max = 1.1),
         base_voltage = 138.0, area = 1, load_zone = 2,
     )
@@ -323,7 +323,7 @@ function make_openapi_test_doc(;
     thermal_po = PSY.PO.ThermalStandard(;
         id = 6, name = "gen1", available = true,
         status = PSY.PO.OperationalStates("ONLINE"), bus = 4,
-        active_power = 50.0, reactive_power = 10.0, rating = 100.0,
+        active_power_setpoint = 50.0, reactive_power_setpoint = 10.0, rating = 100.0,
         active_power_limits = PSY.IC.MinMax(; min = 10.0, max = 100.0),
         reactive_power_limits = PSY.IC.MinMax(; min = -50.0, max = 50.0),
         ramp_limits = PSY.IC.UpDown(; up = 20.0, down = 20.0),
@@ -474,11 +474,11 @@ function _market_hub_fixture()
     sys = System(100.0)
     b1 = ACBus(; input_basis = u"CU", number = 1, name = "b1", available = true,
         bustype = ACBusTypes.REF,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0)
     b2 = ACBus(; input_basis = u"CU", number = 2, name = "b2", available = true,
         bustype = ACBusTypes.PV,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 230.0)
     add_component!(sys, b1)
     add_component!(sys, b2)

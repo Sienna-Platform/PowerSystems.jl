@@ -4,8 +4,6 @@
         "test",
         true,
         ACBusTypes.SLACK,
-        0.0,
-        0.0,
         (min = 0.0, max = 0.0),
         nothing,
         nothing,
@@ -18,10 +16,8 @@ end
 
 @testset "Supplemental positional constructors forward to the generated field order" begin
     arc = Arc(ACBus(nothing), ACBus(nothing))
-    line = Line("l", true, 0.1, 0.2, arc, 0.01, 0.02, (from = 0.0, to = 0.0), 1.5, 0.5)
+    line = Line("l", true, arc, 0.01, 0.02, (from = 0.0, to = 0.0), 1.5, 0.5)
     @test get_arc(line) === arc
-    @test get_active_power_flow(line, u"CU") == 0.1
-    @test get_reactive_power_flow(line, u"CU") == 0.2
     @test get_rating(line, u"CU") == 1.5
     @test get_angle_limits(line) == (min = -0.5, max = 0.5)
 
@@ -30,16 +26,12 @@ end
         "b7",
         true,
         "PV",
-        0.1,
-        1.02,
         (min = 0.9, max = 1.1),
         230.0,
         nothing,
         nothing,
     )
     @test get_bustype(bus) == ACBusTypes.PV
-    @test get_angle(bus) == 0.1
-    @test get_magnitude(bus, u"CU") == 1.02
     @test get_base_voltage(bus) == 230.0
 end
 
@@ -66,10 +58,9 @@ end
         name = "vsc",
         available = true,
         arc = arc,
-        active_power_flow = 0.1,
         rating = 2.0,
         dc_control_from = VSCDCControlModes.DC_POWER,
-        ac_control_from = VSCACControlModes.AC_REACTIVE_POWER,
+        ac_control_from = VSCACControlModes.AC_POWER_FACTOR,
         dc_control_to = VSCDCControlModes.DC_VOLTAGE,
         ac_control_to = VSCACControlModes.AC_VOLTAGE,
         dc_power_setpoint_from = 0.1,
@@ -111,12 +102,12 @@ end
 @testset "TwoTerminalVSCLine and InterconnectingConverter control modes have no default" begin
     arc = Arc(ACBus(nothing), ACBus(nothing))
     @test_throws UndefKeywordError TwoTerminalVSCLine(;
-        name = "vsc", available = true, arc = arc, active_power_flow = 0.1, rating = 2.0,
+        name = "vsc", available = true, arc = arc, rating = 2.0,
         input_basis = u"CU",
     )
     @test_throws UndefKeywordError InterconnectingConverter(;
         name = "ipc", available = true, bus = ACBus(nothing), dc_bus = DCBus(nothing),
-        active_power = 0.0, rating = 1.0, active_power_limits = (min = -1.0, max = 1.0),
+        rating = 1.0, active_power_limits = (min = -1.0, max = 1.0),
         base_power = 100.0, input_basis = u"CU",
     )
 end
@@ -133,13 +124,11 @@ end
         available = true,
         bus = ACBus(nothing),
         dc_bus = DCBus(nothing),
-        active_power = 0.0,
         rating = 1.0,
         active_power_limits = (min = -1.0, max = 1.0),
         base_power = 100.0,
         dc_control = VSCDCControlModes.DC_VOLTAGE,
-        ac_control = VSCACControlModes.AC_REACTIVE_POWER,
-        dc_voltage_setpoint = 1.0,
+        ac_control = VSCACControlModes.AC_POWER_FACTOR,
         power_factor_setpoint = 1.0,
         remote_regulated_bus = remote_bus,
         power_factor_weighting_fraction = 0.25,

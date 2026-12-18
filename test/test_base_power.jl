@@ -14,8 +14,8 @@ function thermal_with_base_power(bus::PSY.Bus, name::String, base_power::Float64
         available = true,
         status = OperationalStates.ONLINE,
         bus = bus,
-        active_power = 1.0,
-        reactive_power = 0.0,
+        active_power_setpoint = 1.0,
+        reactive_power_setpoint = 0.0,
         rating = 2.0,
         active_power_limits = (min = 0, max = 2),
         reactive_power_limits = (min = -2, max = 2),
@@ -89,27 +89,27 @@ end
     sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
     component_base = PSY._get_base_power(gen)
     system_base = PSY._get_base_power(sys)
-    p_du = PSY.get_value(gen, Val(:active_power), Val(:mva), u"CU") |> ustrip
+    p_du = PSY.get_value(gen, Val(:active_power_setpoint), Val(:mva), u"CU") |> ustrip
 
     # Plain Float64 across all unit args.
-    @test get_active_power(gen, u"NU") isa Float64
-    @test get_active_power(gen, u"NU") ≈ p_du * component_base
-    @test get_active_power(gen, u"MW") isa Float64
-    @test get_active_power(gen, u"MW") ≈ p_du * component_base
-    @test get_active_power(gen, u"SU") isa Float64
-    @test get_active_power(gen, u"SU") ≈ p_du * component_base / system_base
-    @test get_active_power(gen, u"CU") isa Float64
-    @test get_active_power(gen, u"CU") ≈ p_du
+    @test get_active_power_setpoint(gen, u"NU") isa Float64
+    @test get_active_power_setpoint(gen, u"NU") ≈ p_du * component_base
+    @test get_active_power_setpoint(gen, u"MW") isa Float64
+    @test get_active_power_setpoint(gen, u"MW") ≈ p_du * component_base
+    @test get_active_power_setpoint(gen, u"SU") isa Float64
+    @test get_active_power_setpoint(gen, u"SU") ≈ p_du * component_base / system_base
+    @test get_active_power_setpoint(gen, u"CU") isa Float64
+    @test get_active_power_setpoint(gen, u"CU") ≈ p_du
 
     # `_unitful` companions retain wrappers.
-    p_nu_u = get_active_power_unitful(gen, u"NU")
+    p_nu_u = get_active_power_setpoint_unitful(gen, u"NU")
     @test p_nu_u isa Unitful.Quantity
     @test Unitful.unit(p_nu_u) == Unitful.unit(1.0 * u"MW")
     @test Unitful.ustrip(u"MW", p_nu_u) ≈ p_du * component_base
 
-    @test get_active_power_unitful(gen, u"MW") isa Unitful.Quantity
-    @test get_active_power_unitful(gen, u"SU") isa Unitful.Quantity
-    @test get_active_power_unitful(gen, u"CU") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(gen, u"MW") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(gen, u"SU") isa Unitful.Quantity
+    @test get_active_power_setpoint_unitful(gen, u"CU") isa Unitful.Quantity
 
     # Compound NamedTuple field (MinMax): bare strips per-element, unitful keeps.
     lim = get_active_power_limits(gen, u"NU")
@@ -126,32 +126,37 @@ end
 @testset "Generated getters: omitting the units argument explains what to pass" begin
     sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
 
-    for f in (get_active_power, get_active_power_unitful, get_rating, get_rating_unitful)
+    for f in (
+        get_active_power_setpoint,
+        get_active_power_setpoint_unitful,
+        get_rating,
+        get_rating_unitful,
+    )
         @test_throws ArgumentError f(gen)
     end
 
     msg = try
-        get_active_power(gen)
+        get_active_power_setpoint(gen)
     catch e
         sprint(showerror, e)
     end
     # The message must name the getter, the field, the per-unit units and the
     # field's natural unit; a bare MethodError names none of them.
-    @test occursin("get_active_power", msg)
+    @test occursin("get_active_power_setpoint", msg)
     @test occursin("active_power", msg)
     @test occursin("ThermalStandard", msg)
     for u in ("`u\"CU\"`", "`u\"SU\"`", "`u\"NU\"`", "`u\"MW\"`")
         @test occursin(u, msg)
     end
-    @test occursin("get_active_power_unitful(component, units)", msg)
+    @test occursin("get_active_power_setpoint_unitful(component, units)", msg)
 
     # The `_unitful` companion points back at the bare getter, not at itself.
     msg_u = try
-        get_active_power_unitful(gen)
+        get_active_power_setpoint_unitful(gen)
     catch e
         sprint(showerror, e)
     end
-    @test occursin("get_active_power(component, units)", msg_u)
+    @test occursin("get_active_power_setpoint(component, units)", msg_u)
     @test !occursin("_unitful_unitful", msg_u)
 
     # Impedance fields advertise their own natural unit.
@@ -167,16 +172,16 @@ end
     sys, gen = _sys_with_thermal(; system_base = 100.0, component_base = 250.0)
 
     # A bare float, a bare integer and an all-untagged compound are all rejected.
-    @test_throws ArgumentError set_active_power!(gen, 0.5)
-    @test_throws ArgumentError set_active_power!(gen, 1)
+    @test_throws ArgumentError set_active_power_setpoint!(gen, 0.5)
+    @test_throws ArgumentError set_active_power_setpoint!(gen, 1)
     @test_throws ArgumentError set_active_power_limits!(gen, (min = 0.0, max = 1.0))
 
     msg = try
-        set_active_power!(gen, 0.5)
+        set_active_power_setpoint!(gen, 0.5)
     catch e
         sprint(showerror, e)
     end
-    @test occursin("set_active_power!", msg)
+    @test occursin("set_active_power_setpoint!", msg)
     @test occursin("active_power", msg)
     @test occursin("ThermalStandard", msg)
     for tag in ("`val * u\"CU\"`", "`val * u\"SU\"`", "`val * u\"MW\"`")
@@ -217,7 +222,7 @@ end
     # `hasmethod` would be true either way -- the generic `set_X!(value, val)`
     # takes anything -- so ask which method a NamedTuple actually selects.
     selected(f, t) = which(f, Tuple{ThermalStandard, t}).sig.parameters[3]
-    @test selected(set_active_power!, minmax_t) === Any
+    @test selected(set_active_power_setpoint!, minmax_t) === Any
     @test selected(set_rating!, minmax_t) === Any
     @test selected(set_active_power_limits!, minmax_t) <: NamedTuple
     @test selected(set_ramp_limits!, updown_t) <: NamedTuple
@@ -231,12 +236,12 @@ end
     )
 
     # Tagged values still round-trip through every accepted form.
-    set_active_power!(gen, 0.6 * u"CU")
-    @test get_active_power(gen, u"CU") ≈ 0.6
-    set_active_power!(gen, 0.3 * u"SU")
-    @test get_active_power(gen, u"SU") ≈ 0.3
-    set_active_power!(gen, 60.0 * u"MW")
-    @test get_active_power(gen, u"MW") ≈ 60.0
+    set_active_power_setpoint!(gen, 0.6 * u"CU")
+    @test get_active_power_setpoint(gen, u"CU") ≈ 0.6
+    set_active_power_setpoint!(gen, 0.3 * u"SU")
+    @test get_active_power_setpoint(gen, u"SU") ≈ 0.3
+    set_active_power_setpoint!(gen, 60.0 * u"MW")
+    @test get_active_power_setpoint(gen, u"MW") ≈ 60.0
     set_active_power_limits!(gen, (min = 0.0 * u"CU", max = 1.0 * u"CU"))
     @test get_active_power_limits(gen, u"CU") == (min = 0.0, max = 1.0)
 end
@@ -249,13 +254,13 @@ end
     bus1 = get_component(ACBus, sys, "b1")
     bus2 = ACBus(; input_basis = u"CU",
         number = 2, name = "b2", available = true,
-        bustype = ACBusTypes.PV, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.PV,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys, bus2)
     line = Line(;
-        name = "l1", available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0, arc = Arc(; from = bus1, to = bus2),
+        name = "l1", available = true,
+        arc = Arc(; from = bus1, to = bus2),
         r = 0.01, x = 0.1, b = (from = 0.001, to = 0.001),
         rating = 2.0, angle_limits = (min = -1.0, max = 1.0),
         input_basis = u"CU",
@@ -267,8 +272,8 @@ end
     # `base_voltage` is stored natural and read with a plain one-argument getter --
     # so no message ever suggests a unit for them.
     cases = (
-        (:mw, get_active_power, set_active_power!, gen),
-        (:mvar, get_reactive_power, set_reactive_power!, gen),
+        (:mw, get_active_power_setpoint, set_active_power_setpoint!, gen),
+        (:mvar, get_reactive_power_setpoint, set_reactive_power_setpoint!, gen),
         (:mva, get_rating, set_rating!, gen),
         (:ohm, get_x, set_x!, line),
         (:siemens, get_b, set_b!, line),
@@ -312,8 +317,9 @@ end
     @test u"MVA" === Unitful.@u_str("MVA")
     @test u"Ω" === Unitful.@u_str("Ω")
     @test u"S" === Unitful.@u_str("S")
-    @test get_active_power(gen, Unitful.@u_str("MW")) == get_active_power(gen, u"MW")
-    @test_throws MethodError get_active_power(gen, "MW")
+    @test get_active_power_setpoint(gen, Unitful.@u_str("MW")) ==
+          get_active_power_setpoint(gen, u"MW")
+    @test_throws MethodError get_active_power_setpoint(gen, "MW")
 end
 
 # Regression guard for the explicit-units performance contract (PR #1695):
@@ -325,19 +331,19 @@ end
 
     # (1)+(4) Conversions compile away: each literal unit arg infers to Float64.
     for u in (u"SU", u"CU", u"NU", u"MW")
-        @test (@inferred get_active_power(gen, u)) isa Float64
+        @test (@inferred get_rating(gen, u)) isa Float64
     end
 
     # (2) `ustrip` of the unit-bearing value equals the bare getter.
     for u in (u"SU", u"CU", u"NU")
-        wrapped = get_active_power_unitful(gen, u)
-        @test (@inferred Unitful.ustrip(wrapped)) == get_active_power(gen, u)
+        wrapped = get_active_power_setpoint_unitful(gen, u)
+        @test (@inferred Unitful.ustrip(wrapped)) == get_active_power_setpoint(gen, u)
     end
 
     # (3) A sum loop over the getter is allocation-free once compiled.
     gens = collect(get_components(ThermalStandard, sys))
     sum_strip(gs, u) = (s = 0.0; for g in gs
-        s += Unitful.ustrip(get_active_power_unitful(g, u))
+        s += Unitful.ustrip(get_active_power_setpoint_unitful(g, u))
     end; s)
     for u in (u"SU", u"CU", u"NU")
         sum_strip(gens, u)  # warm up
@@ -620,20 +626,20 @@ end
     sys = System(system_base)
     b1 = ACBus(; input_basis = u"CU",
         number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.REF,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     b2 = ACBus(; input_basis = u"CU",
         number = 2, name = "b2", available = true,
-        bustype = ACBusTypes.PQ, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.PQ,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys, b1)
     add_component!(sys, b2)
 
     line(; kwargs...) = Line(;
-        name = "l1", available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0, arc = Arc(; from = b1, to = b2),
+        name = "l1", available = true,
+        arc = Arc(; from = b1, to = b2),
         r = 0.01, x = 0.1, b = (from = 0.0, to = 0.0), rating = 1.0,
         angle_limits = (min = -1.5, max = 1.5),
         input_basis = u"CU", kwargs...,
@@ -669,8 +675,8 @@ end
     # on any access that requires a defined system base, mirroring the behavior
     # of components with no base_power field at all.
     ln_detached = Line(;
-        name = "l2", available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0, arc = Arc(ACBus(nothing), ACBus(nothing)),
+        name = "l2", available = true,
+        arc = Arc(ACBus(nothing), ACBus(nothing)),
         r = 0.01, x = 0.1, b = (from = 0.0, to = 0.0), rating = 1.0,
         angle_limits = (min = -1.5, max = 1.5),
         input_basis = u"CU",

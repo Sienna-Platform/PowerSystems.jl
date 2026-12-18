@@ -19,9 +19,13 @@ show_components(ThermalStandard, sys)
 # We can see the names and availability are the standard fields returned when using [`show_components`](@ref).
 # We can also view specific fields within components using the [`show_components`](@ref)
 # function. For example, we can view the type of `fuel` the thermal generators are using,
-# and their current `active_power` and `reactive_power` for a power flow case:
+# and their current `active_power_setpoint` and `reactive_power_setpoint` for a power flow case:
 
-show_components(ThermalStandard, sys, [:fuel, :active_power, :reactive_power])
+show_components(
+    ThermalStandard,
+    sys,
+    [:fuel, :active_power_setpoint, :reactive_power_setpoint],
+)
 
 # Notice all our thermal generators are currently fueled by coal.
 
@@ -62,18 +66,18 @@ set_fuel!(solitude, ThermalFuels.NATURAL_GAS)
 
 show_components(ThermalStandard, sys, [:fuel])
 
-# Similarly, you can updated the `active_power` field using its specific `get_*` and `set_*` functions.
+# Similarly, you can updated the `active_power_setpoint` field using its specific `get_*` and `set_*` functions.
 # Accessors take an explicit `units` argument; here we read it in natural units (MW) with
-# [`get_active_power`](@ref get_active_power(value::ThermalStandard)):
+# [`get_active_power_setpoint`](@ref get_active_power_setpoint(value::ThermalStandard)):
 
-get_active_power(solitude, u"NU")
+get_active_power_setpoint(solitude, u"NU")
 
-# We can then update it with [`set_active_power!`](@ref set_active_power!(value::ThermalStandard, val)),
+# We can then update it with [`set_active_power_setpoint!`](@ref set_active_power_setpoint!(value::ThermalStandard, val)),
 # passing a unit-tagged value (a bare number is rejected):
 
-set_active_power!(solitude, 4.0 * u"MW")
+set_active_power_setpoint!(solitude, 4.0 * u"MW")
 
-# We can see that our `active_power` field has been updated to 4.0 MW.
+# We can see that our `active_power_setpoint` field has been updated to 4.0 MW.
 
 # ## Accessing and Updating Multiple Components in the System at Once
 # We can also update more than one component at a time using the [`get_components`](@ref get_components(
@@ -141,10 +145,10 @@ get_fuel.(get_components(ThermalStandard, sys))
 
 # ## Filtering Specific Data
 # We have seen how to update a single component, and all the components of a specific type, but what if we are interested in updating only particular components? We can do this using filter functions.
-# For example, let's say we are interested in updating all the `active_power` values of the thermal generators except `Solitude`.
-# Let's start by seeing the current `active_power` values.
+# For example, let's say we are interested in updating all the `active_power_setpoint` values of the thermal generators except `Solitude`.
+# Let's start by seeing the current `active_power_setpoint` values.
 
-show_components(ThermalStandard, sys, [:active_power])
+show_components(ThermalStandard, sys, [:active_power_setpoint])
 
 # Let's grab an iterator for the all the thermal generators except `Solitude` by adding a filter function
 # in another version of the [`get_components`](@ref get_components(
@@ -157,21 +161,22 @@ show_components(ThermalStandard, sys, [:active_power])
 thermal_not_solitude = get_components(x -> get_name(x) != "Solitude", ThermalStandard, sys)
 
 # We can see that only four [`ThermalStandard`](@ref) components are returned, as expected.
-# Now let's update the `active_power` field of these four thermal generators using the [`set_active_power!`](@ref) function.
+# Now let's update the `active_power_setpoint` field of these four thermal generators using the [`set_active_power_setpoint!`](@ref) function.
 
 for i in thermal_not_solitude
-    set_active_power!(i, 0.0 * u"MW")
+    set_active_power_setpoint!(i, 0.0 * u"MW")
 end
 
 # Let's check the update using [`show_components`](@ref):
 
-show_components(ThermalStandard, sys, [:active_power])
+show_components(ThermalStandard, sys, [:active_power_setpoint])
 
-# We can see that all the `active_power` values are 0.0, except `Solitude`.
+# We can see that all the `active_power_setpoint` values are 0.0, except `Solitude`.
 # We can filter on any component field. Similarly, let's filter all of the thermal generators
-# that now have an `active_power` of 0.0, and also set their availability to false.
+# that now have an `active_power_setpoint` of 0.0, and also set their availability to false.
 
-for i in get_components(x -> get_active_power(x, u"NU") == 0.0, ThermalStandard, sys)
+for i in
+    get_components(x -> get_active_power_setpoint(x, u"NU") == 0.0, ThermalStandard, sys)
     set_available!(i, 0)
 end
 

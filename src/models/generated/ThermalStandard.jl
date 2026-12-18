@@ -10,8 +10,8 @@ This file is auto-generated. Do not edit.
         available::Bool
         status::OperationalStates.Value
         bus::ACBus
-        active_power::Float64
-        reactive_power::Float64
+        active_power_setpoint::Union{Nothing, Float64}
+        reactive_power_setpoint::Union{Nothing, Float64}
         rating::Float64
         active_power_limits::MinMax
         reactive_power_limits::Union{Nothing, MinMax}
@@ -40,8 +40,8 @@ This is a standard representation with options to include a minimum up time, min
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `status::OperationalStates.Value`: Operating state of the unit at the start of a simulation. Options are listed [here](@ref opstate_list)
 - `bus::ACBus`: Bus that this component is connected to
-- `active_power::Float64`: Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used, validation range: `active_power_limits`
-- `reactive_power::Float64`: Initial reactive power set point of the unit (MVAR), validation range: `reactive_power_limits`
+- `active_power_setpoint::Union{Nothing, Float64}`: Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value, validation range: `active_power_limits`
+- `reactive_power_setpoint::Union{Nothing, Float64}`: Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value, validation range: `reactive_power_limits`
 - `rating::Float64`: Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power, validation range: `(0, nothing)`
 - `active_power_limits::MinMax`: Minimum and maximum stable active power levels (MW), validation range: `(0, nothing)`
 - `reactive_power_limits::Union{Nothing, MinMax}`: Minimum and maximum reactive power limits. Set to `Nothing` if not applicable
@@ -70,10 +70,10 @@ mutable struct ThermalStandard <: ThermalGen
     status::OperationalStates.Value
     "Bus that this component is connected to"
     bus::ACBus
-    "Initial active power set point of the unit in MW. For power flow, this is the steady state operating point of the system. For production cost modeling, this may or may not be used as the initial starting point for the solver, depending on the solver used"
-    active_power::Float64
-    "Initial reactive power set point of the unit (MVAR)"
-    reactive_power::Float64
+    "Active power dispatch setpoint. `nothing` when the source gives no setpoint. In MW for power flow and production cost modeling alike; it is an input, not a solved value"
+    active_power_setpoint::Union{Nothing, Float64}
+    "Reactive power setpoint of the device. `nothing` when the source gives no setpoint. It is an input, not a solved value"
+    reactive_power_setpoint::Union{Nothing, Float64}
     "Maximum AC side output power rating of the unit. Stored in per unit of the device and not to be confused with base_power"
     rating::Float64
     "Minimum and maximum stable active power levels (MW)"
@@ -110,14 +110,14 @@ mutable struct ThermalStandard <: ThermalGen
     internal::InfrastructureSystemsInternal
 end
 
-function ThermalStandard(name, available, status, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits=nothing, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.OT, fuel=ThermalFuels.OTHER, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), )
-    ThermalStandard(name, available, status, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits, commitment_mode, prime_mover_type, fuel, remote_regulated_bus, services, time_at_status, dynamic_injector, switching_times, ext, InfrastructureSystemsInternal(), )
+function ThermalStandard(name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits=nothing, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.OT, fuel=ThermalFuels.OTHER, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), )
+    ThermalStandard(name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits, commitment_mode, prime_mover_type, fuel, remote_regulated_bus, services, time_at_status, dynamic_injector, switching_times, ext, InfrastructureSystemsInternal(), )
 end
 
-function ThermalStandard(; name, available, status, bus, active_power, reactive_power, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits=nothing, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.OT, fuel=ThermalFuels.OTHER, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = ThermalStandard(name, available, status, bus, _placeholder(active_power), _placeholder(reactive_power), _placeholder(rating), _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), operation_cost, base_power, time_limits, commitment_mode, prime_mover_type, fuel, remote_regulated_bus, services, time_at_status, dynamic_injector, switching_times, ext, internal, )
-    set_active_power!(value, _tag(active_power, input_basis, Val(:mw)))
-    set_reactive_power!(value, _tag(reactive_power, input_basis, Val(:mvar)))
+function ThermalStandard(; name, available, status, bus, active_power_setpoint, reactive_power_setpoint, rating, active_power_limits, reactive_power_limits, ramp_limits, operation_cost, base_power, time_limits=nothing, commitment_mode=CommitmentModes.COMMITTED, prime_mover_type=PrimeMovers.OT, fuel=ThermalFuels.OTHER, remote_regulated_bus=nothing, services=Device[], time_at_status=INFINITE_TIME, dynamic_injector=nothing, switching_times=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = ThermalStandard(name, available, status, bus, _placeholder(active_power_setpoint), _placeholder(reactive_power_setpoint), _placeholder(rating), _placeholder(active_power_limits), _placeholder(reactive_power_limits), _placeholder(ramp_limits), operation_cost, base_power, time_limits, commitment_mode, prime_mover_type, fuel, remote_regulated_bus, services, time_at_status, dynamic_injector, switching_times, ext, internal, )
+    set_active_power_setpoint!(value, _tag(active_power_setpoint, input_basis, Val(:mw)))
+    set_reactive_power_setpoint!(value, _tag(reactive_power_setpoint, input_basis, Val(:mvar)))
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_active_power_limits!(value, _tag(active_power_limits, input_basis, Val(:mw)))
     set_reactive_power_limits!(value, _tag(reactive_power_limits, input_basis, Val(:mvar)))
@@ -133,8 +133,8 @@ function ThermalStandard(::Nothing)
         available=false,
         status=OperationalStates.OFFLINE,
         bus=ACBus(nothing),
-        active_power=0.0,
-        reactive_power=0.0,
+        active_power_setpoint=nothing,
+        reactive_power_setpoint=nothing,
         rating=0.0,
         active_power_limits=(min=0.0, max=0.0),
         reactive_power_limits=nothing,
@@ -163,22 +163,22 @@ get_available(value::ThermalStandard) = value.available
 get_status(value::ThermalStandard) = value.status
 """Get [`ThermalStandard`](@ref) `bus`."""
 get_bus(value::ThermalStandard) = value.bus
-"""Get [`ThermalStandard`](@ref) `active_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_unitful`](@ref)."""
-get_active_power(value::ThermalStandard, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power), Val(:mw), units))
-"""Get [`ThermalStandard`](@ref) `active_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power`](@ref)."""
-get_active_power_unitful(value::ThermalStandard, units) = get_value(value, Val(:active_power), Val(:mw), units)
-get_active_power(value::ThermalStandard) = _units_arg_required(get_active_power, value, :active_power, Val(:mw))
-get_active_power_unitful(value::ThermalStandard) = _units_arg_required(get_active_power_unitful, value, :active_power, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power), ::Type{ThermalStandard}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_unitful), ::Type{ThermalStandard}) = u"SU"
-"""Get [`ThermalStandard`](@ref) `reactive_power` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_unitful`](@ref)."""
-get_reactive_power(value::ThermalStandard, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power), Val(:mvar), units))
-"""Get [`ThermalStandard`](@ref) `reactive_power` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power`](@ref)."""
-get_reactive_power_unitful(value::ThermalStandard, units) = get_value(value, Val(:reactive_power), Val(:mvar), units)
-get_reactive_power(value::ThermalStandard) = _units_arg_required(get_reactive_power, value, :reactive_power, Val(:mvar))
-get_reactive_power_unitful(value::ThermalStandard) = _units_arg_required(get_reactive_power_unitful, value, :reactive_power, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power), ::Type{ThermalStandard}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_unitful), ::Type{ThermalStandard}) = u"SU"
+"""Get [`ThermalStandard`](@ref) `active_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_setpoint_unitful`](@ref)."""
+get_active_power_setpoint(value::ThermalStandard, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_setpoint), Val(:mw), units))
+"""Get [`ThermalStandard`](@ref) `active_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_setpoint`](@ref)."""
+get_active_power_setpoint_unitful(value::ThermalStandard, units) = get_value(value, Val(:active_power_setpoint), Val(:mw), units)
+get_active_power_setpoint(value::ThermalStandard) = _units_arg_required(get_active_power_setpoint, value, :active_power_setpoint, Val(:mw))
+get_active_power_setpoint_unitful(value::ThermalStandard) = _units_arg_required(get_active_power_setpoint_unitful, value, :active_power_setpoint, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint), ::Type{ThermalStandard}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_active_power_setpoint_unitful), ::Type{ThermalStandard}) = u"SU"
+"""Get [`ThermalStandard`](@ref) `reactive_power_setpoint` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_setpoint_unitful`](@ref)."""
+get_reactive_power_setpoint(value::ThermalStandard, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units))
+"""Get [`ThermalStandard`](@ref) `reactive_power_setpoint` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_setpoint`](@ref)."""
+get_reactive_power_setpoint_unitful(value::ThermalStandard, units) = get_value(value, Val(:reactive_power_setpoint), Val(:mvar), units)
+get_reactive_power_setpoint(value::ThermalStandard) = _units_arg_required(get_reactive_power_setpoint, value, :reactive_power_setpoint, Val(:mvar))
+get_reactive_power_setpoint_unitful(value::ThermalStandard) = _units_arg_required(get_reactive_power_setpoint_unitful, value, :reactive_power_setpoint, Val(:mvar))
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint), ::Type{ThermalStandard}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_setpoint_unitful), ::Type{ThermalStandard}) = u"SU"
 """Get [`ThermalStandard`](@ref) `rating` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_rating_unitful`](@ref)."""
 get_rating(value::ThermalStandard, units) = InfrastructureSystems._strip_units(get_value(value, Val(:rating), Val(:mva), units))
 """Get [`ThermalStandard`](@ref) `rating` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_rating`](@ref)."""
@@ -244,12 +244,12 @@ set_available!(value::ThermalStandard, val) = value.available = val
 set_status!(value::ThermalStandard, val) = value.status = val
 """Set [`ThermalStandard`](@ref) `bus`."""
 set_bus!(value::ThermalStandard, val) = value.bus = val
-"""Set [`ThermalStandard`](@ref) `active_power`."""
-set_active_power!(value::ThermalStandard, val) = value.active_power = set_value(value, Val(:active_power), val, Val(:mw))
-set_active_power!(value::ThermalStandard, val::_UntaggedNumber) = _units_tag_required(set_active_power!, value, :active_power, Val(:mw), val)
-"""Set [`ThermalStandard`](@ref) `reactive_power`."""
-set_reactive_power!(value::ThermalStandard, val) = value.reactive_power = set_value(value, Val(:reactive_power), val, Val(:mvar))
-set_reactive_power!(value::ThermalStandard, val::_UntaggedNumber) = _units_tag_required(set_reactive_power!, value, :reactive_power, Val(:mvar), val)
+"""Set [`ThermalStandard`](@ref) `active_power_setpoint`."""
+set_active_power_setpoint!(value::ThermalStandard, val) = value.active_power_setpoint = set_value(value, Val(:active_power_setpoint), val, Val(:mw))
+set_active_power_setpoint!(value::ThermalStandard, val::_UntaggedNumber) = _units_tag_required(set_active_power_setpoint!, value, :active_power_setpoint, Val(:mw), val)
+"""Set [`ThermalStandard`](@ref) `reactive_power_setpoint`."""
+set_reactive_power_setpoint!(value::ThermalStandard, val) = value.reactive_power_setpoint = set_value(value, Val(:reactive_power_setpoint), val, Val(:mvar))
+set_reactive_power_setpoint!(value::ThermalStandard, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_setpoint!, value, :reactive_power_setpoint, Val(:mvar), val)
 """Set [`ThermalStandard`](@ref) `rating`."""
 set_rating!(value::ThermalStandard, val) = value.rating = set_value(value, Val(:rating), val, Val(:mva))
 set_rating!(value::ThermalStandard, val::_UntaggedNumber) = _units_tag_required(set_rating!, value, :rating, Val(:mva), val)
@@ -293,8 +293,8 @@ function from_openapi(po::PO.ThermalStandard, refs::OpenAPIRefs, ::ComponentBase
         available = po.available,
         status = OperationalStates.Value(po.status.value),
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power,
-        reactive_power = po.reactive_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing),
         rating = po.rating,
         active_power_limits = _or_default(po.active_power_limits, nothing),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
@@ -318,8 +318,8 @@ function from_openapi(po::PO.ThermalStandard, refs::OpenAPIRefs, ::NaturalUnit)
         available = po.available,
         status = OperationalStates.Value(po.status.value),
         bus = resolve_ref(refs, po.bus, ACBus),
-        active_power = po.active_power / po.base_power,
-        reactive_power = po.reactive_power / po.base_power,
+        active_power_setpoint = _or_default(po.active_power_setpoint, nothing, (/), po.base_power),
+        reactive_power_setpoint = _or_default(po.reactive_power_setpoint, nothing, (/), po.base_power),
         rating = po.rating / po.base_power,
         active_power_limits = _or_default(po.active_power_limits, nothing, (/), po.base_power),
         reactive_power_limits = _or_default(po.reactive_power_limits, nothing, (/), po.base_power),
@@ -348,8 +348,8 @@ function to_openapi(value::ThermalStandard, refs::OpenAPIRefs, ::ComponentBaseUn
         available = get_available(value),
         status = PO.OperationalStates(string(get_status(value))),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU"),
-        reactive_power = get_reactive_power(value, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(value, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(value, u"CU"),
         rating = get_rating(value, u"CU"),
         active_power_limits = _minmax_po(get_active_power_limits(value, u"CU")),
         reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(value, u"CU")),
@@ -374,8 +374,8 @@ function to_openapi(value::ThermalStandard, refs::OpenAPIRefs, ::NaturalUnit)
         available = get_available(value),
         status = PO.OperationalStates(string(get_status(value))),
         bus = component_id(refs, get_bus(value)),
-        active_power = get_active_power(value, u"CU") * _get_base_power(value),
-        reactive_power = get_reactive_power(value, u"CU") * _get_base_power(value),
+        active_power_setpoint = _scale_nullable_po(get_active_power_setpoint(value, u"CU"), _get_base_power(value)),
+        reactive_power_setpoint = _scale_nullable_po(get_reactive_power_setpoint(value, u"CU"), _get_base_power(value)),
         rating = get_rating(value, u"CU") * _get_base_power(value),
         active_power_limits = _minmax_po_scaled(get_active_power_limits(value, u"CU"), _get_base_power(value)),
         reactive_power_limits = _minmax_po_scaled_optional(get_reactive_power_limits(value, u"CU"), _get_base_power(value)),

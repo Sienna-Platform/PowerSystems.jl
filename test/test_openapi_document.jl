@@ -228,7 +228,7 @@ end
     refs = PSY.OpenAPIRefs(100.0)
     bus = ACBus(; input_basis = u"CU",
         number = 1, name = "bus1", available = true, bustype = ACBusTypes.REF,
-        angle = 0.0, magnitude = 1.0, voltage_limits = (min = 0.9, max = 1.1),
+        voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 138.0,
     )
     refs[1] = bus
@@ -289,6 +289,19 @@ end
     hydro_plant =
         PSY.from_openapi(PSY.PO.HydroPowerPlant(; id = 7, name = "hp1"), refs)
     @test get_name(hydro_plant) == "hp1"
+    @test isempty(get_unit_group_map(hydro_plant))
+
+    grouped_hydro_plant = PSY.from_openapi(
+        PSY.PO.HydroPowerPlant(;
+            id = 7, name = "hp1",
+            unit_group_map = PSY.PO.HydroPowerPlantUnitGroupMap(;
+                additional_properties = Dict("3" => [12, 11]),
+            ),
+        ),
+        refs,
+    )
+    @test get_unit_group_map(grouped_hydro_plant) == Dict(3 => [12, 11])
+    @test isempty(get_penstock_map(grouped_hydro_plant))
 
     renewable_plant =
         PSY.from_openapi(PSY.PO.RenewablePowerPlant(; id = 8, name = "rp1"), refs)
@@ -741,6 +754,54 @@ end
     end
 end
 
+@testset "LogicalGenerationUnit round trip" begin
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    unit = LogicalGenerationUnit(;
+        input_basis = u"CU",
+        name = "cc1_2x1",
+        available = true,
+        status = OperationalStates.ONLINE,
+        bus = bus,
+        active_power_setpoint = 0.5,
+        reactive_power_setpoint = 0.0,
+        rating = 1.2,
+        prime_mover_type = PrimeMovers.CC,
+        fuel = ThermalFuels.NATURAL_GAS,
+        active_power_limits = (min = 0.3, max = 1.0),
+        reactive_power_limits = nothing,
+        ramp_limits = (up = 0.05, down = 0.04),
+        power_trajectory = (startup = 0.3, shutdown = 0.3),
+        time_limits = (up = 4.0, down = 2.0),
+        start_time_limits = (hot = 8.0, warm = 12.0, cold = 24.0),
+        start_types = 3,
+        operation_cost = ThermalGenerationCost(nothing),
+        base_power = 400.0,
+        commitment_mode = CommitmentModes.MUST_RUN,
+    )
+    add_component!(sys, unit)
+
+    for units in (CU, NU)
+        sys2 = from_openapi(System, to_openapi(sys; units = units))
+        unit2 = get_component(LogicalGenerationUnit, sys2, "cc1_2x1")
+        @test get_base_power(unit2) == 400.0
+        @test get_prime_mover_type(unit2) == PrimeMovers.CC
+        @test get_fuel(unit2) == ThermalFuels.NATURAL_GAS
+        @test get_active_power_limits(unit2, u"CU") == (min = 0.3, max = 1.0)
+        @test get_ramp_limits(unit2, u"CU/minute") == (up = 0.05, down = 0.04)
+        @test get_power_trajectory(unit2, u"CU") == (startup = 0.3, shutdown = 0.3)
+        @test get_time_limits(unit2) == (up = 4.0, down = 2.0)
+        @test get_start_time_limits(unit2) == (hot = 8.0, warm = 12.0, cold = 24.0)
+        @test get_start_types(unit2) == 3
+        @test get_commitment_mode(unit2) == CommitmentModes.MUST_RUN
+        @test get_name(get_bus(unit2)) == "bus1"
+    end
+end
+
 @testset "SeriesCompensator round trip: bypassed and optional fields" begin
     sys = System(100.0)
     buses = map(1:2) do n
@@ -755,8 +816,7 @@ end
     arc = Arc(; from = buses[1], to = buses[2])
     add_component!(sys, arc)
     compensator(name; kwargs...) = SeriesCompensator(;
-        name = name, available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0,
+        name = name, available = true,
         arc = arc, r = 0.0, x = -0.0125, rating = 17.0,
         input_basis = u"CU", kwargs...,
     )
@@ -859,6 +919,50 @@ end
         @test get_upstream_reservoirs(tail2) == [head2]
         @test isempty(get_upstream_reservoirs(head2))
     end
+end
+
+@testset "HydroPowerPlant round trip: unit group order and penstocks" begin
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+
+    plant = HydroPowerPlant(; name = "dam")
+    for (name, penstock) in (("turb1", 1), ("turb2", 1), ("turb3", 2))
+        turb = HydroTurbine(nothing)
+        turb.bus = bus
+        turb.name = name
+        add_component!(sys, turb)
+        add_supplemental_attribute!(sys, turb, plant, penstock)
+    end
+    # Priority order deliberately differs from creation order.
+    for name in ("turb3", "turb1", "turb2")
+        set_unit_group!(sys, get_component(HydroTurbine, sys, name), plant, 1)
+    end
+
+    for units in (CU, NU)
+        doc = to_openapi(sys; units = units)
+        sys2 = from_openapi(System, doc)
+
+        plant2 = only(get_supplemental_attributes(HydroPowerPlant, sys2))
+        @test get_name(plant2) == "dam"
+        @test get_name.(get_components_in_unit_group(sys2, plant2, 1)) ==
+              ["turb3", "turb1", "turb2"]
+        @test collect(keys(get_unit_group_map(plant2))) == [1]
+        @test Set(get_name.(get_components_in_penstock(sys2, plant2, 1))) ==
+              Set(["turb1", "turb2"])
+        @test get_name.(get_components_in_penstock(sys2, plant2, 2)) == ["turb3"]
+    end
+
+    doc = to_openapi(sys)
+    plant_po = only(filter(a -> a isa PSY.PO.HydroPowerPlant, doc.supplemental_attributes))
+    push!(plant_po.unit_group_map.additional_properties["1"], IS.get_id(bus))
+    @test_throws r"unit group 1 of plant dam names id .* not a HydroTurbine" from_openapi(
+        System,
+        doc,
+    )
 end
 
 @testset "DOCUMENT_PLAN: turbines convert before the reservoirs referencing them" begin

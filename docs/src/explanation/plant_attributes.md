@@ -63,6 +63,9 @@ combustion turbines (CTs) and steam turbines through the Heat Recovery Steam Gen
 | `ct_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CT to HRSG mapping                   |
 | `ca_hrsg_map`                   | `Dict{UUID, Vector{Int}}`    | Reverse CA to HRSG mapping                   |
 
+Each CT exhausts into a single HRSG, so a CT can be added to only one HRSG of a block.
+A steam turbine (CA) can receive steam from several HRSGs, as in a 2x1 block where two HRSGs feed one steam turbine.
+
 The `CombinedCycleConfiguration` enum describes the plant layout. Combined cycle plants are
 typically described using a "CTs x STs" notation (e.g., 2x1 means two combustion turbines
 feeding one steam turbine through a Heat Recovery Steam Generator). However, the EIA
@@ -108,11 +111,13 @@ Represents hydroelectric plants where multiple turbines may share a common **pen
 (the pipe that delivers water to the turbines). Shared penstocks create operational
 dependencies between units.
 
-| Field                  | Type                      | Description                                       |
-|:---------------------- |:------------------------- |:------------------------------------------------- |
-| `name`                 | `String`                  | Name of the hydro power plant                     |
-| `penstock_map`         | `Dict{Int, Vector{UUID}}` | Mapping of penstock numbers to unit UUIDs         |
-| `reverse_penstock_map` | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to penstock number |
+| Field                    | Type                     | Description                                                                               |
+|:------------------------ |:------------------------ |:----------------------------------------------------------------------------------------- |
+| `name`                   | `String`                 | Name of the hydro power plant                                                             |
+| `penstock_map`           | `Dict{Int, Vector{Int}}` | Mapping of penstock numbers to unit ids                                                   |
+| `reverse_penstock_map`   | `Dict{Int, Int}`         | Reverse mapping from unit id to penstock number                                           |
+| `unit_group_map`         | `Dict{Int, Vector{Int}}` | Mapping of unit group numbers to the ids of identical units, in commitment priority order |
+| `reverse_unit_group_map` | `Dict{Int, Int}`         | Reverse mapping from unit id to unit group number                                         |
 
 ### RenewablePowerPlant
 
@@ -124,6 +129,21 @@ storage devices connect through a common **Point of Common Coupling (PCC)** to t
 | `name`            | `String`                  | Name of the renewable power plant            |
 | `pcc_map`         | `Dict{Int, Vector{UUID}}` | Mapping of PCC numbers to unit UUIDs         |
 | `reverse_pcc_map` | `Dict{UUID, Int}`         | Reverse mapping from unit UUID to PCC number |
+
+### HybridPowerPlant
+
+Represents a hybrid plant: thermal, renewable, storage and load units behind one
+interconnection. The members stay ordinary components of the system. Use
+`get_associated_components` to read them. A component belongs to one hybrid plant at most.
+
+| Field                                                     | Type                                      | Description                                    |
+|:--------------------------------------------------------- |:----------------------------------------- |:---------------------------------------------- |
+| `name`, `bus`                                             | `String`, `ACBus`                         | Plant name and interconnection bus             |
+| `operation_cost`                                          | `Union{Nothing, MarketBidCost}`           | Plant-level cost                               |
+| `interconnection_rating`                                  | `Union{Nothing, Float64}`                 | Interconnection rating                         |
+| `input_active_power_limits`, `output_active_power_limits` | `Union{Nothing, MinMax}`                  | Active power limits at the interconnection     |
+| `reactive_power_limits`                                   | `Union{Nothing, MinMax}`                  | Reactive power limits at the interconnection   |
+| `interconnection_efficiency`                              | `Union{Nothing, NamedTuple{(:in, :out)}}` | Efficiency into and out of the interconnection |
 
 ## Creating Plant Attributes
 
@@ -177,6 +197,23 @@ add_supplemental_attribute!(sys, steam_unit, cc_block; hrsg_number = 1)
 add_supplemental_attribute!(sys, cc_config1, cc_fractional; exclusion_group = 1)
 add_supplemental_attribute!(sys, cc_config2, cc_fractional; exclusion_group = 1)
 add_supplemental_attribute!(sys, cc_config3, cc_fractional; exclusion_group = 2)
+```
+
+Hydro turbines already attached to a plant can also be placed in a unit group with
+[`set_unit_group!`](@ref).
+A unit group is a set of identical turbines that share their reservoirs.
+PowerSystems does not check either condition; an operations formulation that uses the groups does.
+A turbine belongs to at most one unit group.
+Call order is priority order: the first turbine set on a group has the highest priority.
+The priority is the commitment priority, used only when the formulation enforces a commitment order.
+
+```julia
+set_unit_group!(sys, turbine1, hydro_plant, 1)  # Highest priority in group 1
+set_unit_group!(sys, turbine2, hydro_plant, 1)  # Second
+set_unit_group!(sys, turbine3, hydro_plant, 1)  # Third
+
+# Turbines of group 1, in priority order
+turbines_in_group_1 = get_components_in_unit_group(sys, hydro_plant, 1)
 ```
 
 ## Querying Plant Information
@@ -265,8 +302,6 @@ bus = ACBus(; input_basis = u"CU",
     number = 1,
     name = "Bus1",
     bustype = ACBusTypes.REF,
-    angle = 0.0,
-    magnitude = 1.0,
     voltage_limits = (min = 0.9, max = 1.1),
     base_voltage = 230.0,
 )
@@ -278,8 +313,8 @@ gen1 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 100.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 100.0,
+    reactive_power_setpoint = 0.0,
     rating = 120.0,
     active_power_limits = (min = 30.0, max = 100.0),
     reactive_power_limits = (min = -50.0, max = 50.0),
@@ -297,8 +332,8 @@ gen2 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 100.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 100.0,
+    reactive_power_setpoint = 0.0,
     rating = 120.0,
     active_power_limits = (min = 30.0, max = 100.0),
     reactive_power_limits = (min = -50.0, max = 50.0),
@@ -316,8 +351,8 @@ gen3 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 50.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 50.0,
+    reactive_power_setpoint = 0.0,
     rating = 60.0,
     active_power_limits = (min = 15.0, max = 50.0),
     reactive_power_limits = (min = -25.0, max = 25.0),
@@ -370,6 +405,7 @@ Each plant attribute type supports specific component types:
 | `CombinedCycleFractional` | `ThermalGen` with `CC` prime mover only                  |
 | `HydroPowerPlant`         | `HydroTurbine`, `HydroPumpTurbine` (not `HydroDispatch`) |
 | `RenewablePowerPlant`     | `RenewableGen`, `EnergyReservoirStorage`                 |
+| `HybridPowerPlant`        | `ThermalGen`, `ElectricLoad`, `Storage`, `RenewableGen`  |
 
 ## Serialization
 

@@ -14,7 +14,6 @@ This file is auto-generated. Do not edit.
         max_reactive_power::Float64
         shunt_control_type::FACTSShuntControlType.Value
         remote_regulated_bus::Union{Nothing, ACBus}
-        reactive_power_required::Float64
         base_power::Float64
         services::Vector{Service}
         dynamic_injector::Union{Nothing, DynamicInjection}
@@ -35,7 +34,6 @@ Most often used in AC power flow studies as a control of voltage and, active and
 - `max_reactive_power::Float64`: (default: `9999.0`) Independent maximum reactive power ceiling (MVA); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default.
 - `shunt_control_type::FACTSShuntControlType.Value`: (default: `FACTSShuntControlType.STATCOM`) Device class selecting the reactive-limit law (SVC vs STATCOM)
 - `remote_regulated_bus::Union{Nothing, ACBus}`: (default: `nothing`) Bus whose voltage this device regulates, to the `voltage_setpoint` of that bus. `nothing` regulates the sending end bus. The bus must not be the same as `bus`.
-- `reactive_power_required::Float64`: (default: `0.0`) Solver-populated: delivered reactive power after solve (output; not parsed from input)
 - `base_power::Float64`: (default: `100.0`) System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA), validation range: `(0.0001, nothing)`
 - `services::Vector{Service}`: (default: `Device[]`) Services that this device contributes to
 - `dynamic_injector::Union{Nothing, DynamicInjection}`: (default: `nothing`) Corresponding dynamic injection model for FACTS control device
@@ -60,8 +58,6 @@ mutable struct FACTSControlDevice <: StaticInjection
     shunt_control_type::FACTSShuntControlType.Value
     "Bus whose voltage this device regulates, to the `voltage_setpoint` of that bus. `nothing` regulates the sending end bus. The bus must not be the same as `bus`."
     remote_regulated_bus::Union{Nothing, ACBus}
-    "Solver-populated: delivered reactive power after solve (output; not parsed from input)"
-    reactive_power_required::Float64
     "System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA)"
     base_power::Float64
     "Services that this device contributes to"
@@ -74,12 +70,12 @@ mutable struct FACTSControlDevice <: StaticInjection
     internal::InfrastructureSystemsInternal
 end
 
-function FACTSControlDevice(name, available, bus, control_mode, max_shunt_current=9999.0, max_reactive_power=9999.0, shunt_control_type=FACTSShuntControlType.STATCOM, remote_regulated_bus=nothing, reactive_power_required=0.0, base_power=100.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
-    FACTSControlDevice(name, available, bus, control_mode, max_shunt_current, max_reactive_power, shunt_control_type, remote_regulated_bus, reactive_power_required, base_power, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
+function FACTSControlDevice(name, available, bus, control_mode, max_shunt_current=9999.0, max_reactive_power=9999.0, shunt_control_type=FACTSShuntControlType.STATCOM, remote_regulated_bus=nothing, base_power=100.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), )
+    FACTSControlDevice(name, available, bus, control_mode, max_shunt_current, max_reactive_power, shunt_control_type, remote_regulated_bus, base_power, services, dynamic_injector, ext, InfrastructureSystemsInternal(), )
 end
 
-function FACTSControlDevice(; name, available, bus, control_mode, max_shunt_current=9999.0, max_reactive_power=9999.0, shunt_control_type=FACTSShuntControlType.STATCOM, remote_regulated_bus=nothing, reactive_power_required=0.0, base_power=100.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = FACTSControlDevice(name, available, bus, control_mode, _placeholder(max_shunt_current), _placeholder(max_reactive_power), shunt_control_type, remote_regulated_bus, reactive_power_required, base_power, services, dynamic_injector, ext, internal, )
+function FACTSControlDevice(; name, available, bus, control_mode, max_shunt_current=9999.0, max_reactive_power=9999.0, shunt_control_type=FACTSShuntControlType.STATCOM, remote_regulated_bus=nothing, base_power=100.0, services=Device[], dynamic_injector=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = FACTSControlDevice(name, available, bus, control_mode, _placeholder(max_shunt_current), _placeholder(max_reactive_power), shunt_control_type, remote_regulated_bus, base_power, services, dynamic_injector, ext, internal, )
     set_max_shunt_current!(value, _tag(max_shunt_current, input_basis, Val(:mva)))
     set_max_reactive_power!(value, _tag(max_reactive_power, input_basis, Val(:mvar)))
     return value
@@ -97,7 +93,6 @@ function FACTSControlDevice(::Nothing)
         max_reactive_power=0.0,
         shunt_control_type=FACTSShuntControlType.STATCOM,
         remote_regulated_bus=nothing,
-        reactive_power_required=0.0,
         base_power=100.0,
         services=Device[],
         dynamic_injector=nothing,
@@ -134,8 +129,6 @@ InfrastructureSystems.display_units_arg(::typeof(get_max_reactive_power_unitful)
 get_shunt_control_type(value::FACTSControlDevice) = value.shunt_control_type
 """Get [`FACTSControlDevice`](@ref) `remote_regulated_bus`."""
 get_remote_regulated_bus(value::FACTSControlDevice) = value.remote_regulated_bus
-"""Get [`FACTSControlDevice`](@ref) `reactive_power_required`."""
-get_reactive_power_required(value::FACTSControlDevice) = value.reactive_power_required
 
 _get_base_power(value::FACTSControlDevice) = value.base_power
 """Get [`FACTSControlDevice`](@ref) `services`."""
@@ -163,8 +156,6 @@ set_max_reactive_power!(value::FACTSControlDevice, val::_UntaggedNumber) = _unit
 set_shunt_control_type!(value::FACTSControlDevice, val) = value.shunt_control_type = val
 """Set [`FACTSControlDevice`](@ref) `remote_regulated_bus`."""
 set_remote_regulated_bus!(value::FACTSControlDevice, val) = value.remote_regulated_bus = val
-"""Set [`FACTSControlDevice`](@ref) `reactive_power_required`."""
-set_reactive_power_required!(value::FACTSControlDevice, val) = value.reactive_power_required = val
 """Set [`FACTSControlDevice`](@ref) `services`."""
 set_services!(value::FACTSControlDevice, val) = value.services = val
 """Set [`FACTSControlDevice`](@ref) `ext`."""

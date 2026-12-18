@@ -53,8 +53,8 @@ slack_bus = first(get_components(x -> get_bustype(x) == ACBusTypes.REF, Bus, thr
 inf_source = Source(;
     name = "InfBus", #name
     available = true, #availability
-    active_power = 0.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 0.0,
+    reactive_power_setpoint = 0.0,
     bus = slack_bus, #bus
     R_th = 0.0, #Rth
     X_th = 5e-6, #Xth,

@@ -35,6 +35,7 @@ export get_extra
 export PowerPlant
 export ThermalPowerPlant
 export CombinedCycleBlock
+export DuctFiring
 export CombinedCycleFractional
 export CombinedCycleConfiguration
 export Substation
@@ -49,12 +50,25 @@ export get_heat_recovery_to_steam_factor
 export get_penstock_map
 export get_reverse_penstock_map
 export get_components_in_penstock
+export get_unit_group_map
+export get_reverse_unit_group_map
+export get_components_in_unit_group
+export set_unit_group!
 export get_hrsg_ct_map
 export get_hrsg_ca_map
+export get_hrsg_heat_loss
+export get_duct_firing
+export has_duct_firing
+export set_duct_firing!
+export get_energy_input_curve
 export get_ct_hrsg_map
 export get_ca_hrsg_map
 export get_pcc_map
 export get_reverse_pcc_map
+export get_interconnection_rating
+export get_input_active_power_limits
+export get_output_active_power_limits
+export get_interconnection_efficiency
 export get_components_in_pcc
 export get_operation_exclusion_map
 export get_inverse_operation_exclusion_map
@@ -71,7 +85,6 @@ export get_high_voltage
 export get_low_voltage
 export Branch
 export StaticInjection
-export StaticInjectionSubsystem
 export DiscreteControlledACBranch
 export SeriesCompensator
 export ACBranch
@@ -112,8 +125,8 @@ export ValueCurve
 export InputOutputCurve, IncrementalCurve, AverageRateCurve
 export LinearCurve, QuadraticCurve
 export PiecewisePointCurve, PiecewiseIncrementalCurve, PiecewiseAverageCurve
-export ProductionVariableCostCurve, CostCurve, FuelCurve
-export LossCurve, AnyLossCurve, CurrentLossCurve
+export ProductionVariableCostCurve, CostCurve, EnergyInputCurve, EnergyInputType
+export LossCurve, AnyLossCurve, CurrentLossCurve, HeatLossCurve
 export get_function_data, get_initial_input, get_input_at_zero
 export get_value_curve, get_power_units
 
@@ -122,8 +135,10 @@ export OperationalCost,
     ImportExportCost, ImportExportTimeSeriesCost
 export HydroGenerationCost, RenewableGenerationCost, ThermalGenerationCost
 export HydroReservoirCost
-export get_fuel_cost, get_fuel_cost_time_series, set_fuel_cost!, get_vom_cost
-export get_fuel_units, get_x_units, get_y_units
+export get_energy_input_cost,
+    get_energy_input_cost_time_series, set_energy_input_cost!, get_vom_cost
+export get_energy_input_units, get_energy_input_cost_units, get_energy_input_type
+export get_x_units, get_y_units
 export is_market_bid_curve, make_market_bid_curve, make_market_bid_ts_curve
 export make_import_curve, make_export_curve, make_import_export_ts_curve
 export TimeSeriesLinearCurve, TimeSeriesQuadraticCurve, TimeSeriesPiecewisePointCurve
@@ -157,6 +172,7 @@ export RenewableDispatch
 export ThermalGen
 export ThermalStandard
 export ThermalMultiStart
+export LogicalGenerationUnit
 
 export ElectricLoad
 export StaticLoad
@@ -180,7 +196,7 @@ export DynamicInjection
 export DynamicGenerator
 
 export DynamicInverter
-export HybridSystem
+export HybridPowerPlant
 
 export GenericDER
 export AggregateDistributedGenerationA
@@ -413,6 +429,7 @@ export VSCACControlModes
 export LCCControlMode
 export FACTSShuntControlType
 export SwitchedAdmittanceControlMode
+export SynchronousCondenserControlMode
 export DiscreteControlledBranchStatus
 export DiscreteControlledBranchType
 export PrimeMovers
@@ -464,7 +481,6 @@ export check_time_series_consistency
 export clear_time_series!
 export compact_time_series!
 export copy_time_series!
-export copy_subcomponent_time_series!
 export add_component!
 export add_components!
 export replace_dynamic_injector!
@@ -513,7 +529,6 @@ export get_associated_buses
 export show_components
 export show_component
 export show_device_parameter
-export get_subcomponents
 export get_components_by_name
 export get_available
 export set_available!
@@ -945,6 +960,7 @@ import InfrastructureSystems:
     LossCurve,
     AnyLossCurve,
     CurrentLossCurve,
+    HeatLossCurve,
     PiecewisePointCurve,
     PiecewiseIncrementalCurve,
     PiecewiseAverageCurve,
@@ -964,16 +980,19 @@ import InfrastructureSystems:
     get_average_rates,
     ProductionVariableCostCurve,
     CostCurve,
-    FuelCurve,
+    EnergyInputCurve,
+    EnergyInputType,
     get_value_curve,
     get_vom_cost,
-    get_startup_fuel_offtake,
+    get_startup_energy_input_offtake,
     get_power_units,
-    get_fuel_cost,
-    get_fuel_units,
+    get_energy_input_cost,
+    get_energy_input_units,
+    get_energy_input_cost_units,
+    get_energy_input_type,
     get_x_units,
     get_y_units,
-    get_fuel_cost_time_series,
+    get_energy_input_cost_time_series,
     convert_power_units
 
 #################################################################################
@@ -1028,7 +1047,6 @@ include("definitions.jl")
 include("models/static_models.jl")
 include("models/dynamic_models.jl")
 include("models/injection.jl")
-include("models/static_injection_subsystem.jl")
 
 # PowerSystems models
 include("models/topological_elements.jl")

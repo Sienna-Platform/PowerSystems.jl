@@ -10,8 +10,6 @@ function _test_circuit(; base_power = 20.0, system_base = 100.0)
         rating = 0.5,           # CU: 0.5 * 20 MVA = 10 MVA
         rating_b = nothing,
         rating_c = nothing,
-        active_power_flow = 0.1,
-        reactive_power_flow = 0.05,
         base_power = base_power,
         base_voltage_primary = 138.0,
         input_basis = u"CU",
@@ -38,7 +36,6 @@ end
     @test get_rating(c, u"CU") ≈ 0.5
     @test get_rating(c, u"SU") ≈ 0.5 * 20.0 / 100.0
     @test get_rating(c, u"NU") ≈ 10.0
-    @test get_active_power_flow(c, u"NU") ≈ 0.1 * 20.0
     @test isnothing(get_rating_b(c, u"SU"))
 
     # Impedance (r/x): pu on circuit base_power referenced to base_voltage_primary.
@@ -53,8 +50,6 @@ end
     c = _test_circuit()
     set_rating!(c, 0.2 * u"SU")              # 0.2 SU = 20 MVA = 1.0 CU
     @test get_rating(c, u"CU") ≈ 1.0
-    set_active_power_flow!(c, 5.0 * u"CU")
-    @test get_active_power_flow(c, u"CU") ≈ 5.0
     @test_throws ArgumentError set_rating!(c, 0.9)   # bare floats rejected
 
     # Ω input divides by the circuit impedance base V²/base_power.

@@ -14,7 +14,7 @@ convert_cost(w::IC.OneOfAPIModel, store) = convert_cost(w.value, store)
 # A generated `from_openapi(po::PO.<Device>, refs, unit)` (`src/generate_structs.jl`'s
 # `expr = "convert_cost(po.$po_name)::$bare"`) calls `convert_cost` with exactly one
 # positional argument, several frames above `MarketBidTimeSeriesCost`/a time-series-backed
-# `FuelCurve`. Regenerating every device converter to thread a `store` through is out of
+# `EnergyInputCurve`. Regenerating every device converter to thread a `store` through is out of
 # scope, so `from_openapi(::Type{System}, doc)` binds the adopted store here for the
 # duration of the component pass (`_with_import_store`), and the 1-arg `convert_cost`
 # overloads below pull it back out via `_current_import_store`. A hand-written converter
@@ -59,7 +59,7 @@ _require(x, ::AbstractString) = x
 Call `f` with the unit marker the document string `s` names.
 
 Higher-order rather than marker-returning: the marker is a type parameter of
-`CostCurve`/`FuelCurve`, so returning it from a runtime string would hand the caller a
+`CostCurve`/`EnergyInputCurve`, so returning it from a runtime string would hand the caller a
 `Union{NaturalUnit, ComponentBaseUnit}` and make the construction dynamic. Calling `f` inside each
 branch specializes the whole construction on one concrete marker.
 """
@@ -118,18 +118,26 @@ convert_cost(vc::PC.AverageRateCurve) =
         _optional_from_wire(vc.input_at_zero),
     )
 
-# ── vom_cost / startup_fuel_offtake: always a LINEAR InputOutputCurve ──────────
+# ── vom_cost / startup_energy_input_offtake: always a LINEAR InputOutputCurve ──────────
 
 _as_linear_curve(curve::InputOutputCurve{LinearFunctionData}) = curve
 _as_linear_curve(curve) = error(
-    "convert_cost: vom_cost must be a LINEAR InputOutputCurve, got " *
+    "convert_cost: vom_cost and startup_energy_input_offtake must be a LINEAR InputOutputCurve, got " *
     "InputOutputCurve{$(typeof(get_function_data(curve)))}",
 )
 
 _vom_cost(::Nothing) = LinearCurve(0.0)
 _vom_cost(io::PC.InputOutputCurve) = _as_linear_curve(convert_cost(io))
 
-# ── fuel_cost: a bare number ───────────────────────────────────────────────────
+_startup_energy_input_offtake(::Union{Nothing, IC.Absent}) = LinearCurve(0.0)
+_startup_energy_input_offtake(io::PC.InputOutputCurve) = _as_linear_curve(convert_cost(io))
+
+# An `energy_input_type` left off the wire is the schema default, fuel.
+_energy_input_type_from_wire(::Union{Nothing, IC.Absent}) = EnergyInputType.FUEL
+_energy_input_type_from_wire(t::PC.EnergyInputType) =
+    IS.deserialize(EnergyInputType.Value, t.value)
+
+# ── energy_input_cost: a bare number ───────────────────────────────────────────────────
 
 convert_cost(v::Real) = Float64(v)
 
@@ -225,7 +233,7 @@ convert_cost(vc::PC.TimeSeriesAverageRateCurve, store) =
     )
 convert_cost(vc::PC.TimeSeriesAverageRateCurve) = convert_cost(vc, _current_import_store())
 
-# ── ProductionVariableCostCurve: CostCurve / FuelCurve ─────────────────────────
+# ── ProductionVariableCostCurve: CostCurve / EnergyInputCurve ─────────────────────────
 
 function convert_cost(c::PC.CostCurve)
     value_curve = convert_cost(_require(c.value_curve, "CostCurve.value_curve"))
@@ -246,100 +254,111 @@ function convert_cost(c::PC.CostCurve, store)
     end
 end
 
-# SiennaSchemas' `FuelUnit` enum ⇄ Unitful. Add volume fuels here when the enum gains them.
-const _FUEL_UNITS_FROM_WIRE = Dict("MMBTU" => MMBtu, "GJ" => u"GJ")
-const _FUEL_UNITS_TO_WIRE = Dict(v => k for (k, v) in _FUEL_UNITS_FROM_WIRE)
+# The wire states both units as keys of the schema's unit vocabulary: "MMBtu" and "USD/MMBtu"
+# for a heat content, "m3" and "USD/m3" for a volume.
+const _ENERGY_INPUT_UNIT_KEYS = Dict(
+    MMBtu => "MMBtu",
+    u"GJ" => "GJ",
+    u"L" => "L",
+    u"m^3" => "m3",
+    u"km^3" => "km3",
+)
+const _ENERGY_INPUT_COST_UNIT_KEYS = Dict(
+    CommodityUnits.USD / MMBtu => "USD/MMBtu",
+    CommodityUnits.USD / u"GJ" => "USD/GJ",
+    CommodityUnits.USD / u"L" => "USD/L",
+    CommodityUnits.USD / u"m^3" => "USD/m3",
+)
+const _ENERGY_INPUT_QUANTITY_FROM_WIRE =
+    Dict(k => u for (u, k) in _ENERGY_INPUT_UNIT_KEYS)
+const _ENERGY_INPUT_PRICE_FROM_WIRE =
+    Dict(k => u for (u, k) in _ENERGY_INPUT_COST_UNIT_KEYS)
 
-_fuel_units_from_wire(f::PC.FuelCurve) =
-    get(_FUEL_UNITS_FROM_WIRE, f.fuel_units.value) do
+function _energy_unit_from_wire(from_wire::AbstractDict, raw::AbstractString)
+    return get(from_wire, raw) do
         throw(
             ArgumentError(
-                "convert_cost: unknown FuelCurve.fuel_units $(f.fuel_units.value)",
+                "convert_cost: EnergyInputCurve unit \"$raw\" is not a key of the schema unit vocabulary; expected one of " *
+                join(sort!(collect(keys(from_wire))), ", "),
             ),
-        )
-    end
-
-_fuel_units_to_wire(u) =
-    get(_FUEL_UNITS_TO_WIRE, u) do
-        throw(
-            ArgumentError(
-                "cannot export a FuelCurve in $u: the schema's FuelUnit enum has only " *
-                join(sort!(collect(keys(_FUEL_UNITS_FROM_WIRE))), ", "),
-            ),
-        )
-    end
-
-"""Resolve `FuelCurve`'s two mutually exclusive fields. `store` is unused on the
-scalar branch, so a plain `fuel_cost` converts with no active import at all."""
-_fuel_cost_fields(::Any, fuel_cost::Real, ::Nothing) = (Float64(fuel_cost), nothing)
-_fuel_cost_fields(store, ::Nothing, fuel_cost_time_series::Integer) =
-    (nothing, IS.get_time_series_key(store, fuel_cost_time_series))
-_fuel_cost_fields(::Any, ::Nothing, ::Nothing) = error(
-    "convert_cost: FuelCurve requires exactly one of fuel_cost or fuel_cost_time_series",
-)
-_fuel_cost_fields(::Any, ::Real, ::Integer) = error(
-    "convert_cost: FuelCurve carries both fuel_cost and fuel_cost_time_series — exactly " *
-    "one is expected",
-)
-
-function convert_cost(f::PC.FuelCurve, store)
-    value_curve = convert_cost(_require(f.value_curve, "FuelCurve.value_curve"), store)
-    vom_cost = _vom_cost(f.vom_cost)
-    fuel_cost, fuel_cost_time_series = _fuel_cost_fields(
-        store,
-        _optional_from_wire(f.fuel_cost),
-        _optional_from_wire(f.fuel_cost_time_series),
-    )
-    return _with_power_units(f.power_units) do units
-        FuelCurve(;
-            value_curve = value_curve,
-            power_units = units,
-            fuel_units = _fuel_units_from_wire(f),
-            fuel_cost = fuel_cost,
-            fuel_cost_time_series = fuel_cost_time_series,
-            vom_cost = vom_cost,
         )
     end
 end
 
-"""Resolve `FuelCurve`'s two mutually exclusive fields for the ambient 1-arg form: the
-store is pulled lazily, only inside the `fuel_cost_time_series` branch, so a plain scalar
-`fuel_cost` still needs no active import bound at all."""
-_fuel_cost_fields_ambient(fuel_cost::Real, ::Nothing) = (Float64(fuel_cost), nothing)
-_fuel_cost_fields_ambient(::Nothing, fuel_cost_time_series::Integer) =
-    (nothing, IS.get_time_series_key(_current_import_store(), fuel_cost_time_series))
-_fuel_cost_fields_ambient(::Nothing, ::Nothing) = error(
-    "convert_cost: FuelCurve requires exactly one of fuel_cost or fuel_cost_time_series",
-)
-_fuel_cost_fields_ambient(::Real, ::Integer) = error(
-    "convert_cost: FuelCurve carries both fuel_cost and fuel_cost_time_series — exactly " *
-    "one is expected",
-)
-
-"""1-arg ambient form for callers with no `store` in hand (the generated per-device
-`from_openapi` methods — see `_current_import_store`). `value_curve` converts through the
-plain 1-arg `convert_cost` chain, exactly like `CostCurve`'s 1-arg form — a time-series-backed
-variant pulls the ambient store itself via its own 1-arg method, regardless of which form
-`fuel_cost` takes. `fuel_cost`/`fuel_cost_time_series` resolve the same way: the store is
-only fetched when `fuel_cost_time_series` is actually present, so a scalar `fuel_cost` with a
-non-time-series value curve still converts with no active import bound at all."""
-function convert_cost(f::PC.FuelCurve)
-    value_curve = convert_cost(_require(f.value_curve, "FuelCurve.value_curve"))
-    vom_cost = _vom_cost(f.vom_cost)
-    fuel_cost, fuel_cost_time_series = _fuel_cost_fields_ambient(
-        _optional_from_wire(f.fuel_cost),
-        _optional_from_wire(f.fuel_cost_time_series),
+function _energy_unit_to_wire(keys::AbstractDict, u::Unitful.Units)
+    haskey(keys, u) || throw(
+        ArgumentError(
+            "cannot export an EnergyInputCurve unit $u: it has no key in the schema unit vocabulary; expected one of " *
+            join(sort!(collect(values(keys))), ", "),
+        ),
     )
+    return keys[u]
+end
+_energy_input_units_to_wire(u::Unitful.Units) =
+    _energy_unit_to_wire(_ENERGY_INPUT_UNIT_KEYS, u)
+_energy_input_cost_units_to_wire(u::Unitful.Units) =
+    _energy_unit_to_wire(_ENERGY_INPUT_COST_UNIT_KEYS, u)
+
+"""Resolve the `energy_input_cost` choice. `store` is unused on the scalar branch, so a
+plain number converts with no active import at all."""
+_energy_input_cost_fields(::Any, cost::Float64) = (cost, nothing)
+_energy_input_cost_fields(store, ref::PC.ScalarTimeSeriesReference) =
+    (nothing, IS.get_time_series_key(store, ref.association_id))
+
+function _energy_input_curve(
+    f::PC.EnergyInputCurve,
+    value_curve,
+    (energy_input_cost, energy_input_cost_time_series),
+)
     return _with_power_units(f.power_units) do units
-        FuelCurve(;
+        EnergyInputCurve(;
             value_curve = value_curve,
             power_units = units,
-            fuel_units = _fuel_units_from_wire(f),
-            fuel_cost = fuel_cost,
-            fuel_cost_time_series = fuel_cost_time_series,
-            vom_cost = vom_cost,
+            energy_input_units = _energy_unit_from_wire(
+                _ENERGY_INPUT_QUANTITY_FROM_WIRE,
+                f.energy_input_units,
+            ),
+            energy_input_cost_units = _energy_unit_from_wire(
+                _ENERGY_INPUT_PRICE_FROM_WIRE,
+                f.energy_input_cost_units,
+            ),
+            energy_input_cost = energy_input_cost,
+            energy_input_cost_time_series = energy_input_cost_time_series,
+            startup_energy_input_offtake = _startup_energy_input_offtake(
+                f.startup_energy_input_offtake,
+            ),
+            vom_cost = _vom_cost(f.vom_cost),
+            energy_input_type = _energy_input_type_from_wire(f.energy_input_type),
         )
     end
+end
+
+function convert_cost(f::PC.EnergyInputCurve, store)
+    value_curve =
+        convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), store)
+    return _energy_input_curve(
+        f,
+        value_curve,
+        _energy_input_cost_fields(store, f.energy_input_cost.value),
+    )
+end
+
+"""Ambient form of `_energy_input_cost_fields`: the store is pulled only for a time series
+reference."""
+_energy_input_cost_fields_ambient(cost::Float64) = (cost, nothing)
+_energy_input_cost_fields_ambient(ref::PC.ScalarTimeSeriesReference) =
+    (nothing, IS.get_time_series_key(_current_import_store(), ref.association_id))
+
+"""1-arg ambient form for callers with no `store` in hand (the generated per-device
+`from_openapi` methods, see `_current_import_store`). A scalar `energy_input_cost` with a
+non-time-series value curve converts with no active import bound at all."""
+function convert_cost(f::PC.EnergyInputCurve)
+    value_curve = convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"))
+    return _energy_input_curve(
+        f,
+        value_curve,
+        _energy_input_cost_fields_ambient(f.energy_input_cost.value),
+    )
 end
 
 _optional_cost_curve(::Nothing) = zero(CostCurve)
@@ -608,7 +627,7 @@ function convert_cost(po::PC.StorageCost)
 end
 
 # ── Operating Reserve Demand Curve ─────────────────────────────────────────────
-# A reserve's `variable` is never a FuelCurve; PSY stores a static or a time-series-backed
+# A reserve's `variable` is never an EnergyInputCurve; PSY stores a static or a time-series-backed
 # `CostCurve` over a piecewise incremental curve, the two shapes the field admits.
 
 _as_reserve_demand_curve(cost::CostCurve{PiecewiseIncrementalCurve}) = cost

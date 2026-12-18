@@ -63,6 +63,10 @@ const DOCUMENT_PLAN = [
         key = "ThermalMultiStart",
         addable = true,
     ),
+    (
+        po_type = PO.LogicalGenerationUnit, psy_type = LogicalGenerationUnit,
+        key = "LogicalGenerationUnit", addable = true,
+    ),
     (po_type = PO.PowerLoad, psy_type = PowerLoad, key = "PowerLoad", addable = true),
     (
         po_type = PO.StandardLoad,
@@ -168,11 +172,6 @@ const DOCUMENT_PLAN = [
     ),
     (
         po_type = PO.GroupReserve, psy_type = GroupReserve, key = "GroupReserve",
-        addable = true,
-    ),
-    # After every subcomponent it can reference (thermal, load, storage, renewable).
-    (
-        po_type = PO.HybridSystem, psy_type = HybridSystem, key = "HybridSystem",
         addable = true,
     ),
     (
@@ -447,18 +446,121 @@ end
 
 from_openapi(po::PO.ThermalPowerPlant, ::OpenAPIRefs) =
     ThermalPowerPlant(; name = po.name)
-from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs) =
-    HydroPowerPlant(; name = po.name)
+"""An omitted or null `unit_group_map` means no unit groups."""
+_unit_group_map(::Union{Nothing, IC.Absent}) = Dict{String, Vector{Int}}()
+_unit_group_map(po::PO.HydroPowerPlantUnitGroupMap) = po.additional_properties
+
+# The penstock map starts empty and is filled by the PlantAssociation rows; the unit
+# group map arrives whole, string-keyed, and the constructor parses it.
+function from_openapi(po::PO.HydroPowerPlant, ::OpenAPIRefs)
+    return HydroPowerPlant(
+        po.name,
+        Dict{String, Vector{Int}}(),
+        _unit_group_map(po.unit_group_map),
+        InfrastructureSystemsInternal(),
+    )
+end
 from_openapi(po::PO.RenewablePowerPlant, ::OpenAPIRefs) =
     RenewablePowerPlant(; name = po.name)
 
-function from_openapi(po::PO.CombinedCycleBlock, ::OpenAPIRefs)
+# The plant carries no `power_units` or `base_power`: its interconnection fields are in
+# natural units on the wire and in the struct. Members arrive as `PlantAssociation` rows.
+function from_openapi(po::PO.HybridPowerPlant, refs::OpenAPIRefs)
+    return HybridPowerPlant(;
+        name = po.name,
+        bus = resolve_ref(refs, po.bus, ACBus),
+        operation_cost = _optional_curve(po.operation_cost),
+        interconnection_rating = _or_default(po.interconnection_rating, nothing),
+        input_active_power_limits = _or_default(po.input_active_power_limits, nothing),
+        output_active_power_limits = _or_default(po.output_active_power_limits, nothing),
+        reactive_power_limits = _or_default(po.reactive_power_limits, nothing),
+        interconnection_efficiency = _or_default(po.interconnection_efficiency, nothing),
+    )
+end
+
+function from_openapi(po::PO.CombinedCycleBlock, refs::OpenAPIRefs)
     return CombinedCycleBlock(;
         name = po.name,
         configuration = CombinedCycleConfiguration.Value(po.configuration.value),
         heat_recovery_to_steam_factor = po.heat_recovery_to_steam_factor,
+        hrsg_heat_loss = _hrsg_heat_loss_from_wire(po.hrsg_heat_loss),
+        duct_firing = _duct_firing_from_openapi(po.name, po.duct_firing, refs),
     )
 end
+
+_hrsg_heat_loss_from_wire(::Union{Nothing, IC.Absent}) = _zero_hrsg_heat_loss()
+
+function _hrsg_heat_loss_from_wire(curve::PC.HeatLossCurve)
+    return HeatLossCurve(
+        _hvdc_loss_curve(_unwrap_oneof(curve.value_curve)),
+        _power_units_marker("HeatLossCurve", "", curve.power_units),
+        _energy_unit_from_wire(_ENERGY_INPUT_QUANTITY_FROM_WIRE, curve.energy_input_units),
+    )
+end
+
+_duct_firing_from_openapi(::String, ::Union{Nothing, IC.Absent}, ::OpenAPIRefs) =
+    Dict{Int, DuctFiring}()
+
+# Components are imported under their document ids, so `unit_id` is the steam turbine's IS id.
+function _duct_firing_from_openapi(
+    block_name::String,
+    rows::Vector{PO.DuctFiring},
+    refs::OpenAPIRefs,
+)
+    duct_firing = Dict{Int, DuctFiring}()
+    for row in rows
+        unit_id = Int(row.unit_id)
+        has_ref(refs, unit_id) || error(
+            "from_openapi: duct firing of block $block_name names unresolved unit_id=$unit_id",
+        )
+        haskey(duct_firing, unit_id) && error(
+            "from_openapi: block $block_name has more than one duct firing for unit_id=$unit_id",
+        )
+        duct_firing[unit_id] = DuctFiring(;
+            active_power_limits = _from_wire(row.active_power_limits),
+            energy_input_curve = convert_cost(row.energy_input_curve, get_store(refs)),
+        )
+    end
+    return duct_firing
+end
+
+"""Checks that need the plant associations, so they run after
+`load_supplemental_attribute_associations!`. They apply to the plant types that have such a
+rule; every other attribute passes."""
+_finish_plant_import!(::OpenAPIRefs, po) = nothing
+
+function _finish_plant_import!(refs::OpenAPIRefs, po::PO.CombinedCycleBlock)
+    block = refs[Int(po.id)]
+    for unit_id in keys(get_duct_firing(block))
+        _check_duct_firing_unit(block, unit_id, "from_openapi")
+    end
+    return nothing
+end
+
+function _finish_plant_import!(refs::OpenAPIRefs, po::PO.HydroPowerPlant)
+    plant = refs[Int(po.id)]
+    seen = Set{Int}()
+    for (group, ids) in get_unit_group_map(plant), id in ids
+        _is_penstock_turbine(refs, plant, id) || error(
+            "from_openapi: unit group $group of plant $(get_name(plant)) names id $id, " *
+            "which is not a HydroTurbine on a penstock of the plant",
+        )
+        id in seen && error(
+            "from_openapi: plant $(get_name(plant)) names turbine id $id in more than one " *
+            "unit group position; a turbine belongs to at most one unit group",
+        )
+        push!(seen, id)
+    end
+    return nothing
+end
+
+function _is_penstock_turbine(refs::OpenAPIRefs, plant::HydroPowerPlant, id::Int)
+    has_ref(refs, id) || return false
+    _is_hydro_turbine(refs[id]) || return false
+    return _in_group_map(get_penstock_map(plant), id)
+end
+_is_hydro_turbine(::HydroTurbine) = true
+_is_hydro_turbine(_) = false
 
 function from_openapi(po::PO.CombinedCycleFractional, ::OpenAPIRefs)
     return CombinedCycleFractional(;
@@ -538,6 +640,7 @@ function _attach_attribute!(
     attribute,
     group_indices,
 )
+    _check_attachable(sys, component, attribute, group_indices)
     pair = (IS.get_id(component), IS.get_id(attribute))
     if pair in stored_pairs
         IS.attach_supplemental_attribute!(
@@ -745,7 +848,7 @@ function _import_document!(
     refs = OpenAPIRefs(base_power; store = store)
 
     # Bound for the whole component pass: a `MarketBidTimeSeriesCost`/time-series-backed
-    # `FuelCurve` reaches `convert_cost` several frames below a GENERATED per-device
+    # `EnergyInputCurve` reaches `convert_cost` several frames below a GENERATED per-device
     # `from_openapi` method (`src/generate_structs.jl`'s `expr = "convert_cost(po.$po_name)::$bare"`),
     # whose call site is fixed at one positional argument — regenerating every device
     # converter to thread a store through is out of scope here. `_with_import_store` makes
@@ -781,6 +884,10 @@ function _import_document!(
     end
 
     load_supplemental_attribute_associations!(sys, refs, doc)
+    _load_service_offers!(refs, doc.supplemental_attributes)
+    for po in doc.supplemental_attributes
+        _finish_plant_import!(refs, _unwrap_oneof(po))
+    end
     _check_all_time_series_labels(sys)
     return
 end
@@ -791,7 +898,7 @@ against one the store already brought — which depends on what the sidecar carr
 form wrote it. An adopted sidecar's catalog is authoritative and is checked against the document by
 `PC.validate_time_series_catalog`.
 
-Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `FuelCurve` resolves
+Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `EnergyInputCurve` resolves
 its `association_id` against the store while its owner is being built.
 """
 _load_time_series_associations!(::System, ::PC.SystemDocument, ::Nothing) = nothing
@@ -903,7 +1010,14 @@ not the bare concrete cost `to_openapi`'s own in-memory construction path hands 
 same reason every other oneOf field in this file is unwrapped before use.
 """
 function _load_market_bid_service_offers!(refs::OpenAPIRefs, doc::PC.SystemDocument)
-    for po_components in values(doc.components), po in po_components
+    for po_components in values(doc.components)
+        _load_service_offers!(refs, po_components)
+    end
+    return nothing
+end
+
+function _load_service_offers!(refs::OpenAPIRefs, po_items::AbstractVector)
+    for po in po_items
         hasproperty(po, :operation_cost) || continue
         po_cost = _unwrap_oneof(po.operation_cost)
         ids = _ancillary_service_offer_ids(po_cost)

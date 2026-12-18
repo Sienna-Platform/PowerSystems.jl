@@ -347,8 +347,8 @@ end
 
     # All three share one per-unit base and differ only in the natural unit they
     # carry, so the numbers match while the units do not.
-    @test Unitful.unit(get_active_power_unitful(gen, u"NU")) == u"MW"
-    @test Unitful.unit(get_reactive_power_unitful(gen, u"NU")) == u"MVAr"
+    @test Unitful.unit(get_active_power_setpoint_unitful(gen, u"NU")) == u"MW"
+    @test Unitful.unit(get_reactive_power_setpoint_unitful(gen, u"NU")) == u"MVAr"
     @test Unitful.unit(get_rating_unitful(gen, u"NU")) == u"MVA"
     @test get_rating(gen, u"NU") ≈ get_rating(gen, u"CU") * 250.0
 
@@ -358,30 +358,30 @@ end
 
     # Setters accept any power-dimensioned unit; the category only picks how a
     # value reads back, not how it is stored.
-    set_reactive_power!(gen, 25.0 * u"MVAr")
-    @test get_reactive_power(gen, u"CU") ≈ 0.1
-    @test get_reactive_power(gen, u"NU") ≈ 25.0
+    set_reactive_power_setpoint!(gen, 25.0 * u"MVAr")
+    @test get_reactive_power_setpoint(gen, u"CU") ≈ 0.1
+    @test get_reactive_power_setpoint(gen, u"NU") ≈ 25.0
 end
 
 @testset "base_value lifecycle" begin
     # sys_a: 100 MVA base; gen stored at component base (250 MVA default from _sys_with_thermal)
     sys_a, gen = _sys_with_thermal()
-    p_a = get_active_power(gen, u"SU")
+    p_a = get_active_power_setpoint(gen, u"SU")
 
     remove_component!(sys_a, gen)
-    @test_throws ErrorException get_active_power(gen, u"SU")
+    @test_throws ErrorException get_active_power_setpoint(gen, u"SU")
 
     # Transfer to sys_b (50 MVA base). Same stored CU value ⇒ SU value doubles.
     sys_b = System(50.0)
     bus_b = ACBus(; input_basis = u"CU",
         number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.REF,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys_b, bus_b)
     set_bus!(gen, bus_b)
     add_component!(sys_b, gen)
-    @test get_active_power(gen, u"SU") ≈ 2.0 * p_a
+    @test get_active_power_setpoint(gen, u"SU") ≈ 2.0 * p_a
 end
 
 @testset "deepcopy preserves each component's base value" begin
@@ -398,35 +398,7 @@ end
     sys2 = roundtrip_system(sys)
     gen2 = get_component(ThermalStandard, sys2, get_name(gen))
     @test IS.get_base_value(gen2) == sys2.base_power
-    @test get_active_power(gen2, u"SU") ≈ get_active_power(gen, u"SU")
-end
-
-@testset "HybridSystem attach/detach propagates base value to subcomponents" begin
-    sys = System(100.0)
-    bus = ACBus(; input_basis = u"CU",
-        number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
-        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
-    )
-    add_component!(sys, bus)
-    h_sys = HybridSystem(;
-        name = "h1", available = true, status = OperationalStates.ONLINE, bus = bus,
-        active_power = 1.0, reactive_power = 1.0,
-        thermal_unit = ThermalStandard(nothing),
-        electric_load = PowerLoad(nothing),
-        storage = EnergyReservoirStorage(nothing),
-        renewable_unit = RenewableDispatch(nothing),
-        base_power = 100.0,
-        operation_cost = MarketBidCost(nothing),
-        input_basis = u"CU",
-    )
-    subcomponents = collect(get_subcomponents(h_sys))
-    @test length(subcomponents) == 4
-    add_component!(sys, h_sys)
-    @test all(c -> IS.get_base_value(c) !== nothing, subcomponents)
-
-    remove_component!(sys, h_sys)
-    @test all(c -> IS.get_base_value(c) === nothing, subcomponents)
+    @test get_active_power_setpoint(gen2, u"SU") ≈ get_active_power_setpoint(gen, u"SU")
 end
 
 @testset "convert_units rejects per-unit targets with the wrong residual" begin
@@ -444,19 +416,19 @@ function _sys_with_line()
     sys = System(100.0)
     bus_from = ACBus(; input_basis = u"CU",
         number = 1, name = "f1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.REF,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     bus_to = ACBus(; input_basis = u"CU",
         number = 2, name = "t1", available = true,
-        bustype = ACBusTypes.PQ, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.PQ,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys, bus_from)
     add_component!(sys, bus_to)
     line = Line(;
         name = "l1", available = true,
-        active_power_flow = 0.0, reactive_power_flow = 0.0,
+
         arc = Arc(; from = bus_from, to = bus_to),
         r = 0.01, x = 0.05,
         b = (from = 0.01, to = 0.01),
@@ -498,11 +470,11 @@ end
     xfmr3w = _local_make_test_3w_xfmr()
 
     # power category (Val{:mva})
-    @inferred get_active_power(gen, u"SU")
-    @inferred get_active_power(gen, u"CU")
-    @inferred get_active_power(gen, u"NU")
-    @inferred get_active_power_unitful(gen, u"SU")
-    @test Unitful.unit(get_active_power_unitful(gen, u"SU")) == u"SU"
+    @inferred Union{Nothing, Float64} get_active_power_setpoint(gen, u"SU")
+    @inferred Union{Nothing, Float64} get_active_power_setpoint(gen, u"CU")
+    @inferred Union{Nothing, Float64} get_active_power_setpoint(gen, u"NU")
+    @inferred get_rating_unitful(gen, u"SU")
+    @test Unitful.unit(get_active_power_setpoint_unitful(gen, u"SU")) == u"SU"
 
     # impedance / admittance categories (Val{:ohm} / Val{:siemens})
     @inferred get_r(line, u"SU")
@@ -522,7 +494,7 @@ end
     @inferred Union{Nothing, Float64} get_r_23(xfmr3w, u"CU")
 
     # setter chain: returns the stored CU Float64
-    @inferred set_active_power!(gen, 0.4 * u"SU")
+    @inferred set_active_power_setpoint!(gen, 0.4 * u"SU")
 end
 
 # NOTE: three testsets were dropped here as part of this merge, because each exercised a
@@ -532,7 +504,7 @@ end
 #    component" (from feat/rust-time-series-store) drove `set_units_base_system!` /
 #    `with_units_base`, i.e. the stateful units system that psy6 retired in "remove last
 #    pieces of stateful units system". Unit selection is now an explicit per-call argument
-#    (`get_active_power(gen, u"SU")`), which the testsets above already cover.
+#    (`get_active_power_setpoint(gen, u"SU")`), which the testsets above already cover.
 #
 #  - "time series multiplier units default to SU" (from psy6) drove a per-series multiplier
 #    and the `units` kwarg on `get_time_series_values`, both of which this branch removed.
@@ -673,7 +645,7 @@ end
     bus = ACBus(nothing)
     thermal(basis; kwargs...) = ThermalStandard(;
         name = "g", available = true, status = PSY.OperationalStates.OFFLINE, bus = bus,
-        active_power = 50.0, reactive_power = 0.0, rating = 100.0,
+        active_power_setpoint = 50.0, reactive_power_setpoint = 0.0, rating = 100.0,
         active_power_limits = (min = 0.0, max = 100.0), reactive_power_limits = nothing,
         ramp_limits = (up = 10.0, down = 10.0),
         operation_cost = ThermalGenerationCost(nothing), base_power = 200.0,
@@ -681,31 +653,30 @@ end
     )
 
     gen = thermal(u"NU")
-    @test get_active_power(gen, u"CU") == 0.25
+    @test get_active_power_setpoint(gen, u"CU") == 0.25
     @test get_active_power_limits(gen, u"CU") == (min = 0.0, max = 0.5)
     @test get_ramp_limits(gen, u"CU/minute") == (up = 0.05, down = 0.05)
 
     gen = thermal(u"CU")
-    @test get_active_power(gen, u"CU") == 50.0
+    @test get_active_power_setpoint(gen, u"CU") == 50.0
     @test get_ramp_limits(gen, u"CU/minute") == (up = 10.0, down = 10.0)
 
     # A tagged value keeps its own units, whatever input_basis says.
-    gen = thermal(u"CU"; active_power = 50.0u"MW",
+    gen = thermal(u"CU"; active_power_setpoint = 50.0u"MW",
         ramp_limits = (up = 0.6 * u"CU/hr", down = 600.0u"MW/hr"))
-    @test get_active_power(gen, u"CU") == 0.25
+    @test get_active_power_setpoint(gen, u"CU") == 0.25
     @test get_ramp_limits(gen, u"CU/minute").up ≈ 0.01
     @test get_ramp_limits(gen, u"CU/minute").down ≈ 0.05
 
     @test_throws ArgumentError thermal(u"SU")
-    @test_throws ErrorException thermal(u"CU"; active_power = 0.5 * u"SU")  # no system base yet
+    @test_throws ErrorException thermal(u"CU"; active_power_setpoint = 0.5 * u"SU")  # no system base yet
     @inferred thermal(u"NU")
 
     # Ω converts via the arc's base voltage.
     b1 = ACBus(nothing)
     set_base_voltage!(b1, 230.0)
     line = Line(;
-        name = "l", available = true, active_power_flow = 0.0,
-        reactive_power_flow = 0.0,
+        name = "l", available = true,
         arc = Arc(b1, b1), r = 5.29u"Ω", x = 0.1, b = (from = 0.0, to = 0.0),
         rating = 1.0, angle_limits = (min = -1.0, max = 1.0), input_basis = u"CU",
     )
@@ -714,21 +685,21 @@ end
 end
 
 @testset "voltage fields convert through the bus's base voltage" begin
-    bus = ACBus(; input_basis = u"NU",
-        number = 1, name = "b", available = true, bustype = ACBusTypes.PQ,
-        angle = 0.0, magnitude = 235.0, voltage_limits = (min = 207.0, max = 253.0),
+    bus = DCBus(; input_basis = u"NU",
+        number = 1, name = "b", available = true,
+        voltage_setpoint = 235.0, voltage_limits = (min = 207.0, max = 253.0),
         base_voltage = 230.0,
     )
-    @test get_magnitude(bus, u"CU") ≈ 235.0 / 230.0
-    @test get_magnitude(bus, u"SU") ≈ 235.0 / 230.0  # V_base is shared, no system needed
-    @test get_magnitude_unitful(bus, u"NU") ≈ 235.0u"kV"
+    @test get_voltage_setpoint(bus, u"CU") ≈ 235.0 / 230.0
+    @test get_voltage_setpoint(bus, u"SU") ≈ 235.0 / 230.0  # V_base is shared, no system needed
+    @test get_voltage_setpoint_unitful(bus, u"NU") ≈ 235.0u"kV"
     @test all(values(get_voltage_limits(bus, u"kV")) .≈ (207.0, 253.0))
-    @test_throws ArgumentError get_magnitude(bus)
-    @test_throws ArgumentError set_magnitude!(bus, 1.0)
-    set_magnitude!(bus, 0.95u"CU")
-    @test get_magnitude(bus, u"CU") == 0.95
-    set_magnitude!(bus, 115_000.0u"V")
-    @test get_magnitude(bus, u"CU") ≈ 0.5
+    @test_throws ArgumentError get_voltage_setpoint(bus)
+    @test_throws ArgumentError set_voltage_setpoint!(bus, 1.0)
+    set_voltage_setpoint!(bus, 0.95u"CU")
+    @test get_voltage_setpoint(bus, u"CU") == 0.95
+    set_voltage_setpoint!(bus, 115_000.0u"V")
+    @test get_voltage_setpoint(bus, u"CU") ≈ 0.5
 
     # base_voltage is natural-units only, like base_power.
     @test get_base_voltage(bus) == 230.0
@@ -746,8 +717,8 @@ end
     @test_throws Unitful.DimensionError set_base_voltage!(bus, 1.0u"MW")
     set_base_voltage!(bus, nothing)
     @test get_base_voltage_unitful(bus, u"NU") === nothing
-    @test get_magnitude(bus, u"CU") ≈ 0.5  # relative reads never need the base
-    @test_throws ErrorException get_magnitude(bus, u"NU")
+    @test get_voltage_setpoint(bus, u"CU") ≈ 0.5  # relative reads never need the base
+    @test_throws ErrorException get_voltage_setpoint(bus, u"NU")
 end
 
 @testset "cost categories: currency and derived curve coefficients" begin
@@ -860,8 +831,7 @@ end
     set_name!(attached, "ic")
     set_bus!(attached, get_bus(gen))
     set_dc_bus!(attached, bare_dc_bus)
-    set_dc_voltage_setpoint!(attached, 1.0)
-    set_power_factor_setpoint!(attached, 1.0)
+    set_reactive_power_setpoint!(attached, 0.0 * u"CU")
     rebase_component!(attached, 200.0)
     add_component!(sys, attached)
     @test isnothing(get_base_voltage(bare_dc_bus))
@@ -885,10 +855,20 @@ end
     @test_throws ArgumentError get_loss(line, u"NU")
     # Fuel in `u"MW*hr"` simplifies to MW per hour; it must not be rebased as power.
     op = get_operation_cost(gen)
-    set_variable_operation_cost!(op, FuelCurve(LinearCurve(7.0), NU, u"MW*hr", 2.0))
+    set_variable_operation_cost!(
+        op,
+        EnergyInputCurve(
+            LinearCurve(7.0), NU, u"MW*hr", 2.0, u"USD/(MW*hr)", EnergyInputType.FUEL,
+        ),
+    )
     @test_throws ArgumentError get_variable_operation_cost(gen, u"CU")
     for fuel in (u"MMBtu", u"GJ")
-        set_variable_operation_cost!(op, FuelCurve(LinearCurve(7.0, 1.0), NU, fuel, 2.0))
+        set_variable_operation_cost!(
+            op,
+            EnergyInputCurve(
+                LinearCurve(7.0, 1.0), NU, fuel, 2.0, u"USD" / fuel, EnergyInputType.FUEL,
+            ),
+        )
         fd = get_function_data(get_value_curve(get_variable_operation_cost(gen, u"CU")))
         @test get_proportional_term(fd) ≈ 7.0 * 50.0
         @test get_constant_term(fd) ≈ 1.0
@@ -919,4 +899,19 @@ end
     @test get_variable_operation_cost(gen, u"MW") === curve
     @test_throws ArgumentError get_variable_operation_cost(gen, u"kW")
     @test_throws ArgumentError get_variable_operation_cost(gen, u"CU/hr")
+end
+
+@testset "EnergyInputCurve rebases for volume energy input units" begin
+    _, gen = _sys_with_thermal(; system_base = 100.0, component_base = 50.0)
+    for (units, cost_units) in
+        ((u"L", u"USD/L"), (u"m^3", u"USD/m^3"), (u"km^3", u"USD/km^3"))
+        curve = EnergyInputCurve(;
+            value_curve = LinearCurve(8.5, 1.0), power_units = NU,
+            energy_input_units = units, energy_input_cost_units = cost_units,
+            energy_input_cost = 3.2,
+        )
+        cu = convert_power_units(gen, curve, u"CU")
+        @test get_energy_input_units(cu) == units
+        @test get_proportional_term(get_function_data(get_value_curve(cu))) ≈ 8.5 * 50.0
+    end
 end

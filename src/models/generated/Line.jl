@@ -8,8 +8,6 @@ This file is auto-generated. Do not edit.
     mutable struct Line <: ACTransmission
         name::String
         available::Bool
-        active_power_flow::Float64
-        reactive_power_flow::Float64
         arc::Arc
         r::Float64
         x::Float64
@@ -31,8 +29,6 @@ An AC transmission line
 # Arguments
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
-- `active_power_flow::Float64`: Initial condition of active power flow on the line (MW)
-- `reactive_power_flow::Float64`: Initial condition of reactive power flow on the line (MVAR)
 - `arc::Arc`: An [`Arc`](@ref) defining this line `from` a bus `to` another bus
 - `r::Float64`: Resistance in pu ([`SYSTEM_BASE`](@ref per_unit)), validation range: `(0, 4)`
 - `x::Float64`: Reactance in pu ([`SYSTEM_BASE`](@ref per_unit)), validation range: `(0, 4)`
@@ -54,10 +50,6 @@ mutable struct Line <: ACTransmission
     name::String
     "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations"
     available::Bool
-    "Initial condition of active power flow on the line (MW)"
-    active_power_flow::Float64
-    "Initial condition of reactive power flow on the line (MVAR)"
-    reactive_power_flow::Float64
     "An [`Arc`](@ref) defining this line `from` a bus `to` another bus"
     arc::Arc
     "Resistance in pu ([`SYSTEM_BASE`](@ref per_unit))"
@@ -88,14 +80,12 @@ mutable struct Line <: ACTransmission
     internal::InfrastructureSystemsInternal
 end
 
-function Line(name, available, active_power_flow, reactive_power_flow, arc, r, x, b, rating, angle_limits, rating_b=nothing, rating_c=nothing, g=(from=0.0, to=0.0), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
-    Line(name, available, active_power_flow, reactive_power_flow, arc, r, x, b, rating, angle_limits, rating_b, rating_c, g, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
+function Line(name, available, arc, r, x, b, rating, angle_limits, rating_b=nothing, rating_c=nothing, g=(from=0.0, to=0.0), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), )
+    Line(name, available, arc, r, x, b, rating, angle_limits, rating_b, rating_c, g, services, base_power, operational_flow_limit, ext, InfrastructureSystemsInternal(), )
 end
 
-function Line(; name, available, active_power_flow, reactive_power_flow, arc, r, x, b, rating, angle_limits, rating_b=nothing, rating_c=nothing, g=(from=0.0, to=0.0), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = Line(name, available, _placeholder(active_power_flow), _placeholder(reactive_power_flow), arc, _placeholder(r), _placeholder(x), _placeholder(b), _placeholder(rating), angle_limits, _placeholder(rating_b), _placeholder(rating_c), _placeholder(g), services, base_power, _placeholder(operational_flow_limit), ext, internal, )
-    set_active_power_flow!(value, _tag(active_power_flow, input_basis, Val(:mw)))
-    set_reactive_power_flow!(value, _tag(reactive_power_flow, input_basis, Val(:mvar)))
+function Line(; name, available, arc, r, x, b, rating, angle_limits, rating_b=nothing, rating_c=nothing, g=(from=0.0, to=0.0), services=Device[], base_power=100.0, operational_flow_limit=nothing, ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = Line(name, available, arc, _placeholder(r), _placeholder(x), _placeholder(b), _placeholder(rating), angle_limits, _placeholder(rating_b), _placeholder(rating_c), _placeholder(g), services, base_power, _placeholder(operational_flow_limit), ext, internal, )
     set_r!(value, _tag(r, input_basis, Val(:ohm)))
     set_x!(value, _tag(x, input_basis, Val(:ohm)))
     set_b!(value, _tag(b, input_basis, Val(:siemens)))
@@ -113,8 +103,6 @@ function Line(::Nothing)
     Line(;
         name="init",
         available=false,
-        active_power_flow=0.0,
-        reactive_power_flow=0.0,
         arc=Arc(ACBus(nothing), ACBus(nothing)),
         r=0.0,
         x=0.0,
@@ -136,22 +124,6 @@ end
 get_name(value::Line) = value.name
 """Get [`Line`](@ref) `available`."""
 get_available(value::Line) = value.available
-"""Get [`Line`](@ref) `active_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_flow_unitful`](@ref)."""
-get_active_power_flow(value::Line, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_flow), Val(:mw), units))
-"""Get [`Line`](@ref) `active_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_flow`](@ref)."""
-get_active_power_flow_unitful(value::Line, units) = get_value(value, Val(:active_power_flow), Val(:mw), units)
-get_active_power_flow(value::Line) = _units_arg_required(get_active_power_flow, value, :active_power_flow, Val(:mw))
-get_active_power_flow_unitful(value::Line) = _units_arg_required(get_active_power_flow_unitful, value, :active_power_flow, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow), ::Type{Line}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_unitful), ::Type{Line}) = u"SU"
-"""Get [`Line`](@ref) `reactive_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_flow_unitful`](@ref)."""
-get_reactive_power_flow(value::Line, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_flow), Val(:mvar), units))
-"""Get [`Line`](@ref) `reactive_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_flow`](@ref)."""
-get_reactive_power_flow_unitful(value::Line, units) = get_value(value, Val(:reactive_power_flow), Val(:mvar), units)
-get_reactive_power_flow(value::Line) = _units_arg_required(get_reactive_power_flow, value, :reactive_power_flow, Val(:mvar))
-get_reactive_power_flow_unitful(value::Line) = _units_arg_required(get_reactive_power_flow_unitful, value, :reactive_power_flow, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_flow), ::Type{Line}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_flow_unitful), ::Type{Line}) = u"SU"
 """Get [`Line`](@ref) `arc`."""
 get_arc(value::Line) = value.arc
 """Get [`Line`](@ref) `r` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_r_unitful`](@ref)."""
@@ -231,12 +203,6 @@ get_internal(value::Line) = value.internal
 
 """Set [`Line`](@ref) `available`."""
 set_available!(value::Line, val) = value.available = val
-"""Set [`Line`](@ref) `active_power_flow`."""
-set_active_power_flow!(value::Line, val) = value.active_power_flow = set_value(value, Val(:active_power_flow), val, Val(:mw))
-set_active_power_flow!(value::Line, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow!, value, :active_power_flow, Val(:mw), val)
-"""Set [`Line`](@ref) `reactive_power_flow`."""
-set_reactive_power_flow!(value::Line, val) = value.reactive_power_flow = set_value(value, Val(:reactive_power_flow), val, Val(:mvar))
-set_reactive_power_flow!(value::Line, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_flow!, value, :reactive_power_flow, Val(:mvar), val)
 """Set [`Line`](@ref) `arc`."""
 set_arc!(value::Line, val) = value.arc = val
 """Set [`Line`](@ref) `r`."""

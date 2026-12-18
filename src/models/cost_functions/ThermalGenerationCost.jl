@@ -9,7 +9,7 @@ An operational cost for thermal generators which includes fixed cost, variable c
 cost, and  multiple options for start up costs.
 """
 @kwdef mutable struct ThermalGenerationCost <: OperationalCost
-    "Variable production cost. Can take a [`CostCurve`](@ref) or [`FuelCurve`](@ref)"
+    "Variable production cost. Can take a [`CostCurve`](@ref) or [`EnergyInputCurve`](@ref)"
     variable_operation_cost::ProductionVariableCostCurve
     "Fixed cost of keeping the unit online. For some cost represenations this field can be
     duplicative"

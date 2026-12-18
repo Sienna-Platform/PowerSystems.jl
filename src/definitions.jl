@@ -184,32 +184,38 @@ Enumeration defining the operational modes for FACTS (Flexible AC Transmission S
 
 IS.@scoped_enum(
     VSCDCControlModes,
+    UNDEFINED = -99,        # the input data gives no mode; no mode-selected setpoint is required
     DC_POWER = 0,           # converter controls active power transferred to the DC side
     DC_VOLTAGE = 1,         # converter controls the DC-side voltage
-    DC_VOLTAGE_DROOP = 2,   # P–Vdc droop: V_dc = dc_voltage_setpoint − droop_gain · P_c
+    DC_VOLTAGE_DROOP = 2,   # P–Vdc droop: V_dc = voltage_setpoint − droop_gain · P_c
 )
 @doc"
 DC-side control mode of a voltage-source-converter (VSC) terminal.
 
 | Value              | Description                                                                  |
 |:------------------ |:---------------------------------------------------------------------------- |
+| `UNDEFINED`        | The input data gives no mode; no mode-selected setpoint is required          |
 | `DC_POWER`         | The converter controls the active power transferred to the DC side           |
 | `DC_VOLTAGE`       | The converter controls (regulates) its DC-side voltage                       |
-| `DC_VOLTAGE_DROOP` | DC-voltage droop, `V_dc = dc_voltage_setpoint − droop_gain · P_c` (gain in a field) |
+| `DC_VOLTAGE_DROOP` | DC-voltage droop, `V_dc = voltage_setpoint − droop_gain · P_c` (gain in a field) |
 " VSCDCControlModes
 
 IS.@scoped_enum(
     VSCACControlModes,
-    AC_REACTIVE_POWER = 0,  # converter controls reactive power / fixed power factor
+    UNDEFINED = -99,        # the input data gives no mode; no mode-selected setpoint is required
+    AC_REACTIVE_POWER = 0,  # converter controls reactive power
     AC_VOLTAGE = 1,         # converter controls the AC-side voltage magnitude
+    AC_POWER_FACTOR = 2,    # converter holds a power factor
 )
 @doc"
 AC-side control mode of a voltage-source-converter (VSC) terminal.
 
 | Value               | Description                                                       |
 |:------------------- |:----------------------------------------------------------------- |
-| `AC_REACTIVE_POWER` | The converter controls reactive power (fixed power factor)        |
+| `UNDEFINED`         | The input data gives no mode; no mode-selected setpoint is required |
+| `AC_REACTIVE_POWER` | The converter controls reactive power                             |
 | `AC_VOLTAGE`        | The converter controls (regulates) its AC-side voltage magnitude  |
+| `AC_POWER_FACTOR`   | The converter holds a power factor                                |
 " VSCACControlModes
 
 IS.@scoped_enum(
@@ -228,6 +234,23 @@ holds; the other setpoint is `nothing`.
 | `POWER`   | The line holds a power schedule in `power_transfer_setpoint` (MW)      |
 | `CURRENT` | The line holds a current schedule in `current_transfer_setpoint` (kA)  |
 " LCCControlMode
+
+IS.@scoped_enum(
+    SynchronousCondenserControlMode,
+    UNDEFINED = -99,
+    FIXED = 0,
+    VOLTAGE = 1,
+    REACTIVE_PLANT = 2,
+    REACTIVE_VSC = 3,
+    REACTIVE_FACTS = 4,
+)
+@doc"
+Control mode of a synchronous condenser. `UNDEFINED` leaves the mode unspecified. `FIXED`
+holds the reactive power at `reactive_power_setpoint`. `VOLTAGE` holds the voltage of the
+regulated bus at the `voltage_setpoint` of that bus. `REACTIVE_PLANT`, `REACTIVE_VSC` and
+`REACTIVE_FACTS` regulate the reactive quantity of a plant, a VSC terminal or a FACTS device
+at the regulated bus, and use `reactive_power_range_limits`.
+" SynchronousCondenserControlMode
 
 IS.@scoped_enum(
     FACTSShuntControlType,

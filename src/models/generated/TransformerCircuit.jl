@@ -24,8 +24,6 @@ This file is auto-generated. Do not edit.
         number_of_tap_positions::Int
         rating_b::Union{Nothing, Float64}
         rating_c::Union{Nothing, Float64}
-        active_power_flow::Float64
-        reactive_power_flow::Float64
         base_power::Float64
         base_voltage_primary::Union{Nothing, Float64}
         base_voltage_secondary::Union{Nothing, Float64}
@@ -56,8 +54,6 @@ A [`TwoWindingTransformer`](@ref) has one circuit; a [`ThreeWindingTransformer`]
 - `number_of_tap_positions::Int`: (default: `33`) Number of tap positions
 - `rating_b::Union{Nothing, Float64}`: (default: `nothing`) Short-term thermal rating (MVA): Rate B in PSS/E, the flow allowed for a limited time, such as after a contingency. `nothing` when not set.
 - `rating_c::Union{Nothing, Float64}`: (default: `nothing`) Emergency thermal rating (MVA): Rate C in PSS/E, the highest flow allowed for a brief period. `nothing` when not set.
-- `active_power_flow::Float64`: (default: `0.0`) Initial condition of active power flow through this circuit (MW)
-- `reactive_power_flow::Float64`: (default: `0.0`) Initial condition of reactive power flow through this circuit (MVAR)
 - `base_power::Float64`: (default: `100.0`) Base power (MVA) for [per unitization](@ref per_unit) of this circuit
 - `base_voltage_primary::Union{Nothing, Float64}`: (default: `nothing`) Primary (from) terminal-side base voltage in kV; the reference voltage for this circuit's per-unit impedance, validation range: `(0, nothing)`
 - `base_voltage_secondary::Union{Nothing, Float64}`: (default: `nothing`) Secondary (to) terminal-side base voltage in kV. For a three-winding transformer this defaults to the primary base voltage at parse time, validation range: `(0, nothing)`
@@ -102,10 +98,6 @@ mutable struct TransformerCircuit <: DeviceParameter
     rating_b::Union{Nothing, Float64}
     "Emergency thermal rating (MVA): Rate C in PSS/E, the highest flow allowed for a brief period. `nothing` when not set."
     rating_c::Union{Nothing, Float64}
-    "Initial condition of active power flow through this circuit (MW)"
-    active_power_flow::Float64
-    "Initial condition of reactive power flow through this circuit (MVAR)"
-    reactive_power_flow::Float64
     "Base power (MVA) for [per unitization](@ref per_unit) of this circuit"
     base_power::Float64
     "Primary (from) terminal-side base voltage in kV; the reference voltage for this circuit's per-unit impedance"
@@ -118,12 +110,12 @@ mutable struct TransformerCircuit <: DeviceParameter
     base_value::Union{Nothing, Float64}
 end
 
-function TransformerCircuit(available, arc, rating, tap=1.0, alpha=0.0, r=0.0, x=0.0, control_objective=TransformerControlObjective.UNDEFINED, regulated_bus=nothing, regulated_bus_orientation=TransformerRegulationOrientation.UNDEFINED, tap_ratio_limits=nothing, phase_angle_limits=nothing, controlled_voltage_limits=nothing, controlled_reactive_power_flow_limits=nothing, controlled_active_power_flow_limits=nothing, number_of_tap_positions=33, rating_b=nothing, rating_c=nothing, active_power_flow=0.0, reactive_power_flow=0.0, base_power=100.0, base_voltage_primary=nothing, base_voltage_secondary=nothing, operational_flow_limit=nothing, )
-    TransformerCircuit(available, arc, rating, tap, alpha, r, x, control_objective, regulated_bus, regulated_bus_orientation, tap_ratio_limits, phase_angle_limits, controlled_voltage_limits, controlled_reactive_power_flow_limits, controlled_active_power_flow_limits, number_of_tap_positions, rating_b, rating_c, active_power_flow, reactive_power_flow, base_power, base_voltage_primary, base_voltage_secondary, operational_flow_limit, nothing, )
+function TransformerCircuit(available, arc, rating, tap=1.0, alpha=0.0, r=0.0, x=0.0, control_objective=TransformerControlObjective.UNDEFINED, regulated_bus=nothing, regulated_bus_orientation=TransformerRegulationOrientation.UNDEFINED, tap_ratio_limits=nothing, phase_angle_limits=nothing, controlled_voltage_limits=nothing, controlled_reactive_power_flow_limits=nothing, controlled_active_power_flow_limits=nothing, number_of_tap_positions=33, rating_b=nothing, rating_c=nothing, base_power=100.0, base_voltage_primary=nothing, base_voltage_secondary=nothing, operational_flow_limit=nothing, )
+    TransformerCircuit(available, arc, rating, tap, alpha, r, x, control_objective, regulated_bus, regulated_bus_orientation, tap_ratio_limits, phase_angle_limits, controlled_voltage_limits, controlled_reactive_power_flow_limits, controlled_active_power_flow_limits, number_of_tap_positions, rating_b, rating_c, base_power, base_voltage_primary, base_voltage_secondary, operational_flow_limit, nothing, )
 end
 
-function TransformerCircuit(; available, arc, rating, tap=1.0, alpha=0.0, r=0.0, x=0.0, control_objective=TransformerControlObjective.UNDEFINED, regulated_bus=nothing, regulated_bus_orientation=TransformerRegulationOrientation.UNDEFINED, tap_ratio_limits=nothing, phase_angle_limits=nothing, controlled_voltage_limits=nothing, controlled_reactive_power_flow_limits=nothing, controlled_active_power_flow_limits=nothing, number_of_tap_positions=33, rating_b=nothing, rating_c=nothing, active_power_flow=0.0, reactive_power_flow=0.0, base_power=100.0, base_voltage_primary=nothing, base_voltage_secondary=nothing, operational_flow_limit=nothing, base_value=nothing, input_basis::Unitful.Units, )
-    value = TransformerCircuit(available, arc, _placeholder(rating), tap, alpha, _placeholder(r), _placeholder(x), control_objective, regulated_bus, regulated_bus_orientation, tap_ratio_limits, phase_angle_limits, controlled_voltage_limits, _placeholder(controlled_reactive_power_flow_limits), _placeholder(controlled_active_power_flow_limits), number_of_tap_positions, _placeholder(rating_b), _placeholder(rating_c), _placeholder(active_power_flow), _placeholder(reactive_power_flow), base_power, base_voltage_primary, base_voltage_secondary, _placeholder(operational_flow_limit), base_value, )
+function TransformerCircuit(; available, arc, rating, tap=1.0, alpha=0.0, r=0.0, x=0.0, control_objective=TransformerControlObjective.UNDEFINED, regulated_bus=nothing, regulated_bus_orientation=TransformerRegulationOrientation.UNDEFINED, tap_ratio_limits=nothing, phase_angle_limits=nothing, controlled_voltage_limits=nothing, controlled_reactive_power_flow_limits=nothing, controlled_active_power_flow_limits=nothing, number_of_tap_positions=33, rating_b=nothing, rating_c=nothing, base_power=100.0, base_voltage_primary=nothing, base_voltage_secondary=nothing, operational_flow_limit=nothing, base_value=nothing, input_basis::Unitful.Units, )
+    value = TransformerCircuit(available, arc, _placeholder(rating), tap, alpha, _placeholder(r), _placeholder(x), control_objective, regulated_bus, regulated_bus_orientation, tap_ratio_limits, phase_angle_limits, controlled_voltage_limits, _placeholder(controlled_reactive_power_flow_limits), _placeholder(controlled_active_power_flow_limits), number_of_tap_positions, _placeholder(rating_b), _placeholder(rating_c), base_power, base_voltage_primary, base_voltage_secondary, _placeholder(operational_flow_limit), base_value, )
     set_rating!(value, _tag(rating, input_basis, Val(:mva)))
     set_r!(value, _tag(r, input_basis, Val(:ohm)))
     set_x!(value, _tag(x, input_basis, Val(:ohm)))
@@ -131,8 +123,6 @@ function TransformerCircuit(; available, arc, rating, tap=1.0, alpha=0.0, r=0.0,
     set_controlled_active_power_flow_limits!(value, _tag(controlled_active_power_flow_limits, input_basis, Val(:mw)))
     set_rating_b!(value, _tag(rating_b, input_basis, Val(:mva)))
     set_rating_c!(value, _tag(rating_c, input_basis, Val(:mva)))
-    set_active_power_flow!(value, _tag(active_power_flow, input_basis, Val(:mw)))
-    set_reactive_power_flow!(value, _tag(reactive_power_flow, input_basis, Val(:mvar)))
     set_operational_flow_limit!(value, _tag(operational_flow_limit, input_basis, Val(:mw)))
     return value
 end
@@ -159,8 +149,6 @@ function TransformerCircuit(::Nothing)
         number_of_tap_positions=33,
         rating_b=nothing,
         rating_c=nothing,
-        active_power_flow=0.0,
-        reactive_power_flow=0.0,
         base_power=100.0,
         base_voltage_primary=nothing,
         base_voltage_secondary=nothing,
@@ -247,22 +235,6 @@ get_rating_c(value::TransformerCircuit) = _units_arg_required(get_rating_c, valu
 get_rating_c_unitful(value::TransformerCircuit) = _units_arg_required(get_rating_c_unitful, value, :rating_c, Val(:mva))
 InfrastructureSystems.display_units_arg(::typeof(get_rating_c), ::Type{TransformerCircuit}) = u"CU"
 InfrastructureSystems.display_units_arg(::typeof(get_rating_c_unitful), ::Type{TransformerCircuit}) = u"CU"
-"""Get [`TransformerCircuit`](@ref) `active_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_flow_unitful`](@ref)."""
-get_active_power_flow(value::TransformerCircuit, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_flow), Val(:mw), units))
-"""Get [`TransformerCircuit`](@ref) `active_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_flow`](@ref)."""
-get_active_power_flow_unitful(value::TransformerCircuit, units) = get_value(value, Val(:active_power_flow), Val(:mw), units)
-get_active_power_flow(value::TransformerCircuit) = _units_arg_required(get_active_power_flow, value, :active_power_flow, Val(:mw))
-get_active_power_flow_unitful(value::TransformerCircuit) = _units_arg_required(get_active_power_flow_unitful, value, :active_power_flow, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow), ::Type{TransformerCircuit}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_unitful), ::Type{TransformerCircuit}) = u"SU"
-"""Get [`TransformerCircuit`](@ref) `reactive_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_reactive_power_flow_unitful`](@ref)."""
-get_reactive_power_flow(value::TransformerCircuit, units) = InfrastructureSystems._strip_units(get_value(value, Val(:reactive_power_flow), Val(:mvar), units))
-"""Get [`TransformerCircuit`](@ref) `reactive_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_reactive_power_flow`](@ref)."""
-get_reactive_power_flow_unitful(value::TransformerCircuit, units) = get_value(value, Val(:reactive_power_flow), Val(:mvar), units)
-get_reactive_power_flow(value::TransformerCircuit) = _units_arg_required(get_reactive_power_flow, value, :reactive_power_flow, Val(:mvar))
-get_reactive_power_flow_unitful(value::TransformerCircuit) = _units_arg_required(get_reactive_power_flow_unitful, value, :reactive_power_flow, Val(:mvar))
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_flow), ::Type{TransformerCircuit}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_reactive_power_flow_unitful), ::Type{TransformerCircuit}) = u"SU"
 """Get [`TransformerCircuit`](@ref) `base_power`."""
 get_base_power(value::TransformerCircuit) = value.base_power
 """Get [`TransformerCircuit`](@ref) `base_voltage_primary`."""
@@ -325,12 +297,6 @@ set_rating_b!(value::TransformerCircuit, val::_UntaggedNumber) = _units_tag_requ
 """Set [`TransformerCircuit`](@ref) `rating_c`."""
 set_rating_c!(value::TransformerCircuit, val) = value.rating_c = set_value(value, Val(:rating_c), val, Val(:mva))
 set_rating_c!(value::TransformerCircuit, val::_UntaggedNumber) = _units_tag_required(set_rating_c!, value, :rating_c, Val(:mva), val)
-"""Set [`TransformerCircuit`](@ref) `active_power_flow`."""
-set_active_power_flow!(value::TransformerCircuit, val) = value.active_power_flow = set_value(value, Val(:active_power_flow), val, Val(:mw))
-set_active_power_flow!(value::TransformerCircuit, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow!, value, :active_power_flow, Val(:mw), val)
-"""Set [`TransformerCircuit`](@ref) `reactive_power_flow`."""
-set_reactive_power_flow!(value::TransformerCircuit, val) = value.reactive_power_flow = set_value(value, Val(:reactive_power_flow), val, Val(:mvar))
-set_reactive_power_flow!(value::TransformerCircuit, val::_UntaggedNumber) = _units_tag_required(set_reactive_power_flow!, value, :reactive_power_flow, Val(:mvar), val)
 """Set [`TransformerCircuit`](@ref) `base_voltage_primary`."""
 set_base_voltage_primary!(value::TransformerCircuit, val) = value.base_voltage_primary = val
 """Set [`TransformerCircuit`](@ref) `base_voltage_secondary`."""

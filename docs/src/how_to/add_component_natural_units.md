@@ -29,8 +29,8 @@ gas1 = ThermalStandard(;
     available = true,
     status = OperationalStates.ONLINE,
     bus = get_component(ACBus, system, "Cobb"), # Attach to a previously-defined bus named Cobb
-    active_power = 0.0,
-    reactive_power = 0.0,
+    active_power_setpoint = 0.0,
+    reactive_power_setpoint = 0.0,
     rating = 30.0, # MVA
     active_power_limits = (min = 6.0, max = 30.0), # MW
     reactive_power_limits = (min = 6.0, max = 30.0), # MVAr

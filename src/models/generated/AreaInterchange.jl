@@ -8,7 +8,7 @@ This file is auto-generated. Do not edit.
     mutable struct AreaInterchange <: Branch
         name::String
         available::Bool
-        active_power_flow::Float64
+        scheduled_transfer::Float64
         from_area::Area
         to_area::Area
         flow_limits::FromTo_ToFrom
@@ -23,7 +23,7 @@ Flow exchanged between Areas. This Interchange is agnostic to the lines connecti
 # Arguments
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
-- `active_power_flow::Float64`: Initial condition of active power flow on the line (MW)
+- `scheduled_transfer::Float64`: Scheduled active power transfer from `from_area` to `to_area` in MW. It is a schedule, not a solved flow
 - `from_area::Area`: Area from which the power is extracted
 - `to_area::Area`: Area to which the power is injected
 - `flow_limits::FromTo_ToFrom`: Max flow between the areas. It ignores lines and other branches totals
@@ -38,8 +38,8 @@ mutable struct AreaInterchange <: Branch
     name::String
     "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations"
     available::Bool
-    "Initial condition of active power flow on the line (MW)"
-    active_power_flow::Float64
+    "Scheduled active power transfer from `from_area` to `to_area` in MW. It is a schedule, not a solved flow"
+    scheduled_transfer::Float64
     "Area from which the power is extracted"
     from_area::Area
     "Area to which the power is injected"
@@ -56,13 +56,13 @@ mutable struct AreaInterchange <: Branch
     internal::InfrastructureSystemsInternal
 end
 
-function AreaInterchange(name, available, active_power_flow, from_area, to_area, flow_limits, base_power=100.0, services=Service[], ext=Dict{String, Any}(), )
-    AreaInterchange(name, available, active_power_flow, from_area, to_area, flow_limits, base_power, services, ext, InfrastructureSystemsInternal(), )
+function AreaInterchange(name, available, scheduled_transfer, from_area, to_area, flow_limits, base_power=100.0, services=Service[], ext=Dict{String, Any}(), )
+    AreaInterchange(name, available, scheduled_transfer, from_area, to_area, flow_limits, base_power, services, ext, InfrastructureSystemsInternal(), )
 end
 
-function AreaInterchange(; name, available, active_power_flow, from_area, to_area, flow_limits, base_power=100.0, services=Service[], ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = AreaInterchange(name, available, _placeholder(active_power_flow), from_area, to_area, _placeholder(flow_limits), base_power, services, ext, internal, )
-    set_active_power_flow!(value, _tag(active_power_flow, input_basis, Val(:mw)))
+function AreaInterchange(; name, available, scheduled_transfer, from_area, to_area, flow_limits, base_power=100.0, services=Service[], ext=Dict{String, Any}(), internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = AreaInterchange(name, available, _placeholder(scheduled_transfer), from_area, to_area, _placeholder(flow_limits), base_power, services, ext, internal, )
+    set_scheduled_transfer!(value, _tag(scheduled_transfer, input_basis, Val(:mw)))
     set_flow_limits!(value, _tag(flow_limits, input_basis, Val(:mw)))
     return value
 end
@@ -73,7 +73,7 @@ function AreaInterchange(::Nothing)
     AreaInterchange(;
         name="init",
         available=false,
-        active_power_flow=0.0,
+        scheduled_transfer=0.0,
         from_area=Area(nothing),
         to_area=Area(nothing),
         flow_limits=(from_to=0.0, to_from=0.0),
@@ -88,14 +88,14 @@ end
 get_name(value::AreaInterchange) = value.name
 """Get [`AreaInterchange`](@ref) `available`."""
 get_available(value::AreaInterchange) = value.available
-"""Get [`AreaInterchange`](@ref) `active_power_flow` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_active_power_flow_unitful`](@ref)."""
-get_active_power_flow(value::AreaInterchange, units) = InfrastructureSystems._strip_units(get_value(value, Val(:active_power_flow), Val(:mw), units))
-"""Get [`AreaInterchange`](@ref) `active_power_flow` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_active_power_flow`](@ref)."""
-get_active_power_flow_unitful(value::AreaInterchange, units) = get_value(value, Val(:active_power_flow), Val(:mw), units)
-get_active_power_flow(value::AreaInterchange) = _units_arg_required(get_active_power_flow, value, :active_power_flow, Val(:mw))
-get_active_power_flow_unitful(value::AreaInterchange) = _units_arg_required(get_active_power_flow_unitful, value, :active_power_flow, Val(:mw))
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow), ::Type{AreaInterchange}) = u"SU"
-InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_unitful), ::Type{AreaInterchange}) = u"SU"
+"""Get [`AreaInterchange`](@ref) `scheduled_transfer` as a bare number in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"NU"`, `u"MW"`). For the unit-bearing value see [`get_scheduled_transfer_unitful`](@ref)."""
+get_scheduled_transfer(value::AreaInterchange, units) = InfrastructureSystems._strip_units(get_value(value, Val(:scheduled_transfer), Val(:mw), units))
+"""Get [`AreaInterchange`](@ref) `scheduled_transfer` as a unit-bearing quantity in the requested `units` (e.g. `u"SU"`, `u"CU"`, `u"MW"`). For a bare number see [`get_scheduled_transfer`](@ref)."""
+get_scheduled_transfer_unitful(value::AreaInterchange, units) = get_value(value, Val(:scheduled_transfer), Val(:mw), units)
+get_scheduled_transfer(value::AreaInterchange) = _units_arg_required(get_scheduled_transfer, value, :scheduled_transfer, Val(:mw))
+get_scheduled_transfer_unitful(value::AreaInterchange) = _units_arg_required(get_scheduled_transfer_unitful, value, :scheduled_transfer, Val(:mw))
+InfrastructureSystems.display_units_arg(::typeof(get_scheduled_transfer), ::Type{AreaInterchange}) = u"SU"
+InfrastructureSystems.display_units_arg(::typeof(get_scheduled_transfer_unitful), ::Type{AreaInterchange}) = u"SU"
 """Get [`AreaInterchange`](@ref) `from_area`."""
 get_from_area(value::AreaInterchange) = value.from_area
 """Get [`AreaInterchange`](@ref) `to_area`."""
@@ -119,9 +119,9 @@ get_internal(value::AreaInterchange) = value.internal
 
 """Set [`AreaInterchange`](@ref) `available`."""
 set_available!(value::AreaInterchange, val) = value.available = val
-"""Set [`AreaInterchange`](@ref) `active_power_flow`."""
-set_active_power_flow!(value::AreaInterchange, val) = value.active_power_flow = set_value(value, Val(:active_power_flow), val, Val(:mw))
-set_active_power_flow!(value::AreaInterchange, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow!, value, :active_power_flow, Val(:mw), val)
+"""Set [`AreaInterchange`](@ref) `scheduled_transfer`."""
+set_scheduled_transfer!(value::AreaInterchange, val) = value.scheduled_transfer = set_value(value, Val(:scheduled_transfer), val, Val(:mw))
+set_scheduled_transfer!(value::AreaInterchange, val::_UntaggedNumber) = _units_tag_required(set_scheduled_transfer!, value, :scheduled_transfer, Val(:mw), val)
 """Set [`AreaInterchange`](@ref) `from_area`."""
 set_from_area!(value::AreaInterchange, val) = value.from_area = val
 """Set [`AreaInterchange`](@ref) `to_area`."""
@@ -140,7 +140,7 @@ function from_openapi(po::PO.AreaInterchange, refs::OpenAPIRefs, ::ComponentBase
     return AreaInterchange(;
         name = po.name,
         available = po.available,
-        active_power_flow = po.active_power_flow,
+        scheduled_transfer = po.scheduled_transfer,
         from_area = resolve_ref(refs, po.from_area, Area),
         to_area = resolve_ref(refs, po.to_area, Area),
         flow_limits = _or_default(po.flow_limits, nothing),
@@ -153,7 +153,7 @@ function from_openapi(po::PO.AreaInterchange, refs::OpenAPIRefs, ::NaturalUnit)
     return AreaInterchange(;
         name = po.name,
         available = po.available,
-        active_power_flow = po.active_power_flow / po.base_power,
+        scheduled_transfer = po.scheduled_transfer / po.base_power,
         from_area = resolve_ref(refs, po.from_area, Area),
         to_area = resolve_ref(refs, po.to_area, Area),
         flow_limits = _or_default(po.flow_limits, nothing, (/), po.base_power),
@@ -171,7 +171,7 @@ function to_openapi(value::AreaInterchange, refs::OpenAPIRefs, ::ComponentBaseUn
         id = component_id(refs, value),
         name = get_name(value),
         available = get_available(value),
-        active_power_flow = get_active_power_flow(value, u"SU"),
+        scheduled_transfer = get_scheduled_transfer(value, u"SU"),
         from_area = component_id(refs, get_from_area(value)),
         to_area = component_id(refs, get_to_area(value)),
         flow_limits = _fromto_tofrom_po(get_flow_limits(value, u"SU")),
@@ -185,7 +185,7 @@ function to_openapi(value::AreaInterchange, refs::OpenAPIRefs, ::NaturalUnit)
         id = component_id(refs, value),
         name = get_name(value),
         available = get_available(value),
-        active_power_flow = get_active_power_flow(value, u"SU") * get_base_power(refs),
+        scheduled_transfer = get_scheduled_transfer(value, u"SU") * get_base_power(refs),
         from_area = component_id(refs, get_from_area(value)),
         to_area = component_id(refs, get_to_area(value)),
         flow_limits = _fromto_tofrom_po_scaled(get_flow_limits(value, u"SU"), get_base_power(refs)),

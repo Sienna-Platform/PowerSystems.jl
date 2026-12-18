@@ -121,7 +121,7 @@ end
     #test custom range (active_power and active_power_limits)
     nodes = nodes5()
     bad_therm_gen_act_power = thermal_generators5(nodes)
-    bad_therm_gen_act_power[1].active_power = 10
+    set_active_power_setpoint!(bad_therm_gen_act_power[1], 10.0u"CU")
     # This is an explicit check for one error message.
     @test_logs (:warn, r"Invalid range") System(
         100.0,
@@ -156,8 +156,6 @@ end
             "11",
             true,
             ACBusTypes.PQ,
-            1,
-            1,
             (min = 0.9, max = 1.1),
             123,
             nothing,
@@ -170,8 +168,6 @@ end
     badline = Line(
         "badline",
         true,
-        0.01,
-        0.01,
         a,
         0.002,
         0.014,
@@ -198,8 +194,6 @@ end
             "11",
             true,
             ACBusTypes.PQ,
-            1,
-            1,
             (min = 0.9, max = 1.1),
             123,
             nothing,
@@ -215,8 +209,6 @@ end
         badline = Line(
             "badline",
             true,
-            0.01,
-            0.01,
             a,
             0.002,
             0.014,
@@ -238,8 +230,7 @@ function _make_bus()
         name = "bus1",
         available = true,
         bustype = ACBusTypes.REF,
-        angle = 0.0,
-        magnitude = 0.0,
+
         voltage_limits = (min = 0.0, max = 0.0),
         base_voltage = nothing,
         area = nothing,

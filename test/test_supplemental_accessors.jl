@@ -27,8 +27,6 @@
         line = Line(
             "test_line",
             true,
-            0.0,
-            0.0,
             arc,
             0.01,
             0.05,
@@ -56,8 +54,6 @@
         line2 = Line(
             "test_line2",
             true,
-            0.0,
-            0.0,
             arc2,
             0.01,
             0.05,
@@ -85,8 +81,6 @@
         line = Line(
             "bad_line",
             true,
-            0.0,
-            0.0,
             arc,
             0.01,
             0.05,

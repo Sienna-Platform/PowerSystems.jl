@@ -474,7 +474,7 @@ end
     area_interchange12 = AreaInterchange(;
         name = "interchange_a1_a2",
         available = true,
-        active_power_flow = 0.0,
+        scheduled_transfer = 0.0,
         from_area = area1,
         to_area = area2,
         flow_limits = (from_to = 100.0, to_from = 100.0),
@@ -483,7 +483,7 @@ end
     area_interchange13 = AreaInterchange(;
         name = "interchange_a1_a3",
         available = true,
-        active_power_flow = 0.0,
+        scheduled_transfer = 0.0,
         from_area = area1,
         to_area = area3,
         flow_limits = (from_to = 100.0, to_from = 100.0),

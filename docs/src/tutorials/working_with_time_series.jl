@@ -32,8 +32,6 @@ bus1 = ACBus(; input_basis = u"CU",
     name = "bus1",
     available = true,
     bustype = ACBusTypes.REF,
-    angle = 0.0,
-    magnitude = 1.0,
     voltage_limits = (min = 0.9, max = 1.05),
     base_voltage = 230.0,
 );
@@ -41,12 +39,12 @@ wind1 = RenewableDispatch(;
     name = "wind1",
     available = true,
     bus = bus1,
-    active_power = 0.0, # Per-unitized by component base_power
-    reactive_power = 0.0, # Per-unitized by component base_power
+    active_power_setpoint = 0.0, # Per-unitized by component base_power
+    reactive_power_setpoint = 0.0, # Per-unitized by component base_power
     rating = 1.0, # 10 MW per-unitized by component base_power
     prime_mover_type = PrimeMovers.WT,
     reactive_power_limits = (min = 0.0, max = 0.0), # per-unitized by component base_power
-    power_factor = 1.0,
+    power_factor_setpoint = 1.0,
     operation_cost = RenewableGenerationCost(nothing),
     base_power = 10.0, # MVA,
     input_basis = u"CU",

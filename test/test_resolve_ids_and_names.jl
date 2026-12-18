@@ -12,7 +12,6 @@ function _test_bus(::Type{B}, number::Int, name::String) where {B <: Bus}
         number = number,
         name = name,
         available = true,
-        magnitude = 1.0,
         voltage_limits = (min = 0.9, max = 1.1),
         base_voltage = 100.0,
     )

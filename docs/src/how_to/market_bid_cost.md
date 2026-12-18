@@ -20,15 +20,15 @@ Then a device with MarketBidCost can be directly instantiated using:
 
 ```@repl market_bid_cost
 using PowerSystems, Dates
-bus = ACBus(1, "nodeE", true, "REF", 0, 1.0, (min = 0.9, max = 1.05), 230, nothing, nothing)
+bus = ACBus(1, "nodeE", true, "REF", (min = 0.9, max = 1.05), 230, nothing, nothing)
 
 generator = ThermalStandard(;
     name = "Brighton",
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 6.0,
-    reactive_power = 1.50,
+    active_power_setpoint = 6.0,
+    reactive_power_setpoint = 1.50,
     rating = 0.75,
     prime_mover_type = PrimeMovers.ST,
     fuel = ThermalFuels.COAL,
@@ -68,15 +68,15 @@ The code below shows an example how we can create a thermal device with MarketBi
 
 ```@repl market_bid_cost
 using PowerSystems, Dates
-bus = ACBus(1, "nodeE", true, "REF", 0, 1.0, (min = 0.9, max = 1.05), 230, nothing, nothing)
+bus = ACBus(1, "nodeE", true, "REF", (min = 0.9, max = 1.05), 230, nothing, nothing)
 
 generator = ThermalStandard(;
     name = "Brighton",
     available = true,
     status = OperationalStates.ONLINE,
     bus = bus,
-    active_power = 6.0,
-    reactive_power = 1.50,
+    active_power_setpoint = 6.0,
+    reactive_power_setpoint = 1.50,
     rating = 0.75,
     prime_mover_type = PrimeMovers.ST,
     fuel = ThermalFuels.COAL,

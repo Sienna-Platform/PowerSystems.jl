@@ -8,13 +8,13 @@ $(TYPEDFIELDS)
 An operational cost of a hydropower generator which includes fixed and
 variable cost. Variable costs can be used to represent the cost of curtailment if negative
 values are used or the opportunity cost of water if the costs are positive. It also supports
-fuel curves to model specific water intake.
+energy input curves to model specific water intake.
 
 The `variable_operation_cost` cost is a required parameter, but `zero(CostCurve)` can be used
 to set it to 0.
 """
 @kwdef mutable struct HydroGenerationCost <: OperationalCost
-    "Production variable cost represented by a `FuelCurve`, where the fuel is water,
+    "Production variable cost represented by an `EnergyInputCurve`, where the energy input is water,
     or a `CostCurve` in currency."
     variable_operation_cost::ProductionVariableCostCurve
     "(default: 0) Fixed cost of keeping the unit online. For some cost represenations this

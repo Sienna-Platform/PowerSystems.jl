@@ -122,7 +122,7 @@ end
 
 # ── Line ────────────────────────────────────────────────────────────────────────
 # `r`/`x`/`b`/`g` are pu on system base already (identity in both methods). `rating`/
-# `rating_b`/`rating_c`/`active_power_flow`/`reactive_power_flow` are pu on system base in PSY;
+# `rating_b`/`rating_c` are pu on system base in PSY;
 # `base_power` on export is `get_base_power(refs)` exactly — the document's per-line
 # base_power is the denormalized system base, not reconstructed.
 
@@ -131,8 +131,6 @@ function to_openapi(line::Line, refs::OpenAPIRefs, ::ComponentBaseUnit)
         id = component_id(refs, line),
         name = get_name(line),
         available = get_available(line),
-        active_power_flow = get_active_power_flow(line, u"SU"),
-        reactive_power_flow = get_reactive_power_flow(line, u"SU"),
         arc = component_id(refs, get_arc(line)),
         r = get_r(line, u"SU"),
         x = get_x(line, u"SU"),
@@ -156,8 +154,6 @@ function to_openapi(line::Line, refs::OpenAPIRefs, ::NaturalUnit)
         id = component_id(refs, line),
         name = get_name(line),
         available = get_available(line),
-        active_power_flow = get_active_power_flow(line, u"SU") * sbp,
-        reactive_power_flow = get_reactive_power_flow(line, u"SU") * sbp,
         arc = component_id(refs, get_arc(line)),
         r = get_r(line, u"SU"),
         x = get_x(line, u"SU"),
@@ -175,88 +171,6 @@ function to_openapi(line::Line, refs::OpenAPIRefs, ::NaturalUnit)
     )
 end
 
-# ── HybridSystem ────────────────────────────────────────────────────────────────
-# Component base. The four subcomponent references are optional on the PSY side, so they go
-# through `_component_id_optional`. `reserves`-style membership does not apply here; the
-# subcomponents are genuine fields.
-
-function to_openapi(hyb::HybridSystem, refs::OpenAPIRefs, ::ComponentBaseUnit)
-    return PO.HybridSystem(;
-        id = component_id(refs, hyb),
-        name = get_name(hyb),
-        available = get_available(hyb),
-        status = PO.OperationalStates(string(get_status(hyb))),
-        bus = component_id(refs, get_bus(hyb)),
-        active_power = get_active_power(hyb, u"CU"),
-        reactive_power = get_reactive_power(hyb, u"CU"),
-        base_power = _get_base_power(hyb),
-        operation_cost = convert_cost_to_openapi(get_operation_cost(hyb)),
-        thermal_unit = _component_id_optional(refs, get_thermal_unit(hyb)),
-        electric_load = _component_id_optional(refs, get_electric_load(hyb)),
-        storage = _component_id_optional(refs, get_storage(hyb)),
-        renewable_unit = _component_id_optional(refs, get_renewable_unit(hyb)),
-        interconnection_impedance = _complex_number_po(
-            get_interconnection_impedance(hyb),
-        ),
-        interconnection_rating = get_interconnection_rating(hyb, u"CU"),
-        input_active_power_limits = _minmax_po_optional(
-            get_input_active_power_limits(hyb, u"CU"),
-        ),
-        output_active_power_limits = _minmax_po_optional(
-            get_output_active_power_limits(hyb, u"CU"),
-        ),
-        reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(hyb, u"CU")),
-        interconnection_efficiency = _inout_po_optional(
-            get_interconnection_efficiency(hyb),
-        ),
-        remote_regulated_bus = _component_id_optional(
-            refs, get_remote_regulated_bus(hyb),
-        ),
-        power_units = _power_units_string(CU),
-    )
-end
-
-function to_openapi(hyb::HybridSystem, refs::OpenAPIRefs, ::NaturalUnit)
-    dbp = _get_base_power(hyb)
-    return PO.HybridSystem(;
-        id = component_id(refs, hyb),
-        name = get_name(hyb),
-        available = get_available(hyb),
-        status = PO.OperationalStates(string(get_status(hyb))),
-        bus = component_id(refs, get_bus(hyb)),
-        active_power = get_active_power(hyb, u"CU") * dbp,
-        reactive_power = get_reactive_power(hyb, u"CU") * dbp,
-        base_power = dbp,
-        operation_cost = convert_cost_to_openapi(get_operation_cost(hyb)),
-        thermal_unit = _component_id_optional(refs, get_thermal_unit(hyb)),
-        electric_load = _component_id_optional(refs, get_electric_load(hyb)),
-        storage = _component_id_optional(refs, get_storage(hyb)),
-        renewable_unit = _component_id_optional(refs, get_renewable_unit(hyb)),
-        interconnection_impedance = _complex_number_po(
-            get_interconnection_impedance(hyb),
-        ),
-        interconnection_rating = _scale_optional_po(
-            get_interconnection_rating(hyb, u"CU"), dbp,
-        ),
-        input_active_power_limits = _minmax_po_scaled_optional(
-            get_input_active_power_limits(hyb, u"CU"), dbp,
-        ),
-        output_active_power_limits = _minmax_po_scaled_optional(
-            get_output_active_power_limits(hyb, u"CU"), dbp,
-        ),
-        reactive_power_limits = _minmax_po_scaled_optional(
-            get_reactive_power_limits(hyb, u"CU"), dbp,
-        ),
-        interconnection_efficiency = _inout_po_optional(
-            get_interconnection_efficiency(hyb),
-        ),
-        remote_regulated_bus = _component_id_optional(
-            refs, get_remote_regulated_bus(hyb),
-        ),
-        power_units = _power_units_string(NU),
-    )
-end
-
 # ── Source ──────────────────────────────────────────────────────────────────────
 # Component base: the MVA/MW fields multiply back by the source's own `base_power`, not the
 # document system base.
@@ -267,8 +181,8 @@ function to_openapi(src::Source, refs::OpenAPIRefs, ::ComponentBaseUnit)
         name = get_name(src),
         available = get_available(src),
         bus = component_id(refs, get_bus(src)),
-        active_power = get_active_power(src, u"CU"),
-        reactive_power = get_reactive_power(src, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(src, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(src, u"CU"),
         active_power_limits = _minmax_po(get_active_power_limits(src, u"CU")),
         reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(src, u"CU")),
         parameter_units = PO.ImpedanceUnitBasis("COMPONENT_BASE"),
@@ -295,8 +209,13 @@ function to_openapi(src::Source, refs::OpenAPIRefs, ::NaturalUnit)
         name = get_name(src),
         available = get_available(src),
         bus = component_id(refs, get_bus(src)),
-        active_power = get_active_power(src, u"CU") * dbp,
-        reactive_power = get_reactive_power(src, u"CU") * dbp,
+        active_power_setpoint = _scale_nullable_po(
+            get_active_power_setpoint(src, u"CU"),
+            dbp,
+        ),
+        reactive_power_setpoint = _scale_nullable_po(
+            get_reactive_power_setpoint(src, u"CU"), dbp,
+        ),
         active_power_limits = _minmax_po_scaled(get_active_power_limits(src, u"CU"), dbp),
         reactive_power_limits = _minmax_po_scaled_optional(
             get_reactive_power_limits(src, u"CU"), dbp,
@@ -319,7 +238,7 @@ function to_openapi(src::Source, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── TModelHVDCLine ──────────────────────────────────────────────────────────────
-# `active_power_flow`/`operational_flow_limit` declare x-unit "MW"
+# `operational_flow_limit` declares x-unit "MW"
 # outright — fixed natural units, no `power_units` discriminator on this PO struct (see the
 # schema and import_handwritten.jl's header on this exact point) — so they multiply by
 # `get_base_power(refs)` in both methods. Both
@@ -332,7 +251,6 @@ function to_openapi(line::TModelHVDCLine, refs::OpenAPIRefs, ::ComponentBaseUnit
         id = component_id(refs, line),
         name = get_name(line),
         available = get_available(line),
-        active_power_flow = get_active_power_flow(line, u"SU") * sbp,
         arc = component_id(refs, get_arc(line)),
         base_current = get_base_current(line),
         r = get_r(line),
@@ -349,7 +267,7 @@ function to_openapi(line::TModelHVDCLine, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── InterconnectingConverter ────────────────────────────────────────────────────
-# Component base for the power fields. `dc_current`/`max_dc_current` (kA), the voltage fields (kV)
+# Component base for the power fields. `max_dc_current` (kA), the voltage fields (kV)
 # and `dc_voltage_droop` (kV/MW) are natural and pass through in both methods.
 
 function to_openapi(conv::InterconnectingConverter, refs::OpenAPIRefs, ::ComponentBaseUnit)
@@ -359,18 +277,18 @@ function to_openapi(conv::InterconnectingConverter, refs::OpenAPIRefs, ::Compone
         available = get_available(conv),
         bus = component_id(refs, get_bus(conv)),
         dc_bus = component_id(refs, get_dc_bus(conv)),
-        active_power = get_active_power(conv, u"CU"),
         rating = get_rating(conv, u"CU"),
         active_power_limits = _minmax_po(get_active_power_limits(conv, u"CU")),
         base_power = _get_base_power(conv),
         reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(conv, u"CU")),
-        dc_current = get_dc_current(conv),
         max_dc_current = get_max_dc_current(conv),
         loss_function = _converter_loss_to_openapi(get_loss_function(conv)),
         dc_control = PO.VSCDCControlModes(string(get_dc_control(conv))),
         ac_control = PO.VSCACControlModes(string(get_ac_control(conv))),
         dc_power_setpoint = _optional_to_wire(get_dc_power_setpoint(conv, u"CU")),
-        dc_voltage_setpoint = _optional_to_wire(get_dc_voltage_setpoint(conv)),
+        reactive_power_setpoint = _optional_to_wire(
+            get_reactive_power_setpoint(conv, u"CU"),
+        ),
         power_factor_setpoint = _optional_to_wire(get_power_factor_setpoint(conv)),
         dc_voltage_droop = get_dc_voltage_droop(conv),
         remote_regulated_bus = _component_id_optional(refs, get_remote_regulated_bus(conv)),
@@ -390,20 +308,20 @@ function to_openapi(conv::InterconnectingConverter, refs::OpenAPIRefs, ::Natural
         available = get_available(conv),
         bus = component_id(refs, get_bus(conv)),
         dc_bus = component_id(refs, get_dc_bus(conv)),
-        active_power = get_active_power(conv, u"CU") * dbp,
         rating = get_rating(conv, u"CU") * dbp,
         active_power_limits = _minmax_po_scaled(get_active_power_limits(conv, u"CU"), dbp),
         base_power = dbp,
         reactive_power_limits = _minmax_po_scaled_optional(
             get_reactive_power_limits(conv, u"CU"), dbp,
         ),
-        dc_current = get_dc_current(conv),
         max_dc_current = get_max_dc_current(conv),
         loss_function = _converter_loss_to_openapi(get_loss_function(conv)),
         dc_control = PO.VSCDCControlModes(string(get_dc_control(conv))),
         ac_control = PO.VSCACControlModes(string(get_ac_control(conv))),
         dc_power_setpoint = _scale_optional_po(get_dc_power_setpoint(conv, u"CU"), dbp),
-        dc_voltage_setpoint = _optional_to_wire(get_dc_voltage_setpoint(conv)),
+        reactive_power_setpoint = _scale_optional_po(
+            get_reactive_power_setpoint(conv, u"CU"), dbp,
+        ),
         power_factor_setpoint = _optional_to_wire(get_power_factor_setpoint(conv)),
         dc_voltage_droop = get_dc_voltage_droop(conv),
         remote_regulated_bus = _component_id_optional(refs, get_remote_regulated_bus(conv)),
@@ -423,8 +341,6 @@ function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::ComponentB
         id = component_id(refs, branch),
         name = get_name(branch),
         available = get_available(branch),
-        active_power_flow = get_active_power_flow(branch, u"SU"),
-        reactive_power_flow = get_reactive_power_flow(branch, u"SU"),
         operational_flow_limit = _operational_flow_limit_po_optional(
             get_operational_flow_limit(branch, u"SU"),
         ),
@@ -442,8 +358,6 @@ function to_openapi(branch::GenericArcImpedance, refs::OpenAPIRefs, ::NaturalUni
         id = component_id(refs, branch),
         name = get_name(branch),
         available = get_available(branch),
-        active_power_flow = get_active_power_flow(branch, u"SU") * sbp,
-        reactive_power_flow = get_reactive_power_flow(branch, u"SU") * sbp,
         operational_flow_limit = _operational_flow_limit_po_scaled_optional(
             get_operational_flow_limit(branch, u"SU"), sbp,
         ),
@@ -478,8 +392,6 @@ function _series_compensator_to_openapi(
         id = component_id(refs, branch),
         name = get_name(branch),
         available = get_available(branch),
-        active_power_flow = get_active_power_flow(branch, u"SU") * power_base,
-        reactive_power_flow = get_reactive_power_flow(branch, u"SU") * power_base,
         arc = component_id(refs, get_arc(branch)),
         r = get_r(branch, u"SU"),
         x = get_x(branch, u"SU"),
@@ -497,7 +409,7 @@ function _series_compensator_to_openapi(
 end
 
 # ── DiscreteControlledACBranch ───────────────────────────────────────────────────
-# `active_power_flow`/`reactive_power_flow`/`r`/`x` are declared `SU` (system base), `rating`
+# `r`/`x` are declared `SU` (system base), `rating`
 # is declared `CU` — numerically identical for this type since `add_component!` keeps its
 # `base_power` synced to the System's, but the identity accessor for each field must still
 # match its own declared tier.
@@ -511,8 +423,6 @@ function to_openapi(
         id = component_id(refs, branch),
         name = get_name(branch),
         available = get_available(branch),
-        active_power_flow = get_active_power_flow(branch, u"SU"),
-        reactive_power_flow = get_reactive_power_flow(branch, u"SU"),
         arc = component_id(refs, get_arc(branch)),
         base_power = _get_base_power(branch),
         r = get_r(branch, u"SU"),
@@ -546,8 +456,6 @@ function to_openapi(branch::DiscreteControlledACBranch, refs::OpenAPIRefs, ::Nat
         id = component_id(refs, branch),
         name = get_name(branch),
         available = get_available(branch),
-        active_power_flow = get_active_power_flow(branch, u"SU") * bp,
-        reactive_power_flow = get_reactive_power_flow(branch, u"SU") * bp,
         arc = component_id(refs, get_arc(branch)),
         base_power = bp,
         r = get_r(branch, u"SU"),
@@ -578,7 +486,7 @@ end
 # ── TransformerCircuit ──────────────────────────────────────────────────────────
 # `r`/`x` are pu on the circuit's own `base_power` and identity in both marker methods
 # (`parameter_units` is always emitted as "COMPONENT_BASE", the only basis this pass implements
-# on either side). `rating`/`rating_b`/`rating_c`/`active_power_flow`/`reactive_power_flow`
+# on either side). `rating`/`rating_b`/`rating_c`
 # scale by the circuit's own `base_power` under NATURAL_UNITS only.
 # Reached only via its owning `TwoWindingTransformer`'s `to_openapi` — never a standalone
 # System component (no `addable` entry of its own), so this method is called directly on the
@@ -615,8 +523,6 @@ function to_openapi(circuit::TransformerCircuit, refs::OpenAPIRefs, ::ComponentB
         rating = get_rating(circuit, u"CU"),
         rating_b = _optional_to_wire(get_rating_b(circuit, u"CU")),
         rating_c = _optional_to_wire(get_rating_c(circuit, u"CU")),
-        active_power_flow = get_active_power_flow(circuit, u"CU"),
-        reactive_power_flow = get_reactive_power_flow(circuit, u"CU"),
         base_power = get_base_power(circuit),
         base_voltage_primary = _optional_to_wire(get_base_voltage_primary(circuit)),
         base_voltage_secondary = _optional_to_wire(get_base_voltage_secondary(circuit)),
@@ -661,8 +567,6 @@ function to_openapi(circuit::TransformerCircuit, refs::OpenAPIRefs, ::NaturalUni
         rating = get_rating(circuit, u"CU") * dbp,
         rating_b = _scale_optional_po(get_rating_b(circuit, u"CU"), dbp),
         rating_c = _scale_optional_po(get_rating_c(circuit, u"CU"), dbp),
-        active_power_flow = get_active_power_flow(circuit, u"CU") * dbp,
-        reactive_power_flow = get_reactive_power_flow(circuit, u"CU") * dbp,
         base_power = dbp,
         base_voltage_primary = _optional_to_wire(get_base_voltage_primary(circuit)),
         base_voltage_secondary = _optional_to_wire(get_base_voltage_secondary(circuit)),
@@ -767,12 +671,9 @@ function to_openapi(shunt::FixedAdmittance, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── SwitchedAdmittance ────────────────────────────────────────────────────────────
-# Mirrors `FixedAdmittance`: `Y_increase` and `solved_admittance` are fixed-natural
+# Mirrors `FixedAdmittance`: `Y_increase` and `admittance_setting` are fixed-natural
 # COMPONENT_MVAR-on-system-base in both methods, so `NaturalUnit` delegates to
 # `ComponentBaseUnit`.
-
-_switched_admittance_solved_po(value, base_power) =
-    isnothing(value) ? nothing : value * base_power
 
 function to_openapi(shunt::SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentBaseUnit)
     base_power = get_base_power(refs)
@@ -788,8 +689,8 @@ function to_openapi(shunt::SwitchedAdmittance, refs::OpenAPIRefs, ::ComponentBas
         number_engaged = get_number_engaged(shunt),
         number_of_steps = get_number_of_steps(shunt),
         y_increase = y_increase,
-        solved_admittance = _switched_admittance_solved_po(
-            get_solved_admittance(shunt),
+        admittance_setting = _scale_nullable_po(
+            get_admittance_setting(shunt),
             base_power,
         ),
         voltage_limits = _minmax_po_optional(get_voltage_limits(shunt)),
@@ -825,7 +726,6 @@ function to_openapi(device::FACTSControlDevice, refs::OpenAPIRefs, ::ComponentBa
             PO.FACTSControlDeviceControlMode(string(control_mode))
         end,
         max_shunt_current = get_max_shunt_current(device, u"SU"),
-        reactive_power_required = get_reactive_power_required(device),
         max_reactive_power = get_max_reactive_power(device, u"SU"),
         shunt_control_type = PO.FACTSControlDeviceShuntControlType(
             string(get_shunt_control_type(
@@ -855,7 +755,6 @@ function to_openapi(device::FACTSControlDevice, refs::OpenAPIRefs, ::NaturalUnit
             PO.FACTSControlDeviceControlMode(string(control_mode))
         end,
         max_shunt_current = get_max_shunt_current(device, u"SU") * base_power,
-        reactive_power_required = get_reactive_power_required(device),
         max_reactive_power = get_max_reactive_power(device, u"SU") * base_power,
         shunt_control_type = PO.FACTSControlDeviceShuntControlType(
             string(get_shunt_control_type(
@@ -905,7 +804,7 @@ function to_openapi(
         id = component_id(refs, hvdc),
         name = get_name(hvdc),
         available = get_available(hvdc),
-        active_power_flow = get_active_power_flow(hvdc, u"SU"),
+        active_power_setpoint = get_active_power_setpoint(hvdc, u"SU"),
         arc = component_id(refs, get_arc(hvdc)),
         rating = get_rating(hvdc, u"SU"),
         reactive_power_limits_from = _minmax_po(
@@ -933,7 +832,7 @@ function to_openapi(
         id = component_id(refs, hvdc),
         name = get_name(hvdc),
         available = get_available(hvdc),
-        active_power_flow = get_active_power_flow(hvdc, u"SU") * sbp,
+        active_power_setpoint = get_active_power_setpoint(hvdc, u"SU") * sbp,
         arc = component_id(refs, get_arc(hvdc)),
         rating = get_rating(hvdc, u"SU") * sbp,
         reactive_power_limits_from =
@@ -955,7 +854,7 @@ end
 
 # ── TwoTerminalLCCLine ────────────────────────────────────────────────────────────
 # Impedances (ohm), voltages (kV) and `current_transfer_setpoint` (kA) are stored natural and pass
-# through in both methods. Only `active_power_flow`/`rating*`/`reactive_power_limits_*`/
+# through in both methods. Only `rating*`/`reactive_power_limits_*`/
 # `power_transfer_setpoint`/`operational_flow_limit` are discriminated by `power_units`,
 # multiplying by `base_power` under `NaturalUnit`.
 
@@ -966,7 +865,6 @@ function to_openapi(lcc::TwoTerminalLCCLine, refs::OpenAPIRefs, ::ComponentBaseU
         name = get_name(lcc),
         available = get_available(lcc),
         arc = component_id(refs, get_arc(lcc)),
-        active_power_flow = get_active_power_flow(lcc, u"SU"),
         rating = get_rating(lcc, u"SU"),
         r = get_r(lcc),
         power_transfer_setpoint = _optional_to_wire(
@@ -994,13 +892,11 @@ function to_openapi(lcc::TwoTerminalLCCLine, refs::OpenAPIRefs, ::ComponentBaseU
         rectifier_tap_setting = get_rectifier_tap_setting(lcc),
         rectifier_tap_limits = _minmax_po(get_rectifier_tap_limits(lcc)),
         rectifier_tap_step = get_rectifier_tap_step(lcc),
-        rectifier_delay_angle = get_rectifier_delay_angle(lcc),
         rectifier_capacitor_reactance = get_rectifier_capacitor_reactance(lcc),
         inverter_transformer_ratio = get_inverter_transformer_ratio(lcc),
         inverter_tap_setting = get_inverter_tap_setting(lcc),
         inverter_tap_limits = _minmax_po(get_inverter_tap_limits(lcc)),
         inverter_tap_step = get_inverter_tap_step(lcc),
-        inverter_extinction_angle = get_inverter_extinction_angle(lcc),
         inverter_capacitor_reactance = get_inverter_capacitor_reactance(lcc),
         reactive_power_limits_from = _minmax_po(get_reactive_power_limits_from(lcc, u"SU")),
         reactive_power_limits_to = _minmax_po(get_reactive_power_limits_to(lcc, u"SU")),
@@ -1022,7 +918,6 @@ function to_openapi(lcc::TwoTerminalLCCLine, refs::OpenAPIRefs, ::NaturalUnit)
         name = get_name(lcc),
         available = get_available(lcc),
         arc = component_id(refs, get_arc(lcc)),
-        active_power_flow = get_active_power_flow(lcc, u"SU") * base_power,
         rating = get_rating(lcc, u"SU") * base_power,
         r = get_r(lcc),
         power_transfer_setpoint =
@@ -1049,13 +944,11 @@ function to_openapi(lcc::TwoTerminalLCCLine, refs::OpenAPIRefs, ::NaturalUnit)
         rectifier_tap_setting = get_rectifier_tap_setting(lcc),
         rectifier_tap_limits = _minmax_po(get_rectifier_tap_limits(lcc)),
         rectifier_tap_step = get_rectifier_tap_step(lcc),
-        rectifier_delay_angle = get_rectifier_delay_angle(lcc),
         rectifier_capacitor_reactance = get_rectifier_capacitor_reactance(lcc),
         inverter_transformer_ratio = get_inverter_transformer_ratio(lcc),
         inverter_tap_setting = get_inverter_tap_setting(lcc),
         inverter_tap_limits = _minmax_po(get_inverter_tap_limits(lcc)),
         inverter_tap_step = get_inverter_tap_step(lcc),
-        inverter_extinction_angle = get_inverter_extinction_angle(lcc),
         inverter_capacitor_reactance = get_inverter_capacitor_reactance(lcc),
         reactive_power_limits_from = _minmax_po_scaled(
             get_reactive_power_limits_from(lcc, u"SU"),
@@ -1094,10 +987,6 @@ function _vsc_setpoint_to_wire(vsc, value, rated, field, rated_field)
     return value * rated
 end
 
-"""`nothing` is absent on the wire; a present value scales by `power_base`."""
-_optional_scaled_to_wire(::Nothing, _power_base) = IC.ABSENT
-_optional_scaled_to_wire(value, power_base) = value * power_base
-
 function to_openapi(
     vsc::TwoTerminalVSCLine,
     refs::OpenAPIRefs,
@@ -1113,14 +1002,14 @@ function to_openapi(
         name = get_name(vsc),
         available = get_available(vsc),
         arc = component_id(refs, get_arc(vsc)),
-        active_power_flow = get_active_power_flow(vsc, u"SU") * power_base,
         rating = get_rating(vsc, u"SU") * power_base,
         g = get_g(vsc),
-        dc_current = get_dc_current(vsc),
-        reactive_power_from = get_reactive_power_from(vsc, u"SU") * power_base,
+        reactive_power_setpoint_from = _scale_optional_po(
+            get_reactive_power_setpoint_from(vsc, u"SU"), power_base,
+        ),
         dc_control_from = PO.VSCDCControlModes(string(get_dc_control_from(vsc))),
         ac_control_from = PO.VSCACControlModes(string(get_ac_control_from(vsc))),
-        dc_power_setpoint_from = _optional_scaled_to_wire(
+        dc_power_setpoint_from = _scale_optional_po(
             get_dc_power_setpoint_from(vsc, u"SU"), power_base,
         ),
         dc_voltage_setpoint_from = _vsc_setpoint_to_wire(
@@ -1139,10 +1028,12 @@ function to_openapi(
         get_power_factor_weighting_fraction_from(vsc),
         voltage_limits_from = _minmax_po(get_voltage_limits_from(vsc)),
         dc_voltage_droop_from = get_dc_voltage_droop_from(vsc),
-        reactive_power_to = get_reactive_power_to(vsc, u"SU") * power_base,
+        reactive_power_setpoint_to = _scale_optional_po(
+            get_reactive_power_setpoint_to(vsc, u"SU"), power_base,
+        ),
         dc_control_to = PO.VSCDCControlModes(string(get_dc_control_to(vsc))),
         ac_control_to = PO.VSCACControlModes(string(get_ac_control_to(vsc))),
-        dc_power_setpoint_to = _optional_scaled_to_wire(
+        dc_power_setpoint_to = _scale_optional_po(
             get_dc_power_setpoint_to(vsc, u"SU"), power_base,
         ),
         dc_voltage_setpoint_to = _vsc_setpoint_to_wire(
@@ -1254,7 +1145,7 @@ function to_openapi(storage::EnergyReservoirStorage, refs::OpenAPIRefs, ::Compon
         storage_level_limits = _minmax_po(get_storage_level_limits(storage)),
         initial_storage_capacity_level = get_initial_storage_capacity_level(storage),
         rating = get_rating(storage, u"CU"),
-        active_power = get_active_power(storage, u"CU"),
+        active_power_setpoint = get_active_power_setpoint(storage, u"CU"),
         input_active_power_limits = _minmax_po(
             get_input_active_power_limits(storage, u"CU"),
         ),
@@ -1262,7 +1153,7 @@ function to_openapi(storage::EnergyReservoirStorage, refs::OpenAPIRefs, ::Compon
             get_output_active_power_limits(storage, u"CU"),
         ),
         efficiency = _inout_po(get_efficiency(storage)),
-        reactive_power = get_reactive_power(storage, u"CU"),
+        reactive_power_setpoint = get_reactive_power_setpoint(storage, u"CU"),
         reactive_power_limits = _minmax_po_optional(
             get_reactive_power_limits(storage, u"CU"),
         ),
@@ -1305,13 +1196,17 @@ function to_openapi(
         storage_level_limits = _minmax_po(get_storage_level_limits(storage)),
         initial_storage_capacity_level = get_initial_storage_capacity_level(storage),
         rating = get_rating(storage, u"CU") * base,
-        active_power = get_active_power(storage, u"CU") * base,
+        active_power_setpoint = _scale_nullable_po(
+            get_active_power_setpoint(storage, u"CU"), base,
+        ),
         input_active_power_limits =
         _minmax_po_scaled(get_input_active_power_limits(storage, u"CU"), base),
         output_active_power_limits =
         _minmax_po_scaled(get_output_active_power_limits(storage, u"CU"), base),
         efficiency = _inout_po(get_efficiency(storage)),
-        reactive_power = get_reactive_power(storage, u"CU") * base,
+        reactive_power_setpoint = _scale_nullable_po(
+            get_reactive_power_setpoint(storage, u"CU"), base,
+        ),
         reactive_power_limits =
         _minmax_po_scaled_optional(get_reactive_power_limits(storage, u"CU"), base),
         base_power = base,

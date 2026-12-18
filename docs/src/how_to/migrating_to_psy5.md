@@ -39,7 +39,7 @@ Affected Types are:
   - `PhaseShiftingTransformer`
   - `TapTransformer`
   - `Transformer2W`
-  - [`FuelCurve`](@ref) now has a new field for fuel offtake at the start of a thermal unit. This field defaults to a `LinearCurve(0.0)` value.
+  - [`EnergyInputCurve`](@ref) now has a new field for fuel offtake at the start of a thermal unit. This field defaults to a `LinearCurve(0.0)` value.
 
 ## New and Eliminated Types
 

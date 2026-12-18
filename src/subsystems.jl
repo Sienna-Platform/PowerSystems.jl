@@ -66,30 +66,6 @@ handle_component_removal_from_subsystem!(
     ::Component,
 ) = nothing
 
-function handle_component_addition_to_subsystem!(
-    sys::System,
-    subsystem_name::AbstractString,
-    component::StaticInjectionSubsystem,
-)
-    for subcomponent in get_subcomponents(component)
-        if !is_assigned_to_subsystem(sys, subcomponent, subsystem_name)
-            add_component_to_subsystem!(sys, subsystem_name, subcomponent)
-        end
-    end
-end
-
-function handle_component_removal_from_subsystem!(
-    sys::System,
-    subsystem_name::AbstractString,
-    component::StaticInjectionSubsystem,
-)
-    for subcomponent in get_subcomponents(component)
-        if is_assigned_to_subsystem(sys, subcomponent, subsystem_name)
-            remove_component_from_subsystem!(sys, subsystem_name, subcomponent)
-        end
-    end
-end
-
 """
 Return a Generator of all components in the subsystem.
 
@@ -163,7 +139,6 @@ function check_subsystems(sys::System, component::Component)
     _check_arc_consistency(sys, component)
     _check_branch_consistency(sys, component)
     _check_device_service_consistency(sys, component)
-    _check_subcomponent_consistency(sys, component)
     _check_topological_consistency(sys, component)
     return
 end
@@ -182,7 +157,6 @@ end
 _check_arc_consistency(::System, ::Component) = nothing
 _check_branch_consistency(::System, ::Component) = nothing
 _check_device_service_consistency(::System, ::Component) = nothing
-_check_subcomponent_consistency(::System, ::Component) = nothing
 
 function _check_arc_consistency(sys::System, arc::Arc)
     msg = "An arc must be assigned to the same subystems as its buses."
@@ -226,18 +200,6 @@ function _check_branch_consistency(sys::System, branch::AreaInterchange)
         msg;
         symmetric_diff = false,
     )
-end
-
-function _check_subcomponent_consistency(sys::System, component::StaticInjectionSubsystem)
-    for subcomponent in get_subcomponents(component)
-        _check_subsystem_assignments(
-            sys,
-            component,
-            subcomponent,
-            "StaticInjectionSubsystems and their subcomponents be assigned to the same subsystems.";
-            symmetric_diff = true,
-        )
-    end
 end
 
 function _check_topological_consistency(sys::System, component::Component)

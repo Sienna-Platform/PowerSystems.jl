@@ -79,10 +79,42 @@ end
 
 to_openapi(plant::ThermalPowerPlant, refs::OpenAPIRefs) =
     PO.ThermalPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
-to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs) =
-    PO.HydroPowerPlant(; id = component_id(refs, plant), name = get_name(plant))
+# Unit groups ride on the plant object, not on association rows: their order is the
+# commitment priority and rows carry no order. Penstocks stay on `_group_association!`.
+function to_openapi(plant::HydroPowerPlant, refs::OpenAPIRefs)
+    return PO.HydroPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        unit_group_map = PO.HydroPowerPlantUnitGroupMap(;
+            additional_properties = Dict{String, Vector{Int64}}(
+                string(k) => copy(v) for (k, v) in get_unit_group_map(plant)
+            ),
+        ),
+    )
+end
 to_openapi(plant::RenewablePowerPlant, refs::OpenAPIRefs) =
     PO.RenewablePowerPlant(; id = component_id(refs, plant), name = get_name(plant))
+
+# The interconnection fields are natural units in the struct and on the wire.
+function to_openapi(plant::HybridPowerPlant, refs::OpenAPIRefs)
+    return PO.HybridPowerPlant(;
+        id = component_id(refs, plant),
+        name = get_name(plant),
+        bus = component_id(refs, get_bus(plant)),
+        operation_cost = _optional_curve_to_wire(get_operation_cost(plant)),
+        interconnection_rating = _optional_to_wire(get_interconnection_rating(plant)),
+        input_active_power_limits = _minmax_po_optional(
+            get_input_active_power_limits(plant),
+        ),
+        output_active_power_limits = _minmax_po_optional(
+            get_output_active_power_limits(plant),
+        ),
+        reactive_power_limits = _minmax_po_optional(get_reactive_power_limits(plant)),
+        interconnection_efficiency = _inout_po_optional(
+            get_interconnection_efficiency(plant),
+        ),
+    )
+end
 
 function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
     return PO.CombinedCycleBlock(;
@@ -90,6 +122,38 @@ function to_openapi(block::CombinedCycleBlock, refs::OpenAPIRefs)
         name = get_name(block),
         configuration = PO.CombinedCycleConfiguration(string(get_configuration(block))),
         heat_recovery_to_steam_factor = get_heat_recovery_to_steam_factor(block),
+        hrsg_heat_loss = _hrsg_heat_loss_to_openapi(get_hrsg_heat_loss(block)),
+        duct_firing = [
+            _duct_firing_to_openapi(block, unit_id, duct, refs) for
+            (unit_id, duct) in sort!(collect(get_duct_firing(block)); by = first)
+        ],
+    )
+end
+
+function _hrsg_heat_loss_to_openapi(curve::HeatLossCurve)
+    return PC.HeatLossCurve(;
+        power_units = _power_units_string(get_power_units(curve)),
+        energy_input_units = _energy_input_units_to_wire(get_energy_input_units(curve)),
+        value_curve = PC.LossValueCurve(convert_cost_to_openapi(get_value_curve(curve))),
+    )
+end
+
+# Component document ids are their IS ids, so the key is the steam turbine's document id.
+function _duct_firing_to_openapi(
+    block::CombinedCycleBlock,
+    unit_id::Int,
+    duct::DuctFiring,
+    refs::OpenAPIRefs,
+)
+    has_ref(refs, unit_id) || error(
+        "to_openapi: duct firing of block $(get_name(block)) names unit id $unit_id, " *
+        "which is not an exported component",
+    )
+    _check_duct_firing_unit(block, unit_id, "to_openapi")
+    return PO.DuctFiring(;
+        unit_id = unit_id,
+        active_power_limits = _minmax_po(get_active_power_limits(duct)),
+        energy_input_curve = convert_cost_to_openapi(get_energy_input_curve(duct)),
     )
 end
 
@@ -196,9 +260,9 @@ end
 """Enumerate the live instances of a `DOCUMENT_PLAN` type. `TransformerCircuit` is a
 `DeviceParameter` embedded in its owning transformer, never a standalone System component,
 so it enumerates through the owners — both `TwoWindingTransformer` (one circuit) and
-`ThreeWindingTransformer` (three, via `get_circuits`). A `HybridSystem`'s subcomponents are
-masked out of the System's own enumeration but are still exported by id, so the masked
-container is walked alongside the live one."""
+`ThreeWindingTransformer` (three, via `get_circuits`). A masked component is out of the
+System's own enumeration but is still exported by id, so the masked container is walked
+alongside the live one."""
 _plan_components(sys::System, ::Type{T}) where {T} = Iterators.flatten((
     get_components(T, sys),
     IS.get_masked_components(T, sys.data),
@@ -449,63 +513,40 @@ end
 # ── supplemental attributes (reverse of _attach_supplemental_attribute_associations!) ──
 
 # A plant-family attribute (`ThermalPowerPlant`, `HydroPowerPlant`, `RenewablePowerPlant`,
-# `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
+# `HybridPowerPlant`, `CombinedCycleFractional`, `CombinedCycleBlock`) gets both a plain
 # `SupplementalAttributeAssociation` row (for type resolution, like any other attribute) and
 # an additional `PlantAssociation`/`CombinedCycleAssociation` row recording the group: the
 # reverse of the plant-family `_attach_attribute!` dispatch on import. A plain attribute
 # (`EmissionsData`, `GeographicInfo`, the `Outage` types) gets no group row at all, which is
 # why this dispatches on the attribute type rather than on some separate "has a group" flag.
+# A hybrid plant has one PCC, so each member writes `group_index = 1`.
 # `_group_indices` is used rather than the public reverse-map getters, which build a whole
 # dict per call and would make this walk quadratic.
 _group_association!(::Vector, ::Vector, ::SupplementalAttribute, ::Any, ::Int, ::Int) =
     nothing
 function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
+    plant_rows::Vector,
     ::Vector,
-    attr::ThermalPowerPlant,
+    attr::PowerPlant,
     entity,
     attr_id::Int,
     entity_id::Int,
 )
-    _push_plant_association!(plant_rows, get_shaft_map(attr), entity, attr_id, entity_id)
+    _push_plant_association!(plant_rows, _group_map(attr), entity, attr_id, entity_id)
     return nothing
 end
+
 function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
+    plant_rows::Vector,
     ::Vector,
-    attr::HydroPowerPlant,
-    entity,
+    ::HybridPowerPlant,
+    ::Any,
     attr_id::Int,
     entity_id::Int,
 )
-    _push_plant_association!(plant_rows, get_penstock_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::RenewablePowerPlant,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(plant_rows, get_pcc_map(attr), entity, attr_id, entity_id)
-    return nothing
-end
-function _group_association!(
-    plant_rows::Vector{PO.PlantAssociation},
-    ::Vector,
-    attr::CombinedCycleFractional,
-    entity,
-    attr_id::Int,
-    entity_id::Int,
-)
-    _push_plant_association!(
+    push!(
         plant_rows,
-        get_operation_exclusion_map(attr),
-        entity,
-        attr_id,
-        entity_id,
+        PO.PlantAssociation(; plant_id = attr_id, entity_id = entity_id, group_index = 1),
     )
     return nothing
 end
@@ -848,13 +889,13 @@ function to_openapi(
     context = _ExportContext(Set{Int}(), Dict{Int64, Int64}(association_id_map))
     Base.ScopedValues.with(_EXPORT_CONTEXT => context) do
         _export_components!(doc, refs, sys, units)
-        _export_market_bid_service_offers!(doc, refs)
         supplemental_attributes,
         supplemental_attribute_associations,
         plant_associations,
         combined_cycle_associations =
             _export_supplemental_attributes(refs, sys, store_rows)
         append!(doc.supplemental_attributes, supplemental_attributes)
+        _export_market_bid_service_offers!(doc, refs)
         append!(
             doc.supplemental_attribute_associations,
             supplemental_attribute_associations,
@@ -886,19 +927,26 @@ _sidecar_basename(path) = basename(String(path))
 
 """
 Fill `ancillary_service_offers` on each exported `MarketBidCost` and
-`MarketBidTimeSeriesCost` with the ids of the offered services. Runs after
-`_export_components!` so every service already has an id; the per-cost converters export the
+`MarketBidTimeSeriesCost`, on components and on hybrid power plants, with the ids of the
+offered services. Runs after `_export_components!` and after the supplemental attributes are
+appended, so every service and plant already has an id; the per-cost converters export the
 list empty because they have no id registry.
 """
 function _export_market_bid_service_offers!(doc::PC.SystemDocument, refs::OpenAPIRefs)
     for po_components in values(doc.components)
-        for i in eachindex(po_components)
-            po = po_components[i]
-            hasproperty(po, :operation_cost) || continue
-            replacement = _with_service_offers(po.operation_cost, po, refs)
-            isnothing(replacement) && continue
-            po_components[i] = _po_with(po; operation_cost = replacement)
-        end
+        _fill_service_offers!(po_components, refs)
+    end
+    _fill_service_offers!(doc.supplemental_attributes, refs)
+    return nothing
+end
+
+function _fill_service_offers!(po_items::AbstractVector, refs::OpenAPIRefs)
+    for i in eachindex(po_items)
+        po = po_items[i]
+        hasproperty(po, :operation_cost) || continue
+        replacement = _with_service_offers(po.operation_cost, po, refs)
+        isnothing(replacement) && continue
+        po_items[i] = _po_with(po; operation_cost = replacement)
     end
     return nothing
 end
