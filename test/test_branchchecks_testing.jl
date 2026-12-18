@@ -373,6 +373,7 @@ end
             "badtap", bus_from, bus_to, TransformerControlObjective.VOLTAGE;
             tap_ratio_limits = (min = 1.1, max = 0.9),
             controlled_voltage_limits = (min = 0.95, max = 1.05),
+            regulated_bus = bus_to,
         ),
         bus_from, bus_to,
     )
@@ -397,6 +398,7 @@ end
             "badcvl", bus_from, bus_to, TransformerControlObjective.VOLTAGE;
             tap_ratio_limits = (min = 0.9, max = 1.1),
             controlled_voltage_limits = (min = 1.05, max = 0.95),
+            regulated_bus = bus_to,
         ),
         bus_from, bus_to,
     )
@@ -433,6 +435,7 @@ end
         _controlled_xfrm(
             "missingband", bus_from, bus_to, TransformerControlObjective.VOLTAGE;
             tap_ratio_limits = (min = 0.9, max = 1.1),
+            regulated_bus = bus_to,
         ),
         bus_from, bus_to,
     )
@@ -448,9 +451,56 @@ end
         tap_ratio_limits = (min = 0.9, max = 1.1),
         controlled_voltage_limits = (min = 0.95, max = 1.05),
         controlled_active_power_flow_limits = (min = -1.0u"CU", max = 1.0u"CU"),
+        regulated_bus = bus_to,
     )
     @test_logs (:warn, r"does not use it") match_mode = :any add_component!(sys, xfrm)
     @test get_component(TwoWindingTransformer, sys, "strayband") !== nothing
+end
+
+@testset "Circuit voltage objective without regulated_bus throws on add_component!" begin
+    for objective in (
+        TransformerControlObjective.VOLTAGE,
+        TransformerControlObjective.VOLTAGE_DISABLED,
+    )
+        bus_from, bus_to = _circuit_check_buses()
+        _expect_invalid_circuit(
+            _controlled_xfrm(
+                "noregbus", bus_from, bus_to, objective;
+                tap_ratio_limits = (min = 0.9, max = 1.1),
+                controlled_voltage_limits = (min = 0.95, max = 1.05),
+            ),
+            bus_from, bus_to,
+        )
+    end
+end
+
+@testset "Circuit voltage objective with regulated_bus adds" begin
+    sys = System(100.0)
+    bus_from, bus_to = _circuit_check_buses()
+    add_component!(sys, bus_from)
+    add_component!(sys, bus_to)
+    xfrm = _controlled_xfrm(
+        "withregbus", bus_from, bus_to, TransformerControlObjective.VOLTAGE;
+        tap_ratio_limits = (min = 0.9, max = 1.1),
+        controlled_voltage_limits = (min = 0.95, max = 1.05),
+        regulated_bus = bus_to,
+    )
+    add_component!(sys, xfrm)
+    @test get_component(TwoWindingTransformer, sys, "withregbus") !== nothing
+end
+
+@testset "Circuit FIXED objective without regulated_bus adds" begin
+    sys = System(100.0)
+    bus_from, bus_to = _circuit_check_buses()
+    add_component!(sys, bus_from)
+    add_component!(sys, bus_to)
+    xfrm = _controlled_xfrm(
+        "fixednoregbus", bus_from, bus_to, TransformerControlObjective.FIXED;
+        tap_ratio_limits = (min = 0.9, max = 1.1),
+        controlled_voltage_limits = (min = 0.95, max = 1.05),
+    )
+    add_component!(sys, xfrm)
+    @test get_component(TwoWindingTransformer, sys, "fixednoregbus") !== nothing
 end
 
 function _switched_shunt(name, bus, mode; bands...)

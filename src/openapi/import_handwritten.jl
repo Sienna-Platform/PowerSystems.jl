@@ -282,7 +282,18 @@ end
 # divided by the line's own (required) `base_power` only under `NaturalUnit`; `_require_base_power`
 # errors, naming the type/id, when a component omits it.
 
+const LINE_PARAM_UNITS_IMPLEMENTED = Set(["COMPONENT_BASE"])
+
+_check_line_param_units(po) = _check_unit_basis(
+    po.parameter_units,
+    LINE_PARAM_UNITS_IMPLEMENTED,
+    "Line.parameter_units",
+    " for $(po.name)",
+    "COMPONENT_BASE",
+)
+
 function from_openapi(po::PO.Line, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    _check_line_param_units(po)
     return Line(;
         name = po.name,
         available = po.available,
@@ -302,6 +313,7 @@ function from_openapi(po::PO.Line, refs::OpenAPIRefs, ::ComponentBaseUnit)
 end
 
 function from_openapi(po::PO.Line, refs::OpenAPIRefs, ::NaturalUnit)
+    _check_line_param_units(po)
     sbp = _require_base_power("Line", po.id, po.base_power)
     return Line(;
         name = po.name,
