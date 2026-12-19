@@ -1,5 +1,3 @@
-# Two concrete types under an abstract `U` can share a label. Only a label they share is
-# ambiguous, so the error happens only when the labels ask for it.
 function _ids_by_label(entities)
     ids = Dict{String, Int}()
     duplicates = Set{String}()
@@ -13,24 +11,6 @@ function _ids_by_label(entities)
     return (ids, duplicates)
 end
 
-function _check_unambiguous(
-    ::Type{U},
-    labels::Vector{String},
-    duplicates,
-    what::String,
-) where {U}
-    ambiguous = String[]
-    for label in labels
-        if label in duplicates
-            push!(ambiguous, label)
-        end
-    end
-    if !isempty(ambiguous)
-        error("$U: the $(what)s $ambiguous belong to more than one type under $U")
-    end
-    return
-end
-
 const _MAX_LISTED_LABELS = 10
 
 function _label_list(labels::Vector{String})
@@ -42,7 +22,8 @@ function _label_list(labels::Vector{String})
 end
 
 # Resolve labels to the ids of `entities`, matched by `IS.output_label`. `what` names the label
-# in errors, such as "component name".
+# in errors, such as "component name". Two concrete types under an abstract `U` can share a
+# label. Only a label they share is ambiguous, so the error happens only when the labels ask for it.
 function _resolve_labels(
     ::Type{U},
     entities,
@@ -50,12 +31,17 @@ function _resolve_labels(
     what::String,
 ) where {U}
     (ids, duplicates) = _ids_by_label(entities)
-    _check_unambiguous(U, labels, duplicates, what)
+    ambiguous = String[]
     unresolved = String[]
     for label in labels
-        if !haskey(ids, label)
+        if label in duplicates
+            push!(ambiguous, label)
+        elseif !haskey(ids, label)
             push!(unresolved, label)
         end
+    end
+    if !isempty(ambiguous)
+        error("$U: the $(what)s $ambiguous belong to more than one type under $U")
     end
     if !isempty(unresolved)
         throw(
