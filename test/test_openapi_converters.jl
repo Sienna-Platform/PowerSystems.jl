@@ -342,6 +342,32 @@ end
         @test get_b(line_no_shunts, u"CU") == (from = 0.0, to = 0.0)
         @test get_g(line_no_shunts, u"CU") == (from = 0.0, to = 0.0)
     end
+
+    # Only COMPONENT_BASE (the default when omitted) is implemented for `parameter_units`.
+    line_po_cb = PSY.PO.Line(;
+        id = 24, name = "line5", available = true,
+        arc = 10,
+        r = 0.01, x = 0.1, base_power = 100.0,
+        rating = 175.0, rating_b = nothing, rating_c = nothing,
+        angle_limits = PSY.IC.MinMax(; min = -1.57, max = 1.57),
+        parameter_units = PSY.PO.ImpedanceUnitBasis("COMPONENT_BASE"),
+        power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
+    )
+    line_po_natural_units = PSY.PO.Line(;
+        id = 25, name = "line6", available = true,
+        arc = 10,
+        r = 0.01, x = 0.1, base_power = 100.0,
+        rating = 175.0, rating_b = nothing, rating_c = nothing,
+        angle_limits = PSY.IC.MinMax(; min = -1.57, max = 1.57),
+        parameter_units = PSY.PO.ImpedanceUnitBasis("NATURAL_UNITS"),
+        power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
+    )
+    for val in (CU, NU)
+        @test get_name(PSY.from_openapi(line_po_cb, refs, val)) == "line5"
+        @test_throws r"Line\.parameter_units=NATURAL_UNITS for line6" PSY.from_openapi(
+            line_po_natural_units, refs, val,
+        )
+    end
 end
 
 @testset "OpenAPI converters: GenericArcImpedance" begin

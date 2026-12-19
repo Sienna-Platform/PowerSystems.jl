@@ -948,6 +948,61 @@ Set the name for a component that is attached to the system.
 set_name!(sys::System, component::Component, name::AbstractString) =
     set_name!(sys.data, component, name)
 
+function _arc_name_after_rename(arc::Arc, bus::Bus, name::AbstractString)
+    from_name = get_name(get_from(arc))
+    if get_from(arc) === bus
+        from_name = name
+    end
+    to_name = get_name(get_to(arc))
+    if get_to(arc) === bus
+        to_name = name
+    end
+    return from_name * " -> " * to_name
+end
+
+# Arc has no name field, so IS cannot re-key these entries itself.
+function _rekey_arcs!(data::IS.SystemData, renames)
+    stored = data.components.data[Arc]
+    for (_, old_name, _) in renames
+        pop!(stored, old_name)
+    end
+    for (arc, _, new_name) in renames
+        stored[new_name] = arc
+    end
+    return
+end
+
+"""
+Set the name for a bus that is attached to the system.
+
+The name of an `Arc` is derived from the names of its buses.
+This method also changes the stored name of each `Arc` that uses the bus.
+If a new `Arc` name is already stored for a different `Arc`, the method
+throws an `ArgumentError` and changes nothing.
+"""
+function set_name!(data::IS.SystemData, bus::Bus, name::AbstractString)
+    arcs = collect(
+        IS.get_components(a -> get_from(a) === bus || get_to(a) === bus, Arc, data),
+    )
+    renames = [(arc, get_name(arc), _arc_name_after_rename(arc, bus, name)) for arc in arcs]
+    for (arc, _, new_name) in renames
+        existing = IS.get_component(Arc, data, new_name)
+        if !isnothing(existing) && existing !== arc
+            throw(
+                ArgumentError(
+                    "Cannot rename bus $(get_name(bus)) to $name: " *
+                    "an Arc named $new_name is already stored",
+                ),
+            )
+        end
+    end
+    set_name!(data.components, bus, name)
+    if !isempty(renames)
+        _rekey_arcs!(data, renames)
+    end
+    return
+end
+
 """
 Set the name of a component.
 

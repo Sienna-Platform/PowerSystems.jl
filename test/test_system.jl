@@ -607,6 +607,47 @@ end
     @test get_name(bus) == "new_name2"
 end
 
+@testset "Test set_name! of a bus renames its arcs" begin
+    sys = PSB.build_system(PSITestSystems, "c_sys5")
+    bus_a = get_component(ACBus, sys, "nodeA")
+    arc = get_component(Arc, sys, "nodeA -> nodeB")
+    @test set_name!(sys, bus_a, "nodeA") === nothing
+    @test get_component(Arc, sys, "nodeA -> nodeB") === arc
+
+    set_name!(sys, bus_a, "nodeZ")
+    @test get_name(arc) == "nodeZ -> nodeB"
+    @test get_component(Arc, sys, "nodeZ -> nodeB") === arc
+    @test isnothing(get_component(Arc, sys, "nodeA -> nodeB"))
+    branch = first(get_components(b -> get_arc(b) === arc, Line, sys))
+    remove_component!(sys, branch)
+    remove_component!(sys, arc)
+    @test isnothing(get_component(Arc, sys, "nodeZ -> nodeB"))
+
+    sys = PSB.build_system(PSITestSystems, "c_sys5")
+    bus_a = get_component(ACBus, sys, "nodeA")
+    bus_b = get_component(ACBus, sys, "nodeB")
+    bus_x = ACBus(nothing)
+    set_name!(bus_x, "nodeX")
+    set_number!(bus_x, 999)
+    add_component!(sys, bus_x)
+    add_component!(sys, Arc(; from = bus_x, to = bus_b))
+    before = sort!(get_name.(get_components(Arc, sys)))
+    @test_throws r"an Arc named nodeX -> nodeB is already stored" set_name!(
+        sys, bus_a, "nodeX",
+    )
+    @test get_name(bus_a) == "nodeA"
+    @test sort!(get_name.(get_components(Arc, sys))) == before
+
+    @test_throws r"already stored" set_name!(sys, bus_a, "nodeB")
+    @test get_name(bus_a) == "nodeA"
+    @test sort!(get_name.(get_components(Arc, sys))) == before
+
+    arc = get_component(Arc, sys, "nodeX -> nodeB")
+    set_name!(sys.data, bus_x, "nodeY")
+    @test get_component(Arc, sys, "nodeY -> nodeB") === arc
+    @test isnothing(get_component(Arc, sys, "nodeX -> nodeB"))
+end
+
 @testset "Test forecast parameters" begin
     sys = System(100.0)
     bus = ACBus(nothing)

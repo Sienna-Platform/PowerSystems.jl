@@ -318,14 +318,14 @@ const IMPEDANCE_CORRECTION_CURVE_FIELDS = _mode_fields(
     ImpedanceCorrectionTransformerControlMode.PHASE_SHIFT_ANGLE =>
         (:phase_angle_correction_curve,),
 )
-"""Objective → `(actuator, target)` bands of a [`TransformerCircuit`](@ref); `()` for `UNDEFINED`."""
+"""Objective → `(actuator, target)` bands of a [`TransformerCircuit`](@ref), plus `regulated_bus` for `VOLTAGE`; `()` for `UNDEFINED`."""
 const CONTROL_OBJECTIVE_BAND_FIELDS = _mode_fields(
     TransformerControlObjective.Value,
     TransformerControlObjective.UNDEFINED => (),
     TransformerControlObjective.FIXED =>
         (:tap_ratio_limits, :controlled_voltage_limits),
     TransformerControlObjective.VOLTAGE =>
-        (:tap_ratio_limits, :controlled_voltage_limits),
+        (:tap_ratio_limits, :controlled_voltage_limits, :regulated_bus),
     TransformerControlObjective.VOLTAGE_DISABLED =>
         (:tap_ratio_limits, :controlled_voltage_limits),
     TransformerControlObjective.REACTIVE_POWER_FLOW =>
