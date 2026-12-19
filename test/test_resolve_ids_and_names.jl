@@ -151,3 +151,26 @@ end
         sys, GeometricDistributionForcedOutage, ["999999"],
     )
 end
+
+@testset "test_resolve_power_plant_labels_to_ids" begin
+    sys = deepcopy(PSB.build_system(PSITestSystems, "c_sys5_re"))
+    thermals = sort!(collect(get_components(ThermalStandard, sys)); by = get_name)
+    coal = ThermalPowerPlant(; name = "coal")
+    add_supplemental_attribute!(sys, thermals[1], coal; shaft_number = 1)
+    @test IS.output_label(coal) == "coal"
+    @test IS.resolve_ids_and_names(sys, ThermalPowerPlant, ["coal"]) ==
+          ([IS.get_id(coal)], ["coal"])
+    err = try
+        IS.resolve_ids_and_names(sys, ThermalPowerPlant, ["coal", "no_such_plant"])
+    catch e
+        e
+    end
+    @test err isa ArgumentError
+    @test occursin("no_such_plant", err.msg)
+    @test occursin("plant name", err.msg)
+    # A plant name shared by two plant types under the abstract PowerPlant type.
+    wind = RenewablePowerPlant(; name = "coal")
+    renewable = first(get_components(RenewableDispatch, sys))
+    add_supplemental_attribute!(sys, renewable, wind, 1)
+    @test_throws ErrorException IS.resolve_ids_and_names(sys, PowerPlant, ["coal"])
+end

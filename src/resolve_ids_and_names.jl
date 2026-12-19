@@ -1,19 +1,24 @@
 # Two concrete types under an abstract `U` can share a name. Only a label with that name is
 # ambiguous, so the error happens only when the labels ask for it.
-function _component_ids_by_name(sys::System, ::Type{U}) where {U <: Component}
+function _ids_by_name(entities)
     ids = Dict{String, Int}()
     duplicates = Set{String}()
-    for c in get_components(U, sys)
-        name = get_name(c)
+    for entity in entities
+        name = get_name(entity)
         if haskey(ids, name)
             push!(duplicates, name)
         end
-        ids[name] = IS.get_id(c)
+        ids[name] = IS.get_id(entity)
     end
     return (ids, duplicates)
 end
 
-function _check_unambiguous(::Type{U}, labels::Vector{String}, duplicates) where {U}
+function _check_unambiguous(
+    ::Type{U},
+    labels::Vector{String},
+    duplicates,
+    noun::String,
+) where {U}
     ambiguous = String[]
     for label in labels
         if label in duplicates
@@ -21,9 +26,7 @@ function _check_unambiguous(::Type{U}, labels::Vector{String}, duplicates) where
         end
     end
     if !isempty(ambiguous)
-        error(
-            "$U: component names $ambiguous belong to more than one component type under $U",
-        )
+        error("$U: $noun names $ambiguous belong to more than one $noun type under $U")
     end
     return
 end
@@ -38,6 +41,34 @@ function _label_list(labels::Vector{String})
     return shown
 end
 
+function _resolve_by_name(
+    ::Type{U},
+    entities,
+    labels::Vector{String},
+    noun::String,
+) where {U}
+    (ids, duplicates) = _ids_by_name(entities)
+    _check_unambiguous(U, labels, duplicates, noun)
+    unresolved = String[]
+    for label in labels
+        if !haskey(ids, label)
+            push!(unresolved, label)
+        end
+    end
+    if !isempty(unresolved)
+        throw(
+            ArgumentError(
+                "$U: labels match no $noun name: $(_label_list(unresolved))",
+            ),
+        )
+    end
+    resolved = Vector{Int}(undef, length(labels))
+    for (i, label) in enumerate(labels)
+        resolved[i] = ids[label]
+    end
+    return (resolved, labels)
+end
+
 """
 Resolve component names to component ids and component names. Throw an `ArgumentError` that
 lists the unmatched labels if a label matches no component of type `U`. A type whose rows are not
@@ -48,26 +79,25 @@ function IS.resolve_ids_and_names(
     ::Type{U},
     labels::Vector{String},
 ) where {U <: Component}
-    (ids, duplicates) = _component_ids_by_name(sys, U)
-    _check_unambiguous(U, labels, duplicates)
-    unresolved = String[]
-    for label in labels
-        if !haskey(ids, label)
-            push!(unresolved, label)
-        end
-    end
-    if !isempty(unresolved)
-        throw(
-            ArgumentError(
-                "$U: labels match no component name: $(_label_list(unresolved))",
-            ),
-        )
-    end
-    resolved = Vector{Int}(undef, length(labels))
-    for (i, label) in enumerate(labels)
-        resolved[i] = ids[label]
-    end
-    return (resolved, labels)
+    return _resolve_by_name(U, get_components(U, sys), labels, "component")
+end
+
+"""
+The label of a power plant is its name.
+"""
+IS.output_label(plant::PowerPlant) = get_name(plant)
+
+"""
+Resolve power plant names to plant ids and plant names. Throw an `ArgumentError` that lists
+the unmatched labels if a label matches no plant of type `U`. Throw an error if a label names
+plants of more than one concrete type under `U`.
+"""
+function IS.resolve_ids_and_names(
+    sys::System,
+    ::Type{U},
+    labels::Vector{String},
+) where {U <: PowerPlant}
+    return _resolve_by_name(U, get_supplemental_attributes(U, sys), labels, "plant")
 end
 
 """
