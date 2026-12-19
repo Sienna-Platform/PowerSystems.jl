@@ -339,12 +339,13 @@ end
     sys = System(100.0)
     bus = ACBus(; input_basis = u"CU",
         number = 1, name = "b1", available = true,
-        bustype = ACBusTypes.REF, angle = 0.0, magnitude = 1.0,
+        bustype = ACBusTypes.REF,
         voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
     )
     add_component!(sys, bus)
     z_base = 230.0^2 / 50.0
     src = Source(; input_basis = u"NU", name = "src", available = true, bus = bus,
+        active_power_setpoint = 0.0, reactive_power_setpoint = 0.0,
         R_th = 0.01 * z_base, X_th = 0.1 * z_base, base_power = 50.0,
         base_voltage = 230.0,
     )
