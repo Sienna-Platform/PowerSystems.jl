@@ -1,14 +1,14 @@
-# Two concrete types under an abstract `U` can share a name. Only a label with that name is
+# Two concrete types under an abstract `U` can share a label. Only a label they share is
 # ambiguous, so the error happens only when the labels ask for it.
-function _ids_by_name(entities)
+function _ids_by_label(entities)
     ids = Dict{String, Int}()
     duplicates = Set{String}()
     for entity in entities
-        name = get_name(entity)
-        if haskey(ids, name)
-            push!(duplicates, name)
+        label = IS.output_label(entity)
+        if haskey(ids, label)
+            push!(duplicates, label)
         end
-        ids[name] = IS.get_id(entity)
+        ids[label] = IS.get_id(entity)
     end
     return (ids, duplicates)
 end
@@ -17,7 +17,7 @@ function _check_unambiguous(
     ::Type{U},
     labels::Vector{String},
     duplicates,
-    noun::String,
+    what::String,
 ) where {U}
     ambiguous = String[]
     for label in labels
@@ -26,7 +26,7 @@ function _check_unambiguous(
         end
     end
     if !isempty(ambiguous)
-        error("$U: $noun names $ambiguous belong to more than one $noun type under $U")
+        error("$U: the $(what)s $ambiguous belong to more than one type under $U")
     end
     return
 end
@@ -41,14 +41,16 @@ function _label_list(labels::Vector{String})
     return shown
 end
 
-function _resolve_by_name(
+# Resolve labels to the ids of `entities`, matched by `IS.output_label`. `what` names the label
+# in errors, such as "component name".
+function _resolve_labels(
     ::Type{U},
     entities,
     labels::Vector{String},
-    noun::String,
+    what::String,
 ) where {U}
-    (ids, duplicates) = _ids_by_name(entities)
-    _check_unambiguous(U, labels, duplicates, noun)
+    (ids, duplicates) = _ids_by_label(entities)
+    _check_unambiguous(U, labels, duplicates, what)
     unresolved = String[]
     for label in labels
         if !haskey(ids, label)
@@ -58,7 +60,7 @@ function _resolve_by_name(
     if !isempty(unresolved)
         throw(
             ArgumentError(
-                "$U: labels match no $noun name: $(_label_list(unresolved))",
+                "$U: labels match no $what: $(_label_list(unresolved))",
             ),
         )
     end
@@ -79,7 +81,7 @@ function IS.resolve_ids_and_names(
     ::Type{U},
     labels::Vector{String},
 ) where {U <: Component}
-    return _resolve_by_name(U, get_components(U, sys), labels, "component")
+    return _resolve_labels(U, get_components(U, sys), labels, "component name")
 end
 
 """
@@ -97,7 +99,7 @@ function IS.resolve_ids_and_names(
     ::Type{U},
     labels::Vector{String},
 ) where {U <: PowerPlant}
-    return _resolve_by_name(U, get_supplemental_attributes(U, sys), labels, "plant")
+    return _resolve_labels(U, get_supplemental_attributes(U, sys), labels, "plant name")
 end
 
 """
@@ -176,26 +178,5 @@ function IS.resolve_ids_and_names(
     ::Type{U},
     labels::Vector{String},
 ) where {U <: UnplannedOutage}
-    ids = Dict{String, Int}()
-    for outage in get_supplemental_attributes(U, sys)
-        ids[IS.output_label(outage)] = IS.get_id(outage)
-    end
-    unresolved = String[]
-    for label in labels
-        if !haskey(ids, label)
-            push!(unresolved, label)
-        end
-    end
-    if !isempty(unresolved)
-        throw(
-            ArgumentError(
-                "$U: labels match no outage id: $(_label_list(unresolved))",
-            ),
-        )
-    end
-    resolved = Vector{Int}(undef, length(labels))
-    for (i, label) in enumerate(labels)
-        resolved[i] = ids[label]
-    end
-    return (resolved, labels)
+    return _resolve_labels(U, get_supplemental_attributes(U, sys), labels, "outage id")
 end
