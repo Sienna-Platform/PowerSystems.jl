@@ -960,6 +960,18 @@ function _arc_name_after_rename(arc::Arc, bus::Bus, name::AbstractString)
     return from_name * " -> " * to_name
 end
 
+# Arc has no name field, so IS cannot re-key these entries itself.
+function _rekey_arcs!(data::IS.SystemData, renames)
+    stored = data.components.data[Arc]
+    for (_, old_name, _) in renames
+        pop!(stored, old_name)
+    end
+    for (arc, _, new_name) in renames
+        stored[new_name] = arc
+    end
+    return
+end
+
 """
 Set the name for a bus that is attached to the system.
 
@@ -968,16 +980,14 @@ This method also changes the stored name of each `Arc` that uses the bus.
 If a new `Arc` name is already stored for a different `Arc`, the method
 throws an `ArgumentError` and changes nothing.
 """
-function set_name!(sys::System, bus::Bus, name::AbstractString)
-    arcs = collect(get_components(a -> get_from(a) === bus || get_to(a) === bus, Arc, sys))
-    if isempty(arcs)
-        set_name!(sys.data, bus, name)
-        return nothing
-    end
-    stored = sys.data.components.data[Arc]
+function set_name!(data::IS.SystemData, bus::Bus, name::AbstractString)
+    arcs = collect(
+        IS.get_components(a -> get_from(a) === bus || get_to(a) === bus, Arc, data),
+    )
     renames = [(arc, get_name(arc), _arc_name_after_rename(arc, bus, name)) for arc in arcs]
     for (arc, _, new_name) in renames
-        if haskey(stored, new_name) && stored[new_name] !== arc
+        existing = IS.get_component(Arc, data, new_name)
+        if !isnothing(existing) && existing !== arc
             throw(
                 ArgumentError(
                     "Cannot rename bus $(get_name(bus)) to $name: " *
@@ -986,15 +996,11 @@ function set_name!(sys::System, bus::Bus, name::AbstractString)
             )
         end
     end
-    set_name!(sys.data, bus, name)
-    # Arc has no name field, so IS cannot re-key these entries itself.
-    for (_, old_name, _) in renames
-        pop!(stored, old_name)
+    set_name!(data.components, bus, name)
+    if !isempty(renames)
+        _rekey_arcs!(data, renames)
     end
-    for (arc, _, new_name) in renames
-        stored[new_name] = arc
-    end
-    return nothing
+    return
 end
 
 """

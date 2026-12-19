@@ -637,6 +637,15 @@ end
     )
     @test get_name(bus_a) == "nodeA"
     @test sort!(get_name.(get_components(Arc, sys))) == before
+
+    @test_throws r"already stored" set_name!(sys, bus_a, "nodeB")
+    @test get_name(bus_a) == "nodeA"
+    @test sort!(get_name.(get_components(Arc, sys))) == before
+
+    arc = get_component(Arc, sys, "nodeX -> nodeB")
+    set_name!(sys.data, bus_x, "nodeY")
+    @test get_component(Arc, sys, "nodeY -> nodeB") === arc
+    @test isnothing(get_component(Arc, sys, "nodeX -> nodeB"))
 end
 
 @testset "Test forecast parameters" begin

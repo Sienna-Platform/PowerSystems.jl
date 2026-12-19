@@ -457,21 +457,31 @@ end
     @test get_component(TwoWindingTransformer, sys, "strayband") !== nothing
 end
 
-@testset "Circuit voltage objective without regulated_bus throws on add_component!" begin
-    for objective in (
-        TransformerControlObjective.VOLTAGE,
-        TransformerControlObjective.VOLTAGE_DISABLED,
+@testset "Circuit VOLTAGE objective without regulated_bus throws on add_component!" begin
+    bus_from, bus_to = _circuit_check_buses()
+    _expect_invalid_circuit(
+        _controlled_xfrm(
+            "noregbus", bus_from, bus_to, TransformerControlObjective.VOLTAGE;
+            tap_ratio_limits = (min = 0.9, max = 1.1),
+            controlled_voltage_limits = (min = 0.95, max = 1.05),
+        ),
+        bus_from, bus_to,
     )
-        bus_from, bus_to = _circuit_check_buses()
-        _expect_invalid_circuit(
-            _controlled_xfrm(
-                "noregbus", bus_from, bus_to, objective;
-                tap_ratio_limits = (min = 0.9, max = 1.1),
-                controlled_voltage_limits = (min = 0.95, max = 1.05),
-            ),
-            bus_from, bus_to,
-        )
-    end
+end
+
+@testset "Circuit VOLTAGE_DISABLED objective without regulated_bus adds" begin
+    sys = System(100.0)
+    bus_from, bus_to = _circuit_check_buses()
+    add_component!(sys, bus_from)
+    add_component!(sys, bus_to)
+    xfrm = _controlled_xfrm(
+        "disablednoregbus", bus_from, bus_to,
+        TransformerControlObjective.VOLTAGE_DISABLED;
+        tap_ratio_limits = (min = 0.9, max = 1.1),
+        controlled_voltage_limits = (min = 0.95, max = 1.05),
+    )
+    add_component!(sys, xfrm)
+    @test get_component(TwoWindingTransformer, sys, "disablednoregbus") !== nothing
 end
 
 @testset "Circuit voltage objective with regulated_bus adds" begin
