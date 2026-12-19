@@ -335,6 +335,32 @@ end
     @test_throws ErrorException get_b(line, u"S")
 end
 
+@testset "Source Thevenin impedance converts on its own base_voltage" begin
+    sys = System(100.0)
+    bus = ACBus(; input_basis = u"CU",
+        number = 1, name = "b1", available = true,
+        bustype = ACBusTypes.REF,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
+    )
+    add_component!(sys, bus)
+    z_base = 230.0^2 / 50.0
+    src = Source(; input_basis = u"NU", name = "src", available = true, bus = bus,
+        active_power_setpoint = 0.0, reactive_power_setpoint = 0.0,
+        R_th = 0.01 * z_base, X_th = 0.1 * z_base, base_power = 50.0,
+        base_voltage = 230.0,
+    )
+    add_component!(sys, src)
+    @test get_R_th(src, u"CU") ≈ 0.01
+    @test get_X_th(src, u"SU") ≈ 0.2
+    @test get_X_th_unitful(src, u"Ω") ≈ 0.1 * z_base * u"Ω"
+    @test_throws ArgumentError get_R_th(src)
+    @test_throws ArgumentError set_R_th!(src, 0.02)
+
+    set_base_voltage!(src, nothing)
+    @test get_R_th(src, u"SU") ≈ 0.02
+    @test_throws ErrorException get_R_th(src, u"Ω")
+end
+
 @testset "Custom Unitful units" begin
     @test 1.0u"MVAr" == 1.0u"MW"  # same dimension
     @test 1.0u"MVA" == 1.0u"MW"

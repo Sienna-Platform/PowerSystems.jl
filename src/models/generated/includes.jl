@@ -322,6 +322,7 @@ export get_R_r
 export get_R_s
 export get_R_source
 export get_R_th
+export get_R_th_unitful
 export get_Recon_Flag
 export get_Ref_Flag
 export get_Rmin
@@ -465,6 +466,7 @@ export get_X_rr
 export get_X_source
 export get_X_ss
 export get_X_th
+export get_X_th_unitful
 export get_Xcomp
 export get_Xd
 export get_Xd_p

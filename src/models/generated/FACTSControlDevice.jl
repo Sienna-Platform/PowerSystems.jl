@@ -31,7 +31,7 @@ Most often used in AC power flow studies as a control of voltage and, active and
 - `bus::ACBus`: Sending end bus number
 - `control_mode::Union{Nothing, FACTSOperationModes.Value}`: Control mode. Used to describe the behavior of the control device. [Options are listed here.](@ref factsmodes_list)
 - `max_shunt_current::Float64`: (default: `9999.0`) Maximum shunt current at unity voltage, MVA; the STATCOM current limit and SVC susceptance base.
-- `max_reactive_power::Float64`: (default: `9999.0`) Independent maximum reactive power ceiling (MVA); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default.
+- `max_reactive_power::Float64`: (default: `9999.0`) Independent maximum reactive power ceiling (MVAr); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default.
 - `shunt_control_type::FACTSShuntControlType.Value`: (default: `FACTSShuntControlType.STATCOM`) Device class selecting the reactive-limit law (SVC vs STATCOM)
 - `remote_regulated_bus::Union{Nothing, ACBus}`: (default: `nothing`) Bus whose voltage this device regulates, to the `voltage_setpoint` of that bus. `nothing` regulates the sending end bus. The bus must not be the same as `bus`.
 - `base_power::Float64`: (default: `100.0`) System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA), validation range: `(0.0001, nothing)`
@@ -52,7 +52,7 @@ mutable struct FACTSControlDevice <: StaticInjection
     control_mode::Union{Nothing, FACTSOperationModes.Value}
     "Maximum shunt current at unity voltage, MVA; the STATCOM current limit and SVC susceptance base."
     max_shunt_current::Float64
-    "Independent maximum reactive power ceiling (MVA); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default."
+    "Independent maximum reactive power ceiling (MVAr); the device reactive limit is min(the current/susceptance law on max_shunt_current, this value). Non-binding at the 9999.0 default."
     max_reactive_power::Float64
     "Device class selecting the reactive-limit law (SVC vs STATCOM)"
     shunt_control_type::FACTSShuntControlType.Value

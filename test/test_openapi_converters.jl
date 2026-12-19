@@ -1497,8 +1497,8 @@ end
     )
     for val in (CU, NU)
         src = PSY.from_openapi(source_po, refs, val)
-        @test get_R_th(src) == 0.0
-        @test get_X_th(src) == 0.0
+        @test get_R_th(src, u"CU") == 0.0
+        @test get_X_th(src, u"CU") == 0.0
         @test isnothing(get_base_voltage(src))
     end
 
@@ -1506,7 +1506,7 @@ end
         _po_with(source_po; id = 21, name = "src2", parameter_units = PSY.IC.ABSENT)
     for val in (CU, NU)
         src_no_units = PSY.from_openapi(source_po_no_units, refs, val)
-        @test get_R_th(src_no_units) == 0.0
+        @test get_R_th(src_no_units, u"CU") == 0.0
     end
 end
 
