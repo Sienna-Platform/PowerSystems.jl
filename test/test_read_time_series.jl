@@ -40,7 +40,7 @@ function read_component_time_array(
     component_name::AbstractString,
     resolution::Dates.Period,
 )
-    df = CSV.read(filename, DataFrames.DataFrame)
+    df = CSV.read(filename, DataFrames.DataFrame; on_error = :error)
     values, initial_timestamp =
         PowerTableDataParser.read_pointer_csv_values(df, component_name, resolution)
     timestamps = range(initial_timestamp; step = resolution, length = length(values))

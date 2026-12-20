@@ -66,7 +66,7 @@ Read in the contents of the CSV file `Buses.csv` to a data frame and customize
 the parameter names based on the column names in your CSV file.
 
 ```julia
-bus_params = CSV.read("MyData/Buses.csv", DataFrame)
+bus_params = CSV.read("MyData/Buses.csv", DataFrame; stringtype = String)
 
 min_volt = "Voltage-Min (p.u.)"
 max_volt = "Voltage-Max (p.u.)"
@@ -217,7 +217,7 @@ consistent with EIA Form 923, and the `Fuel Type` column data are consistent
 with the [`ThermalFuels`](@ref tf_list) naming convention.
 
 ```julia
-thermal_gens = CSV.read("MyData/Thermal_Gens.csv", DataFrame)
+thermal_gens = CSV.read("MyData/Thermal_Gens.csv", DataFrame; stringtype = String)
 
 name = "Gen Name"
 bus_connection = "Bus"
@@ -298,7 +298,7 @@ match the strings populating the `Fuel Type` column of the `thermal_gens`
 data frame.
 
 ```julia
-fuel_params = CSV.read("MyData/Thermal_Fuels_Rates.csv", DataFrame)
+fuel_params = CSV.read("MyData/Thermal_Fuels_Rates.csv", DataFrame; stringtype = String)
 
 type = "Fuel Type"
 price = "Fuel Price"
@@ -372,7 +372,7 @@ customize the parameter names based on the column names in your CSV file and
 the desired prime mover type.
 
 ```julia
-solar_gens = CSV.read("MyData/Solar_Gens.csv", DataFrame)
+solar_gens = CSV.read("MyData/Solar_Gens.csv", DataFrame; stringtype = String)
 
 name = "Gen Name"
 num = "Number"
@@ -476,7 +476,7 @@ Read in the contents of the CSV file `Hydro_Gens.csv` to a data frame and
 customize the parameter names based on the column names in your CSV file.
 
 ```julia
-hydro_gens = CSV.read("MyData/Hydro_Gens.csv", DataFrame)
+hydro_gens = CSV.read("MyData/Hydro_Gens.csv", DataFrame; stringtype = String)
 
 name = "Gen Name"
 bus_connection = "Bus"
@@ -591,7 +591,7 @@ Read in the contents of the CSV file `Loads.csv` to a data frame and customize
 the parameter names based on the column names in your CSV file.
 
 ```julia
-load_params = CSV.read("MyData/Loads.csv", DataFrame)
+load_params = CSV.read("MyData/Loads.csv", DataFrame; stringtype = String)
 
 region = "Region"
 bus_connection = "Bus"
