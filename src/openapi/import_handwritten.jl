@@ -237,19 +237,26 @@ end
 # `active_power_flow_limits` (x-unit MW) is discriminated by `power_units` like every other
 # power-family field, mirroring Area/LoadZone's peak fields above. `direction_mapping::
 # Dict{String, Int}` is unclassifiable to the generator (not scalar/compound/reference/enum),
-# which is what keeps this hand-written. `violation_penalty` has no `conversion_unit` and
-# passes through unconverted in both methods.
+# which is what keeps this hand-written. `violation_penalty` is dropped on import with a
+# warning.
+
+function _warn_dropped_violation_penalty(value::Real, name::AbstractString)
+    @warn "TransmissionInterface $(name): violation_penalty=$(value) is not part of the data " *
+          "model and is dropped. Set slack_penalty on the PolicyModel instead."
+    return
+end
+_warn_dropped_violation_penalty(::Any, ::AbstractString) = nothing
 
 function from_openapi(
     po::PO.TransmissionInterface,
     refs::OpenAPIRefs,
     ::ComponentBaseUnit,
 )
+    _warn_dropped_violation_penalty(po.violation_penalty, po.name)
     return TransmissionInterface(;
         name = po.name,
         available = po.available,
         active_power_flow_limits = _from_wire(po.active_power_flow_limits),
-        violation_penalty = _or_default(po.violation_penalty, INFINITE_COST),
         direction_mapping = po.direction_mapping.additional_properties,
         base_power = _require_base_power("TransmissionInterface", po.id, po.base_power),
         input_basis = u"CU",
@@ -262,11 +269,11 @@ function from_openapi(
     ::NaturalUnit,
 )
     bp = _require_base_power("TransmissionInterface", po.id, po.base_power)
+    _warn_dropped_violation_penalty(po.violation_penalty, po.name)
     return TransmissionInterface(;
         name = po.name,
         available = po.available,
         active_power_flow_limits = _or_default(po.active_power_flow_limits, nothing, /, bp),
-        violation_penalty = _or_default(po.violation_penalty, INFINITE_COST),
         direction_mapping = po.direction_mapping.additional_properties,
         base_power = bp,
         input_basis = u"CU",

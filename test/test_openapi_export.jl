@@ -239,7 +239,7 @@ end
     )
     tx = TransmissionInterface(; name = "iface1", available = true,
         active_power_flow_limits = (min = -10.0, max = 10.0),
-        violation_penalty = 5000.0,
+        branches = [line],
         direction_mapping = Dict("line1" => 1),
         input_basis = u"CU",
     )
@@ -247,7 +247,7 @@ end
     add_component!(sys, bus1)
     add_component!(sys, get_arc(line))
     add_component!(sys, line)
-    add_service!(sys, tx, [line])
+    add_component!(sys, tx)
 
     refs = PSY.OpenAPIRefs(100.0)
     refs[1] = bus1
@@ -264,7 +264,7 @@ end
         limits = expected_limits(val)
         @test tx_po.active_power_flow_limits.min == limits.min
         @test tx_po.active_power_flow_limits.max == limits.max
-        @test tx_po.violation_penalty == 5000.0
+        @test tx_po.violation_penalty === PSY.IC.ABSENT
         @test tx_po.direction_mapping.additional_properties == Dict("line1" => 1)
         @test tx_po.power_units == PSY._power_units_string(val)
 

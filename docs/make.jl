@@ -98,6 +98,7 @@ pages["Model Library"] = make_model_library(
         Topology,
         StaticInjection,
         Service,
+        OperationalPolicy,
         Branch,
         DynamicInjection,
         MarketComponent,

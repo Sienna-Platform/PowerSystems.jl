@@ -12,9 +12,9 @@ Topology first, then arcs and branches, then injectors, then reserves. `Transfor
 the one `addable = false` entry — a `DeviceParameter` embedded in `TwoWindingTransformer.circuit`
 or one of `ThreeWindingTransformer.{primary,secondary,tertiary}_circuit`, never a
 standalone System component, but still registered in `OpenAPIRefs` so the transformer
-that references it can resolve it. `TransmissionInterface` (a `Service`, membership
-carried by a `service_associations` row like the reserves) is placed after them for that
-reason, though it has no forward references of its own.
+that references it can resolve it.
+`TransmissionInterface` (an `OperationalPolicy`) is placed after them: its members come from
+`service_associations` rows and are set before the interface is added.
 """
 const DOCUMENT_PLAN = [
     (po_type = PO.Area, psy_type = Area, key = "Area", addable = true),
@@ -319,7 +319,35 @@ end
 # `sqlite_load.jl` is what routes a row here. The membership dispatch itself stays dispatch
 # rather than an `attribute_type` string comparison.
 
-"""Device contributing to a (non-group) reserve or `TransmissionInterface`: attach via
+_prepare_document_component!(::Any, ::Any, ::OpenAPIRefs, ::PC.SystemDocument) = nothing
+
+"""Set the interface's members from its `service_associations` rows before the interface is
+added, so the addition check sees them. The rows are replayed later and skipped."""
+function _prepare_document_component!(
+    tx::TransmissionInterface,
+    po::PO.TransmissionInterface,
+    refs::OpenAPIRefs,
+    doc::PC.SystemDocument,
+)
+    members = Branch[]
+    for row in doc.service_associations
+        if Int(row.service_id) != Int(po.id)
+            continue
+        end
+        entity_id = Int(row.entity_id)
+        if !has_ref(refs, entity_id)
+            error(
+                "TransmissionInterface $(po.name): service_associations row names " *
+                "entity_id=$entity_id, which is not loaded before the interface",
+            )
+        end
+        push!(members, refs[entity_id])
+    end
+    set_branches!(tx, members)
+    return
+end
+
+"""Device contributing to a (non-group) reserve: attach via
 the System-aware 3-arg `add_service!`, which validates both sides are already attached."""
 _attach_service_membership!(entity::Device, service::Service, sys::System) =
     add_service!(entity, service, sys)
@@ -339,6 +367,9 @@ function _attach_service_membership!(entity::Reserve, agc::AGC, ::System)
     push!(get_reserves(agc), entity)
     return nothing
 end
+
+"""Branch row of a `TransmissionInterface`: `_prepare_document_component!` already attached it."""
+_attach_service_membership!(::Branch, ::TransmissionInterface, ::System) = nothing
 
 function _attach_service_membership!(entity, service, ::System)
     error(
@@ -861,6 +892,7 @@ function _import_document!(
         for (_po_type, psy_type, key, addable) in DOCUMENT_PLAN
             for po in PC.get_components(doc, key)
                 component = from_openapi(po, refs)
+                _prepare_document_component!(component, po, refs, doc)
                 extras = get(doc.ext, Int(po.id), nothing)
                 isnothing(extras) || _merge_doc_ext!(component, extras)
                 if addable

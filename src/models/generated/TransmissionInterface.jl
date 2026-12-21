@@ -5,11 +5,11 @@ This file is auto-generated. Do not edit.
 #! format: off
 
 """
-    mutable struct TransmissionInterface <: Service
+    mutable struct TransmissionInterface <: OperationalPolicy
         name::String
         available::Bool
         active_power_flow_limits::MinMax
-        violation_penalty::Float64
+        branches::Vector{Branch}
         direction_mapping::Dict{String, Int}
         base_power::Float64
         internal::InfrastructureSystemsInternal
@@ -23,22 +23,22 @@ The interface can be used to constrain the power flow across it
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `active_power_flow_limits::MinMax`: Minimum and maximum active power flow limits on the interface (MW)
-- `violation_penalty::Float64`: (default: `INFINITE_COST`) Penalty cost for violating the flow limits in the interface
-- `direction_mapping::Dict{String, Int}`: (default: `Dict{String, Int}()`) Dictionary of the line `name`s in the interface and their direction of flow (1 or -1) relative to the flow of the interface
+- `branches::Vector{Branch}`: (default: `Branch[]`) Member branches of the interface. The interface owns this list
+- `direction_mapping::Dict{String, Int}`: (default: `Dict{String, Int}()`) Direction of flow (1 or -1) of each member branch, keyed by branch name, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1
 - `base_power::Float64`: (default: `100.0`) System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA), validation range: `(0.0001, nothing)`
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
 - `input_basis`: (keyword constructor only, required) `u"CU"` or `u"NU"`, the units of bare numbers on unit-bearing fields. Tagged values (`50.0u"MW"`) keep their own units
 """
-mutable struct TransmissionInterface <: Service
+mutable struct TransmissionInterface <: OperationalPolicy
     "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name"
     name::String
     "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations"
     available::Bool
     "Minimum and maximum active power flow limits on the interface (MW)"
     active_power_flow_limits::MinMax
-    "Penalty cost for violating the flow limits in the interface"
-    violation_penalty::Float64
-    "Dictionary of the line `name`s in the interface and their direction of flow (1 or -1) relative to the flow of the interface"
+    "Member branches of the interface. The interface owns this list"
+    branches::Vector{Branch}
+    "Direction of flow (1 or -1) of each member branch, keyed by branch name, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1"
     direction_mapping::Dict{String, Int}
     "System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA)"
     base_power::Float64
@@ -46,12 +46,12 @@ mutable struct TransmissionInterface <: Service
     internal::InfrastructureSystemsInternal
 end
 
-function TransmissionInterface(name, available, active_power_flow_limits, violation_penalty=INFINITE_COST, direction_mapping=Dict{String, Int}(), base_power=100.0, )
-    TransmissionInterface(name, available, active_power_flow_limits, violation_penalty, direction_mapping, base_power, InfrastructureSystemsInternal(), )
+function TransmissionInterface(name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{String, Int}(), base_power=100.0, )
+    TransmissionInterface(name, available, active_power_flow_limits, branches, direction_mapping, base_power, InfrastructureSystemsInternal(), )
 end
 
-function TransmissionInterface(; name, available, active_power_flow_limits, violation_penalty=INFINITE_COST, direction_mapping=Dict{String, Int}(), base_power=100.0, internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
-    value = TransmissionInterface(name, available, _placeholder(active_power_flow_limits), violation_penalty, direction_mapping, base_power, internal, )
+function TransmissionInterface(; name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{String, Int}(), base_power=100.0, internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+    value = TransmissionInterface(name, available, _placeholder(active_power_flow_limits), branches, direction_mapping, base_power, internal, )
     set_active_power_flow_limits!(value, _tag(active_power_flow_limits, input_basis, Val(:mw)))
     return value
 end
@@ -63,7 +63,7 @@ function TransmissionInterface(::Nothing)
         name="init",
         available=false,
         active_power_flow_limits=(min=0.0, max=0.0),
-        violation_penalty=0.0,
+        branches=Branch[],
         direction_mapping=Dict{String, Int}(),
         base_power=100.0,
         input_basis=u"CU",
@@ -82,8 +82,8 @@ get_active_power_flow_limits(value::TransmissionInterface) = _units_arg_required
 get_active_power_flow_limits_unitful(value::TransmissionInterface) = _units_arg_required(get_active_power_flow_limits_unitful, value, :active_power_flow_limits, Val(:mw))
 InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_limits), ::Type{TransmissionInterface}) = u"SU"
 InfrastructureSystems.display_units_arg(::typeof(get_active_power_flow_limits_unitful), ::Type{TransmissionInterface}) = u"SU"
-"""Get [`TransmissionInterface`](@ref) `violation_penalty`."""
-get_violation_penalty(value::TransmissionInterface) = value.violation_penalty
+"""Get [`TransmissionInterface`](@ref) `branches`."""
+get_branches(value::TransmissionInterface) = value.branches
 """Get [`TransmissionInterface`](@ref) `direction_mapping`."""
 get_direction_mapping(value::TransmissionInterface) = value.direction_mapping
 
@@ -97,7 +97,7 @@ set_available!(value::TransmissionInterface, val) = value.available = val
 set_active_power_flow_limits!(value::TransmissionInterface, val) = value.active_power_flow_limits = set_value(value, Val(:active_power_flow_limits), val, Val(:mw))
 set_active_power_flow_limits!(value::TransmissionInterface, val::_UntaggedNumber) = _units_tag_required(set_active_power_flow_limits!, value, :active_power_flow_limits, Val(:mw), val)
 set_active_power_flow_limits!(value::TransmissionInterface, val::NamedTuple{(:min, :max), <:Tuple{Vararg{_UntaggedNumber}}}) = _units_tag_required(set_active_power_flow_limits!, value, :active_power_flow_limits, Val(:mw), val)
-"""Set [`TransmissionInterface`](@ref) `violation_penalty`."""
-set_violation_penalty!(value::TransmissionInterface, val) = value.violation_penalty = val
+"""Set [`TransmissionInterface`](@ref) `branches`."""
+set_branches!(value::TransmissionInterface, val) = value.branches = val
 """Set [`TransmissionInterface`](@ref) `direction_mapping`."""
 set_direction_mapping!(value::TransmissionInterface, val) = value.direction_mapping = val

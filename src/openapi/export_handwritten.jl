@@ -83,9 +83,8 @@ function to_openapi(lz::LoadZone, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── TransmissionInterface ───────────────────────────────────────────────────────
-# `active_power_flow_limits` is discriminated by `power_units` like every other power-family
-# field, mirroring Area/LoadZone above. `violation_penalty`/`direction_mapping` have no
-# `conversion_unit` and pass through unconverted in both.
+# `active_power_flow_limits` is discriminated by `power_units`, mirroring Area/LoadZone
+# above. `direction_mapping` has no `conversion_unit` and passes through unconverted.
 
 function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::ComponentBaseUnit)
     return PO.TransmissionInterface(;
@@ -93,7 +92,6 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::ComponentBas
         name = get_name(tx),
         available = get_available(tx),
         active_power_flow_limits = _minmax_po(get_active_power_flow_limits(tx, u"SU")),
-        violation_penalty = get_violation_penalty(tx),
         direction_mapping = PO.TransmissionInterfaceDirectionMapping(;
             additional_properties = get_direction_mapping(tx),
         ),
@@ -111,7 +109,6 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::NaturalUnit)
             get_active_power_flow_limits(tx, u"SU"),
             get_base_power(refs),
         ),
-        violation_penalty = get_violation_penalty(tx),
         direction_mapping = PO.TransmissionInterfaceDirectionMapping(;
             additional_properties = get_direction_mapping(tx),
         ),

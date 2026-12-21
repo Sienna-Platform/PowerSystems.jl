@@ -139,6 +139,7 @@ function check_subsystems(sys::System, component::Component)
     _check_arc_consistency(sys, component)
     _check_branch_consistency(sys, component)
     _check_device_service_consistency(sys, component)
+    _check_policy_member_consistency(sys, component)
     _check_topological_consistency(sys, component)
     return
 end
@@ -157,6 +158,7 @@ end
 _check_arc_consistency(::System, ::Component) = nothing
 _check_branch_consistency(::System, ::Component) = nothing
 _check_device_service_consistency(::System, ::Component) = nothing
+_check_policy_member_consistency(::System, ::Component) = nothing
 
 function _check_arc_consistency(sys::System, arc::Arc)
     msg = "An arc must be assigned to the same subystems as its buses."
@@ -227,6 +229,19 @@ function _check_device_service_consistency(sys::System, device::Device)
             device,
             service,
             "A service must be assigned to the same subsystems as its contributing devices.";
+            symmetric_diff = true,
+        )
+    end
+    return
+end
+
+function _check_policy_member_consistency(sys::System, policy::OperationalPolicy)
+    for member in get_members(policy)
+        _check_subsystem_assignments(
+            sys,
+            policy,
+            member,
+            "A policy must be assigned to the same subsystems as its members.";
             symmetric_diff = true,
         )
     end
