@@ -44,11 +44,11 @@ end
     lines = collect(get_components(Line, sys))
     tx = _test_interface("rules", lines[1:2])
     @test isnothing(PowerSystems._check_direction_mapping(tx))
-    set_direction_mapping!(tx, Dict(get_name(lines[1]) => 1, get_name(lines[2]) => -1))
+    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => 1, IS.get_id(lines[2]) => -1))
     @test isnothing(PowerSystems._check_direction_mapping(tx))
-    set_direction_mapping!(tx, Dict(get_name(lines[3]) => 1))
+    set_direction_mapping!(tx, Dict(IS.get_id(lines[3]) => 1))
     @test_throws ArgumentError PowerSystems._check_direction_mapping(tx)
-    set_direction_mapping!(tx, Dict(get_name(lines[1]) => 2))
+    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => 2))
     @test_throws ArgumentError PowerSystems._check_direction_mapping(tx)
 
     ai = AreaInterchange(; name = "interchange_a1_a2", available = true,
@@ -85,21 +85,21 @@ end
     @test !has_component(sys, TransmissionInterface, "bad")
 end
 
-@testset "direction_mapping must name members" begin
+@testset "direction_mapping must name members by id" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     lines = collect(get_components(Line, sys))
     good = _test_interface("good", lines[1:2])
-    set_direction_mapping!(good, Dict(get_name(lines[1]) => 1, get_name(lines[2]) => -1))
+    set_direction_mapping!(good, Dict(IS.get_id(lines[1]) => 1, IS.get_id(lines[2]) => -1))
     add_component!(sys, good)
     @test has_component(sys, TransmissionInterface, "good")
 
     stranger = _test_interface("stranger", lines[1:2])
-    set_direction_mapping!(stranger, Dict(get_name(lines[3]) => 1))
+    set_direction_mapping!(stranger, Dict(IS.get_id(lines[3]) => 1))
     @test_throws ArgumentError add_component!(sys, stranger)
     @test !has_component(sys, TransmissionInterface, "stranger")
 
     bad_sign = _test_interface("bad_sign", lines[1:2])
-    set_direction_mapping!(bad_sign, Dict(get_name(lines[1]) => 2))
+    set_direction_mapping!(bad_sign, Dict(IS.get_id(lines[1]) => 2))
     @test_throws ArgumentError add_component!(sys, bad_sign)
 end
 
@@ -213,7 +213,7 @@ end
     )
     for (name, branches) in members
         tx = _test_interface(name, branches)
-        set_direction_mapping!(tx, Dict(get_name(branches[1]) => -1))
+        set_direction_mapping!(tx, Dict(IS.get_id(branches[1]) => -1))
         add_component!(sys, tx)
     end
 
@@ -224,7 +224,7 @@ end
             tx2 = get_component(TransmissionInterface, sys2, name)
             @test Set((typeof(b), get_name(b)) for b in get_members(tx2)) ==
                   Set((typeof(b), get_name(b)) for b in branches)
-            @test get_direction_mapping(tx2) == Dict(get_name(branches[1]) => -1)
+            @test get_direction_mapping(tx2) == Dict(IS.get_id(branches[1]) => -1)
             @test all(br -> isempty(get_services(br)), get_members(tx2))
         end
     end
@@ -243,17 +243,19 @@ end
     @test Set(typeof.(get_members(tx2))) == Set([Line, TwoWindingTransformer])
 end
 
-@testset "Renaming a member keeps direction_mapping" begin
+@testset "direction_mapping is keyed by member id" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    lines = collect(get_components(Line, sys))
-    tx = _test_interface("ren", lines[1:2])
-    set_direction_mapping!(tx, Dict(get_name(lines[1]) => -1))
+    line = first(get_components(Line, sys))
+    xfr = first(get_components(TwoWindingTransformer, sys))
+    set_name!(sys, xfr, get_name(line))
+    tx = _test_interface("by_id", Branch[line, xfr])
+    set_direction_mapping!(tx, Dict(IS.get_id(line) => -1, IS.get_id(xfr) => 1))
     add_component!(sys, tx)
-    set_name!(sys, lines[1], "renamed_line")
-    @test get_direction_mapping(tx) == Dict("renamed_line" => -1)
+    set_name!(sys, line, "renamed_line")
+    @test get_direction_mapping(tx) == Dict(IS.get_id(line) => -1, IS.get_id(xfr) => 1)
     sys2 = roundtrip_system(sys; form = :document)
-    tx2 = get_component(TransmissionInterface, sys2, "ren")
-    @test get_direction_mapping(tx2) == Dict("renamed_line" => -1)
+    tx2 = get_component(TransmissionInterface, sys2, "by_id")
+    @test get_direction_mapping(tx2) == Dict(IS.get_id(line) => -1, IS.get_id(xfr) => 1)
 end
 
 @testset "A member listed twice is rejected" begin
@@ -275,12 +277,12 @@ end
     add_component!(sys, ai12)
     add_component!(sys, ai13)
     tx = _test_interface("area_level", [ai12, ai13])
-    set_direction_mapping!(tx, Dict("ai13" => -1))
+    set_direction_mapping!(tx, Dict(IS.get_id(ai13) => -1))
     add_component!(sys, tx)
     sys2 = roundtrip_system(sys; form = :document)
     tx2 = get_component(TransmissionInterface, sys2, "area_level")
     @test Set(get_name.(get_members(tx2))) == Set(["ai12", "ai13"])
-    @test get_direction_mapping(tx2) == Dict("ai13" => -1)
+    @test get_direction_mapping(tx2) == Dict(IS.get_id(ai13) => -1)
 end
 
 @testset "A policy takes no CU time series" begin
@@ -307,15 +309,52 @@ end
     @test isempty(get_members(tx))
 end
 
-@testset "A rename cannot take the name of another member" begin
+@testset "from_subsystem keeps component ids" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    line = first(get_components(Line, sys))
+    add_subsystem!(sys, "s1")
+    for c in get_components(PowerSystems.Component, sys)
+        add_component_to_subsystem!(sys, "s1", c)
+    end
+    sys2 = from_subsystem(sys, "s1"; runchecks = false)
+    @test IS.get_id(get_component(Line, sys2, get_name(line))) == IS.get_id(line)
+    @test PowerSystems.get_system_uuid(sys2) != PowerSystems.get_system_uuid(sys)
+end
+
+@testset "A member id cannot change" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    lines = collect(get_components(Line, sys))
+    tx = _test_interface("fixed_ids", lines[1:1])
+    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => -1))
+    add_component!(sys, tx)
+    old_id = IS.get_id(lines[1])
+    @test_throws ArgumentError IS.assign_new_id!(sys, lines[1])
+    @test IS.get_id(lines[1]) == old_id
+    @test get_direction_mapping(tx) == Dict(old_id => -1)
+    other_id = IS.get_id(lines[2])
+    IS.assign_new_id!(sys, lines[2])
+    @test IS.get_id(lines[2]) != other_id
+end
+
+@testset "direction_mapping names on the wire" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    lines = collect(get_components(Line, sys))
+    tx = _test_interface("wire", lines[1:2])
+    @test PowerSystems._direction_mapping_from_names(tx, Dict(get_name(lines[1]) => -1)) ==
+          Dict(IS.get_id(lines[1]) => -1)
+    @test_throws ArgumentError PowerSystems._direction_mapping_from_names(
+        tx,
+        Dict("no_such_branch" => 1),
+    )
+end
+
+@testset "Shared member names cannot be written" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     line = first(get_components(Line, sys))
     xfr = first(get_components(TwoWindingTransformer, sys))
-    tx = _test_interface("clash", Branch[line, xfr])
-    set_direction_mapping!(tx, Dict(get_name(line) => -1, get_name(xfr) => 1))
+    set_name!(sys, xfr, get_name(line))
+    tx = _test_interface("shared", Branch[line, xfr])
+    set_direction_mapping!(tx, Dict(IS.get_id(line) => -1))
     add_component!(sys, tx)
-    old_name = get_name(line)
-    @test_throws ArgumentError set_name!(sys, line, get_name(xfr))
-    @test get_name(line) == old_name
-    @test get_direction_mapping(tx) == Dict(old_name => -1, get_name(xfr) => 1)
+    @test_throws ArgumentError PowerSystems._direction_mapping_to_names(tx)
 end

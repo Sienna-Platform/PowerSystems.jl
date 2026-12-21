@@ -10,7 +10,7 @@ This file is auto-generated. Do not edit.
         available::Bool
         active_power_flow_limits::MinMax
         branches::Vector{Branch}
-        direction_mapping::Dict{String, Int}
+        direction_mapping::Dict{Int, Int}
         base_power::Float64
         internal::InfrastructureSystemsInternal
     end
@@ -24,7 +24,7 @@ The interface can be used to constrain the power flow across it
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
 - `active_power_flow_limits::MinMax`: Minimum and maximum active power flow limits on the interface (MW)
 - `branches::Vector{Branch}`: (default: `Branch[]`) Member branches of the interface. The interface owns this list
-- `direction_mapping::Dict{String, Int}`: (default: `Dict{String, Int}()`) Direction of flow (1 or -1) of each member branch, keyed by branch name, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1
+- `direction_mapping::Dict{Int, Int}`: (default: `Dict{Int, Int}()`) Direction of flow (1 or -1) of each member branch, keyed by the component id of the branch, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1
 - `base_power::Float64`: (default: `100.0`) System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA), validation range: `(0.0001, nothing)`
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
 - `input_basis`: (keyword constructor only, required) `u"CU"` or `u"NU"`, the units of bare numbers on unit-bearing fields. Tagged values (`50.0u"MW"`) keep their own units
@@ -38,19 +38,19 @@ mutable struct TransmissionInterface <: OperationalPolicy
     active_power_flow_limits::MinMax
     "Member branches of the interface. The interface owns this list"
     branches::Vector{Branch}
-    "Direction of flow (1 or -1) of each member branch, keyed by branch name, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1"
-    direction_mapping::Dict{String, Int}
+    "Direction of flow (1 or -1) of each member branch, keyed by the component id of the branch, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1"
+    direction_mapping::Dict{Int, Int}
     "System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA)"
     base_power::Float64
     "(**Do not modify.**) PowerSystems.jl internal reference"
     internal::InfrastructureSystemsInternal
 end
 
-function TransmissionInterface(name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{String, Int}(), base_power=100.0, )
+function TransmissionInterface(name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{Int, Int}(), base_power=100.0, )
     TransmissionInterface(name, available, active_power_flow_limits, branches, direction_mapping, base_power, InfrastructureSystemsInternal(), )
 end
 
-function TransmissionInterface(; name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{String, Int}(), base_power=100.0, internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
+function TransmissionInterface(; name, available, active_power_flow_limits, branches=Branch[], direction_mapping=Dict{Int, Int}(), base_power=100.0, internal=InfrastructureSystemsInternal(), input_basis::Unitful.Units, )
     value = TransmissionInterface(name, available, _placeholder(active_power_flow_limits), branches, direction_mapping, base_power, internal, )
     set_active_power_flow_limits!(value, _tag(active_power_flow_limits, input_basis, Val(:mw)))
     return value
@@ -64,7 +64,7 @@ function TransmissionInterface(::Nothing)
         available=false,
         active_power_flow_limits=(min=0.0, max=0.0),
         branches=Branch[],
-        direction_mapping=Dict{String, Int}(),
+        direction_mapping=Dict{Int, Int}(),
         base_power=100.0,
         input_basis=u"CU",
     )

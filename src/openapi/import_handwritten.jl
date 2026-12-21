@@ -3,7 +3,7 @@
 #
 #   Arc                          abstract `Bus` field type; PO names `from_id`/`to_id` differ
 #   Area, LoadZone               no `openapi_type` annotation in the descriptor
-#   TransmissionInterface        `direction_mapping::Dict{String, Int}` unclassifiable
+#   TransmissionInterface        `direction_mapping` is name-keyed on the wire, id-keyed in memory
 #   Line                         `r`/`x`/`b`/`g` need a `base_voltage` the struct does not carry
 #   TwoTerminalGenericHVDCLine   `loss` is a Union of two curve types, not `Union{Nothing, X}`
 #   TransformerCircuit           embedded in its owning transformer; no `id` of its own
@@ -136,8 +136,8 @@ end
 # like every other power-family field: COMPONENT_BASE passes through pu, NATURAL_UNITS divides
 # by its own (required) `base_power` — `_require_base_power` errors naming the type/id
 # when a component omits it. `Area.load_response` (x-unit MW/Hz) has no `conversion_unit` in the PSY
-# descriptor and passes through unconverted in both methods. `direction_mapping::Dict{String,
-# Int}` (TransmissionInterface, below) is unclassifiable to the generator, which is what keeps
+# descriptor and passes through unconverted in both methods.
+# `direction_mapping` (TransmissionInterface, below) is set by the document loader, which is what keeps
 # these hand-written rather than generated.
 
 """`load_response`'s own PSY descriptor default is `0.0`; a document that omits it (optional-
@@ -235,8 +235,8 @@ end
 
 # ── TransmissionInterface ───────────────────────────────────────────────────────
 # `active_power_flow_limits` (x-unit MW) is discriminated by `power_units` like every other
-# power-family field, mirroring Area/LoadZone's peak fields above. `direction_mapping::
-# Dict{String, Int}` is unclassifiable to the generator (not scalar/compound/reference/enum),
+# power-family field, mirroring Area/LoadZone's peak fields above. The document loader
+# sets `direction_mapping` from member names after it sets the members,
 # which is what keeps this hand-written. `violation_penalty` is dropped on import with a
 # warning.
 
@@ -257,7 +257,6 @@ function from_openapi(
         name = po.name,
         available = po.available,
         active_power_flow_limits = _from_wire(po.active_power_flow_limits),
-        direction_mapping = po.direction_mapping.additional_properties,
         base_power = _require_base_power("TransmissionInterface", po.id, po.base_power),
         input_basis = u"CU",
     )
@@ -274,7 +273,6 @@ function from_openapi(
         name = po.name,
         available = po.available,
         active_power_flow_limits = _or_default(po.active_power_flow_limits, nothing, /, bp),
-        direction_mapping = po.direction_mapping.additional_properties,
         base_power = bp,
         input_basis = u"CU",
     )

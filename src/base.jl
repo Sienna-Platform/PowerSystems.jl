@@ -301,11 +301,8 @@ function from_subsystem(sys::System, subsystem::AbstractString; runchecks = true
     new_sys = deepcopy(sys)
     filter_components_by_subsystem!(new_sys, subsystem; runchecks = runchecks)
 
-    # Regenerate both identities so the derived system does not alias the filtered one.
+    # A component id never changes. Only the derived system takes a new identity.
     assign_new_uuid!(new_sys)
-    for component in get_components(Component, new_sys)
-        IS.assign_new_id!(new_sys, component)
-    end
 
     return new_sys
 end
@@ -916,34 +913,6 @@ Set the name for a component that is attached to the system.
 set_name!(sys::System, component::Component, name::AbstractString) =
     set_name!(sys.data, component, name)
 
-"""
-Set the name of an attached branch. Each `TransmissionInterface` that holds the branch keeps its
-`direction_mapping` entry under the new name.
-"""
-function set_name!(sys::System, branch::Branch, name::AbstractString)
-    old_name = get_name(branch)
-    for tx in get_components(TransmissionInterface, sys)
-        members = get_members(tx)
-        if any(m -> IS.get_id(m) == IS.get_id(branch), members) &&
-           any(m -> IS.get_id(m) != IS.get_id(branch) && get_name(m) == name, members)
-            throw(
-                ArgumentError(
-                    "$(summary(branch)) cannot take the name $(name): another member of $(summary(tx)) has it.",
-                ),
-            )
-        end
-    end
-    set_name!(sys.data, branch, name)
-    for tx in get_components(TransmissionInterface, sys)
-        mapping = get_direction_mapping(tx)
-        if haskey(mapping, old_name) &&
-           any(m -> IS.get_id(m) == IS.get_id(branch), get_members(tx))
-            mapping[name] = pop!(mapping, old_name)
-        end
-    end
-    return
-end
-
 function _arc_name_after_rename(arc::Arc, bus::Bus, name::AbstractString)
     from_name = get_name(get_from(arc))
     if get_from(arc) === bus
@@ -1157,9 +1126,21 @@ Get the component by integer id.
 IS.get_component(sys::System, id::Int) = IS.get_component(sys.data, id)
 
 """
-Assign a new id to a component, updating every reference to its old one.
+Assign a new id to a component, updating every reference to its old one. A member of an
+[`OperationalPolicy`](@ref) keeps its id, because its policy refers to it by id.
 """
-IS.assign_new_id!(sys::System, x::Component) = IS.assign_new_id!(sys.data, x)
+function IS.assign_new_id!(sys::System, component::Component)
+    for policy in get_components(OperationalPolicy, sys)
+        if any(m -> IS.get_id(m) == IS.get_id(component), get_members(policy))
+            throw(
+                ArgumentError(
+                    "$(summary(component)) is a member of $(summary(policy)). A member id cannot change.",
+                ),
+            )
+        end
+    end
+    return IS.assign_new_id!(sys.data, component)
+end
 
 function _get_components_by_name(abstract_types, data::IS.SystemData, name::AbstractString)
     _components = []

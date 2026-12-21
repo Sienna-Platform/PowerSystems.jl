@@ -21,19 +21,19 @@ function _check_interface_branch_mix(tx::TransmissionInterface, branches)
 end
 
 function _check_direction_mapping(tx::TransmissionInterface)
-    names = Set(get_name(b) for b in get_branches(tx))
-    for (name, direction) in get_direction_mapping(tx)
-        if !(name in names)
+    ids = Set(IS.get_id(b) for b in get_branches(tx))
+    for (id, direction) in get_direction_mapping(tx)
+        if !(id in ids)
             throw(
                 ArgumentError(
-                    "direction_mapping of TransmissionInterface $(get_name(tx)) names $(name), which is not a member branch.",
+                    "direction_mapping of TransmissionInterface $(get_name(tx)) names the id $(id), which is not the id of a member branch.",
                 ),
             )
         end
         if direction != 1 && direction != -1
             throw(
                 ArgumentError(
-                    "direction_mapping of TransmissionInterface $(get_name(tx)) gives $(name) the direction $(direction). Use 1 or -1.",
+                    "direction_mapping of TransmissionInterface $(get_name(tx)) gives the member id $(id) the direction $(direction). Use 1 or -1.",
                 ),
             )
         end

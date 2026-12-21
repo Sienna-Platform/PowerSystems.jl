@@ -260,10 +260,10 @@
                 },
                 {
                     "name": "direction_mapping",
-                    "comment": "Direction of flow (1 or -1) of each member branch, keyed by branch name, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1",
-                    "null_value": "Dict{String, Int}()",
-                    "data_type": "Dict{String, Int}",
-                    "default": "Dict{String, Int}()"
+                    "comment": "Direction of flow (1 or -1) of each member branch, keyed by the component id of the branch, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1",
+                    "null_value": "Dict{Int, Int}()",
+                    "data_type": "Dict{Int, Int}",
+                    "default": "Dict{Int, Int}()"
                 },
                 {
                     "name": "base_power",

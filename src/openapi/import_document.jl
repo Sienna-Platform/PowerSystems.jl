@@ -321,6 +321,23 @@ end
 
 _prepare_document_component!(::Any, ::Any, ::OpenAPIRefs, ::PC.SystemDocument) = nothing
 
+"""Turn the wire `direction_mapping` (member name => direction) into member id => direction."""
+function _direction_mapping_from_names(tx::TransmissionInterface, props::AbstractDict)
+    mapping = Dict{Int, Int}()
+    for (name, direction) in props
+        matches = [m for m in get_branches(tx) if get_name(m) == name]
+        if length(matches) != 1
+            throw(
+                ArgumentError(
+                    "TransmissionInterface $(get_name(tx)): direction_mapping key \"$(name)\" matches $(length(matches)) member branches. It must match exactly one.",
+                ),
+            )
+        end
+        mapping[IS.get_id(only(matches))] = direction
+    end
+    return mapping
+end
+
 """Set the interface's members from its `service_associations` rows before the interface is
 added, so the addition check sees them. The rows are replayed later and skipped."""
 function _prepare_document_component!(
@@ -344,6 +361,10 @@ function _prepare_document_component!(
         push!(members, refs[entity_id])
     end
     set_branches!(tx, members)
+    set_direction_mapping!(
+        tx,
+        _direction_mapping_from_names(tx, po.direction_mapping.additional_properties),
+    )
     return
 end
 
