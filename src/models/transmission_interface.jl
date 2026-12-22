@@ -56,7 +56,7 @@ function add_member!(sys::System, tx::TransmissionInterface, branch::Branch)
         "A policy must be assigned to the same subsystems as its members.";
         symmetric_diff = true,
     )
-    if any(b -> IS.get_id(b) == IS.get_id(branch), get_branches(tx))
+    if has_member(tx, branch)
         throw(
             ArgumentError(
                 "branch $(get_name(branch)) is already a member of TransmissionInterface $(get_name(tx))",

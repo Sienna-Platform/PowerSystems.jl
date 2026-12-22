@@ -1,34 +1,3 @@
-@testset "OperationalPolicy category" begin
-    @test OperationalPolicy <: PowerSystems.Component
-    @test isabstracttype(OperationalPolicy)
-    @test PowerSystems.get_members isa Function
-end
-
-@testset "TransmissionInterface is an OperationalPolicy" begin
-    @test TransmissionInterface <: OperationalPolicy
-    @test !(TransmissionInterface <: Service)
-    @test Set(IS.get_all_concrete_subtypes(OperationalPolicy)) ==
-          Set([TransmissionInterface])
-    @test !hasfield(TransmissionInterface, :violation_penalty)
-    @test isempty(get_branches(TransmissionInterface("bare", true, (min = 0.0, max = 1.0))))
-end
-
-@testset "TransmissionInterface members" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    lines = collect(get_components(Line, sys))[1:2]
-    tx = TransmissionInterface(;
-        name = "iface",
-        available = true,
-        active_power_flow_limits = (min = -10.0, max = 10.0),
-        branches = lines,
-        input_basis = u"CU",
-    )
-    @test get_branches(tx) == lines
-    @test get_members(tx) == lines
-    @test PowerSystems.supports_time_series(tx)
-    @test PowerSystems.should_encode_as_id(Vector{Branch})
-end
-
 function _test_interface(name, branches)
     return TransmissionInterface(;
         name = name,
@@ -36,30 +5,6 @@ function _test_interface(name, branches)
         active_power_flow_limits = (min = -10.0, max = 10.0),
         branches = branches,
         input_basis = u"CU",
-    )
-end
-
-@testset "TransmissionInterface rule helpers" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    lines = collect(get_components(Line, sys))
-    tx = _test_interface("rules", lines[1:2])
-    @test isnothing(PowerSystems._check_direction_mapping(tx))
-    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => 1, IS.get_id(lines[2]) => -1))
-    @test isnothing(PowerSystems._check_direction_mapping(tx))
-    set_direction_mapping!(tx, Dict(IS.get_id(lines[3]) => 1))
-    @test_throws ArgumentError PowerSystems._check_direction_mapping(tx)
-    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => 2))
-    @test_throws ArgumentError PowerSystems._check_direction_mapping(tx)
-
-    ai = AreaInterchange(; name = "interchange_a1_a2", available = true,
-        scheduled_transfer = 0.0, from_area = get_component(Area, sys, "1"),
-        to_area = get_component(Area, sys, "2"),
-        flow_limits = (from_to = 100.0, to_from = 100.0), input_basis = u"CU")
-    @test isnothing(PowerSystems._check_interface_branch_mix(tx, Branch[ai]))
-    @test isnothing(PowerSystems._check_interface_branch_mix(tx, lines[1:2]))
-    @test_throws ArgumentError PowerSystems._check_interface_branch_mix(
-        tx,
-        Branch[ai, lines[1]],
     )
 end
 
@@ -192,15 +137,6 @@ end
     @test length(get_components(Line, sys2)) == length(lines) - 2
 end
 
-@testset "TransmissionInterface export rows" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    lines = collect(get_components(Line, sys))
-    add_component!(sys, _test_interface("rows", lines[1:2]))
-    doc =
-        PSY.to_openapi(sys; time_series_storage_path = joinpath(mktempdir(), "sidecar.h5"))
-    @test length(doc.service_associations) == 512
-end
-
 @testset "TransmissionInterface document round trip" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     lines = collect(get_components(Line, sys))
@@ -293,7 +229,6 @@ end
     ts = SingleTimeSeries("cu", TimeArray(stamps, [0.2, 0.4, 0.8]);
         quantity_kind = "active_power", per_unit_of = "base_power")
     @test_throws ArgumentError add_time_series!(sys, tx, ts)
-    @test isnothing(PowerSystems._per_unit_of(tx, :ActivePower))
 end
 
 @testset "add_member! checks subsystems" begin

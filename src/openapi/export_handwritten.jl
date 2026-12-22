@@ -88,6 +88,7 @@ end
 
 function _direction_mapping_to_names(tx::TransmissionInterface)
     members = Dict(IS.get_id(m) => m for m in get_branches(tx))
+    names = get_name.(get_branches(tx))
     wire = Dict{String, Int64}()
     for (id, direction) in get_direction_mapping(tx)
         if !haskey(members, id)
@@ -98,7 +99,7 @@ function _direction_mapping_to_names(tx::TransmissionInterface)
             )
         end
         name = get_name(members[id])
-        if count(m -> get_name(m) == name, get_branches(tx)) > 1
+        if count(==(name), names) > 1
             throw(
                 ArgumentError(
                     "TransmissionInterface $(get_name(tx)): two member branches have the name $(name), so direction_mapping cannot be written with name keys.",

@@ -17,3 +17,9 @@ Return the member components of `policy`. Each concrete
 [`OperationalPolicy`](@ref) defines a method.
 """
 function get_members end
+
+"""
+Return `true` if `component` is a member of `policy`. Members are compared by component id.
+"""
+has_member(policy::OperationalPolicy, component::Component) =
+    any(m -> IS.get_id(m) == IS.get_id(component), get_members(policy))

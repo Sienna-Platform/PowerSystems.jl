@@ -222,7 +222,6 @@ end
         CU,
     )
     @test isempty(get_direction_mapping(tx_du))
-    set_direction_mapping!(tx_du, Dict{Int, Int}())
     add_component!(System(100.0), tx_du)
     @test get_active_power_flow_limits(tx_du, u"SU") == (min = -10.0, max = 10.0)
     @test get_base_power(tx_du) == 100.0
@@ -242,7 +241,6 @@ end
         refs,
         NU,
     )
-    set_direction_mapping!(tx_nu, Dict{Int, Int}())
     add_component!(System(100.0), tx_nu)
     @test get_active_power_flow_limits(tx_nu, u"SU") == (min = -10.0, max = 10.0)
     @test get_base_power(tx_nu) == 100.0

@@ -1131,7 +1131,7 @@ Assign a new id to a component, updating every reference to its old one. A membe
 """
 function IS.assign_new_id!(sys::System, component::Component)
     for policy in get_components(OperationalPolicy, sys)
-        if any(m -> IS.get_id(m) == IS.get_id(component), get_members(policy))
+        if has_member(policy, component)
             throw(
                 ArgumentError(
                     "$(summary(component)) is a member of $(summary(policy)). A member id cannot change.",
@@ -1233,9 +1233,6 @@ function _devices_by_service(sys::System)
     return index
 end
 
-# Whether `device` can contribute to `service`.
-_can_contribute(::Service, ::Device) = true
-
 """
 Returns a ServiceContributingDevices object from a precomputed `_devices_by_service` index.
 """
@@ -1246,7 +1243,7 @@ function _get_contributing_devices(
     devices = get(index, IS.get_id(service), Device[])
     return ServiceContributingDevices(
         service,
-        filter(d -> _can_contribute(service, d), devices),
+        devices,
     )
 end
 
@@ -2451,7 +2448,7 @@ end
 
 function check_component_removal(sys::System, branch::Branch)
     for policy in get_components(OperationalPolicy, sys)
-        if any(m -> IS.get_id(m) == IS.get_id(branch), get_members(policy))
+        if has_member(policy, branch)
             throw(
                 ArgumentError(
                     "$(summary(branch)) cannot be removed while it is a member of $(summary(policy))",
@@ -2486,8 +2483,7 @@ function check_component_addition(sys::System, tx::TransmissionInterface; kwargs
     for branch in get_branches(tx)
         throw_if_not_attached(branch, sys)
     end
-    ids = [IS.get_id(b) for b in get_branches(tx)]
-    if length(Set(ids)) != length(ids)
+    if !allunique(IS.get_id.(get_branches(tx)))
         throw(
             ArgumentError(
                 "TransmissionInterface $(get_name(tx)) lists a member branch more than once.",
