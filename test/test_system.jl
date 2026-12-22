@@ -968,6 +968,42 @@ end
     @test IS.compare_values(my_match_fn, gen1, gen2)
 end
 
+function _make_off_area_load(; load_name = "load", bus_number = 1, peak = 0.0)
+    area = Area(nothing)
+    bus = ACBus(nothing)
+    load = PowerLoad(nothing)
+    set_name!(load, load_name)
+    set_number!(bus, bus_number)
+    set_load_response!(area, peak)
+    set_area!(bus, area)
+    set_bus!(load, bus)
+    set_out_of_area_loads!(area, ElectricLoad[load])
+    return load
+end
+_get_load_area(load) = get_area(get_bus(load))
+_values_mismatch(x, y; kwargs...) = @test_logs(
+    (:error, r"not match"),
+    match_mode = :any,
+    !IS.compare_values(x, y; kwargs...),
+)
+
+@testset "Test compare_values with an out_of_area_loads cycle" begin
+    load = _make_off_area_load()
+    area = _get_load_area(load)
+    @test IS.compare_values(load, _make_off_area_load())
+    @test IS.compare_values(area, _get_load_area(_make_off_area_load()))
+
+    # Nested components are still compared field by field.
+    @test _values_mismatch(load, _make_off_area_load(; bus_number = 2))
+    @test _values_mismatch(load, _make_off_area_load(; peak = 1.0))
+
+    # The loads that close the cycle are compared by name.
+    renamed = _get_load_area(_make_off_area_load(; load_name = "other"))
+    @test _values_mismatch(area, renamed)
+    @test IS.compare_values(area, renamed; exclude = Set([:out_of_area_loads]))
+    @test _values_mismatch(area, Area(nothing))
+end
+
 @testset "Test check_components" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys"; add_forecasts = false)
     check_components(sys)

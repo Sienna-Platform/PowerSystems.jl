@@ -2750,6 +2750,37 @@ end
 _fetch_match_fn(match_fn::Function) = match_fn
 _fetch_match_fn(::Nothing) = IS.isequivalent
 
+# `out_of_area_loads` closes a cycle (load → bus → area → out_of_area_loads → load), so the
+# default method would recurse forever. Compare those loads by name (or id); every other
+# field still goes through the default method.
+function IS.compare_values(
+    match_fn::Union{Function, Nothing},
+    x::Area,
+    y::Area;
+    compare_ids = false,
+    exclude = Set{Symbol}(),
+)
+    match = invoke(
+        IS.compare_values,
+        Tuple{Union{Function, Nothing}, Any, Any},
+        match_fn,
+        x,
+        y;
+        compare_ids = compare_ids,
+        exclude = union(exclude, (:out_of_area_loads,)),
+    )
+    :out_of_area_loads in exclude && return match
+
+    identity_fn = compare_ids ? IS.get_id : get_name
+    loads1 = identity_fn.(get_out_of_area_loads(x))
+    loads2 = identity_fn.(get_out_of_area_loads(y))
+    if !IS.compare_values(match_fn, loads1, loads2)
+        @error "values do not match" Area :out_of_area_loads loads1 loads2
+        match = false
+    end
+    return match
+end
+
 function IS.compare_values(
     match_fn::Union{Function, Nothing},
     x::T,
