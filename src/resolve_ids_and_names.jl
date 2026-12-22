@@ -89,6 +89,24 @@ function IS.resolve_ids_and_names(
 end
 
 """
+The label of a set of mutually exclusive units is its name.
+"""
+IS.output_label(set::MutuallyExclusiveUnits) = get_name(set)
+
+"""
+Resolve names of [`MutuallyExclusiveUnits`](@ref) sets to their ids and names. Throw an
+`ArgumentError` that lists the unmatched labels if a label matches no set.
+"""
+function IS.resolve_ids_and_names(
+    sys::System,
+    ::Type{MutuallyExclusiveUnits},
+    labels::Vector{String},
+)
+    sets = get_supplemental_attributes(MutuallyExclusiveUnits, sys)
+    return _resolve_labels(MutuallyExclusiveUnits, sets, labels, "set name")
+end
+
+"""
 Resolve bus labels to bus ids and bus names. A bus label can be a bus number or a bus name. The method returns bus names. Throw an `ArgumentError` if a label
 matches no bus of type `U`. Throw an error if a bus number or a bus name is not unique.
 """

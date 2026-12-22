@@ -28,6 +28,12 @@
     @test_throws ArgumentError add_supplemental_attribute!(sys, load, plant)
     @test !has_supplemental_attributes(load)
 
+    # Output rows are written under the id of the set.
+    @test IS.resolve_ids_and_names(sys, MutuallyExclusiveUnits, ["plant", "pair"]) ==
+          (IS.get_id.([plant, pair]), ["plant", "pair"])
+    @test_throws ArgumentError IS.resolve_ids_and_names(
+        sys, MutuallyExclusiveUnits, ["no_such_set"])
+
     sys2 = roundtrip_system(sys)
     sets2 = Dict(
         get_name(set) => member_names(sys2, set) for
