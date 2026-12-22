@@ -1876,6 +1876,7 @@ function _check_monitored_components(sys::System, outage::UnplannedOutage)
                 ),
             )
         end
+        _as_id(comp)
     end
     return
 end
@@ -2490,7 +2491,7 @@ function check_component_addition(sys::System, tx::TransmissionInterface; kwargs
             ),
         )
     end
-    _check_interface_branch_mix(tx, get_branches(tx))
+    _check_interface_members(tx, get_branches(tx))
     _check_direction_mapping(tx)
     return
 end

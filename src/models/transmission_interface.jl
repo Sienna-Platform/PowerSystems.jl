@@ -5,18 +5,17 @@ Return the member branches of the interface.
 """
 get_members(tx::TransmissionInterface) = get_branches(tx)
 
-_is_area_interchange(::Branch) = false
-_is_area_interchange(::AreaInterchange) = true
+_check_interface_member(::TransmissionInterface, ::Branch) = nothing
+function _check_interface_member(tx::TransmissionInterface, interchange::AreaInterchange)
+    throw(
+        ArgumentError(
+            "TransmissionInterface $(get_name(tx)) cannot hold $(summary(interchange)).",
+        ),
+    )
+end
 
-function _check_interface_branch_mix(tx::TransmissionInterface, branches)
-    n_area = count(_is_area_interchange, branches)
-    if n_area > 0 && n_area < length(branches)
-        throw(
-            ArgumentError(
-                "TransmissionInterface $(get_name(tx)) cannot mix AreaInterchange with other branch types.",
-            ),
-        )
-    end
+function _check_interface_members(tx::TransmissionInterface, branches)
+    foreach(branch -> _check_interface_member(tx, branch), branches)
     return
 end
 
@@ -43,8 +42,7 @@ end
 
 """
 Add `branch` to the members of `tx`. Both must be attached to `sys`. Throws `ArgumentError` if
-the branch is already a member, or if the new member list mixes [`AreaInterchange`](@ref) with
-other branch types.
+the branch is already a member, or if it is an [`AreaInterchange`](@ref).
 """
 function add_member!(sys::System, tx::TransmissionInterface, branch::Branch)
     throw_if_not_attached(tx, sys)
@@ -63,7 +61,7 @@ function add_member!(sys::System, tx::TransmissionInterface, branch::Branch)
             ),
         )
     end
-    _check_interface_branch_mix(tx, vcat(get_branches(tx), branch))
+    _check_interface_member(tx, branch)
     push!(get_branches(tx), branch)
     return
 end

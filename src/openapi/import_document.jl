@@ -448,6 +448,9 @@ end
 # signature uniformly; only the three `Outage` types read it, to resolve document-id
 # `monitored_components` into the UUIDs PSY stores.
 
+_monitored_id(component::Component) = IS.get_id(component)
+_monitored_id(interchange::AreaInterchange) = _throw_monitored_interchange(interchange)
+
 """Resolve document ids to UUIDs for an `Outage`'s `monitored_components`; an
 absent/omitted field means none declared and maps to an empty vector, matching the PSY
 constructors' own default — not an error to guard against."""
@@ -455,7 +458,7 @@ function _monitored_component_uuids(refs::OpenAPIRefs, ids::Union{Nothing, IC.Ab
     return Int[]
 end
 function _monitored_component_uuids(refs::OpenAPIRefs, ids)
-    return Int[IS.get_id(refs[Int(id)]) for id in ids]
+    return Int[_monitored_id(refs[Int(id)]) for id in ids]
 end
 
 function from_openapi(po::PO.EmissionsData, ::OpenAPIRefs)

@@ -41,6 +41,15 @@ get_internal(x::Outage) = x.internal
 # During JSON deserialization an id arrives as a plain integer.
 _as_id(id::Integer) = Int(id)
 _as_id(device::Device) = IS.get_id(device)
+_as_id(interchange::AreaInterchange) = _throw_monitored_interchange(interchange)
+
+function _throw_monitored_interchange(interchange::AreaInterchange)
+    throw(
+        ArgumentError(
+            "An outage cannot monitor $(summary(interchange)). An interchange is not a physical device.",
+        ),
+    )
+end
 
 """
 Get the set of [`Device`](@ref) ids whose post-contingency state should be modeled

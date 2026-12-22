@@ -8,6 +8,20 @@ function _test_interface(name, branches)
     )
 end
 
+function _test_interchange!(sys, name, from, to)
+    interchange = AreaInterchange(;
+        name = name,
+        available = true,
+        scheduled_transfer = 0.0,
+        from_area = get_component(Area, sys, from),
+        to_area = get_component(Area, sys, to),
+        flow_limits = (from_to = 100.0, to_from = 100.0),
+        input_basis = u"CU",
+    )
+    add_component!(sys, interchange)
+    return interchange
+end
+
 @testset "TransmissionInterface membership on addition" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     lines = collect(get_components(Line, sys))
@@ -46,32 +60,6 @@ end
     bad_sign = _test_interface("bad_sign", lines[1:2])
     set_direction_mapping!(bad_sign, Dict(IS.get_id(lines[1]) => 2))
     @test_throws ArgumentError add_component!(sys, bad_sign)
-end
-
-@testset "TransmissionInterface AreaInterchange rule" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    area1 = get_component(Area, sys, "1")
-    area2 = get_component(Area, sys, "2")
-    area3 = get_component(Area, sys, "3")
-    ai12 = AreaInterchange(; name = "interchange_a1_a2", available = true,
-        scheduled_transfer = 0.0, from_area = area1, to_area = area2,
-        flow_limits = (from_to = 100.0, to_from = 100.0), input_basis = u"CU")
-    ai13 = AreaInterchange(; name = "interchange_a1_a3", available = true,
-        scheduled_transfer = 0.0, from_area = area1, to_area = area3,
-        flow_limits = (from_to = 100.0, to_from = 100.0), input_basis = u"CU")
-    add_component!(sys, ai12)
-    add_component!(sys, ai13)
-    line = first(get_components(Line, sys))
-
-    add_component!(sys, _test_interface("area_level", [ai12, ai13]))
-    @test_throws ArgumentError add_component!(
-        sys,
-        _test_interface("mixed", [ai12, ai13, line]),
-    )
-
-    tx = get_component(TransmissionInterface, sys, "area_level")
-    @test_throws ArgumentError add_member!(sys, tx, line)
-    @test length(get_members(tx)) == 2
 end
 
 @testset "add_member!" begin
@@ -201,26 +189,6 @@ end
     @test !has_component(sys, TransmissionInterface, "dup")
 end
 
-@testset "AreaInterchange interface round trip" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    area1 = get_component(Area, sys, "1")
-    ai12 = AreaInterchange(; name = "ai12", available = true, scheduled_transfer = 0.0,
-        from_area = area1, to_area = get_component(Area, sys, "2"),
-        flow_limits = (from_to = 100.0, to_from = 100.0), input_basis = u"CU")
-    ai13 = AreaInterchange(; name = "ai13", available = true, scheduled_transfer = 0.0,
-        from_area = area1, to_area = get_component(Area, sys, "3"),
-        flow_limits = (from_to = 100.0, to_from = 100.0), input_basis = u"CU")
-    add_component!(sys, ai12)
-    add_component!(sys, ai13)
-    tx = _test_interface("area_level", [ai12, ai13])
-    set_direction_mapping!(tx, Dict(IS.get_id(ai13) => -1))
-    add_component!(sys, tx)
-    sys2 = roundtrip_system(sys; form = :document)
-    tx2 = get_component(TransmissionInterface, sys2, "area_level")
-    @test Set(get_name.(get_members(tx2))) == Set(["ai12", "ai13"])
-    @test get_direction_mapping(tx2) == Dict(IS.get_id(ai13) => -1)
-end
-
 @testset "A policy takes no CU time series" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     tx = _test_interface("ts", collect(get_components(Line, sys))[1:1])
@@ -292,4 +260,36 @@ end
     set_direction_mapping!(tx, Dict(IS.get_id(line) => -1))
     add_component!(sys, tx)
     @test_throws ArgumentError PowerSystems._direction_mapping_to_names(tx)
+end
+
+@testset "An interface does not hold an AreaInterchange" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    ai12 = _test_interchange!(sys, "ai12", "1", "2")
+    line = first(get_components(Line, sys))
+    @test_throws r"cannot hold.*ai12" add_component!(
+        sys, _test_interface("over_ai", [ai12]))
+    tx = _test_interface("lines", [line])
+    add_component!(sys, tx)
+    @test_throws r"cannot hold.*ai12" add_member!(sys, tx, ai12)
+    @test get_members(tx) == [line]
+end
+
+@testset "An outage does not monitor an AreaInterchange" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    ai12 = _test_interchange!(sys, "ai12", "1", "2")
+    line = first(get_components(Line, sys))
+    @test_throws r"cannot monitor.*ai12" FixedForcedOutage(;
+        outage_status = 1.0,
+        monitored_components = [ai12],
+    )
+    outage = FixedForcedOutage(;
+        outage_status = 1.0,
+        monitored_components = [IS.get_id(ai12)],
+    )
+    @test_throws r"cannot monitor.*ai12" add_supplemental_attribute!(sys, line, outage)
+    refs = PSY.OpenAPIRefs(100.0)
+    refs[1] = ai12
+    refs[2] = line
+    @test PSY._monitored_component_uuids(refs, [2]) == [IS.get_id(line)]
+    @test_throws r"cannot monitor.*ai12" PSY._monitored_component_uuids(refs, [1])
 end
