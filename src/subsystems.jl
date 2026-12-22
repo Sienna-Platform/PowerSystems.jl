@@ -248,6 +248,20 @@ function _check_policy_member_consistency(sys::System, policy::OperationalPolicy
     return
 end
 
+# An area can be in more subsystems than the limit, as for an `AreaInterchange`.
+function _check_policy_member_consistency(sys::System, limit::NetInterchangeLimit)
+    for area in get_areas(limit)
+        _check_subsystem_assignments(
+            sys,
+            limit,
+            area,
+            "A NetInterchangeLimit must be assigned to a subset of the subsystems of its areas.";
+            symmetric_diff = false,
+        )
+    end
+    return
+end
+
 function _check_subsystem_assignments(
     sys::System,
     component1::Component,

@@ -420,6 +420,7 @@ export set_deployed_fraction!
 export get_contributing_services
 export set_contributing_services!
 export TransmissionInterface
+export NetInterchangeLimit
 
 export AngleUnits
 export ACBusTypes

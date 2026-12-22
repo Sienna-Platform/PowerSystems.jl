@@ -178,6 +178,10 @@ const DOCUMENT_PLAN = [
         po_type = PO.TransmissionInterface, psy_type = TransmissionInterface,
         key = "TransmissionInterface", addable = true,
     ),
+    (
+        po_type = PO.NetInterchangeLimit, psy_type = NetInterchangeLimit,
+        key = "NetInterchangeLimit", addable = true,
+    ),
     # After the reserves it regulates; membership arrives as service_associations rows.
     (po_type = PO.AGC, psy_type = AGC, key = "AGC", addable = true),
     # Hub membership (member buses) arrives as trading_hub_associations rows, the same

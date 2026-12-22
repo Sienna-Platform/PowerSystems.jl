@@ -1,8 +1,8 @@
 """
 An operational policy is a non-physical component that states a rule the operation
 must obey. It mostly adds constraints over decision variables that other models
-create. It owns its member components. [`TransmissionInterface`](@ref) is the
-first subtype.
+create. It owns its member components. [`TransmissionInterface`](@ref) and
+[`NetInterchangeLimit`](@ref) are the subtypes.
 """
 abstract type OperationalPolicy <: Component end
 

@@ -1126,11 +1126,12 @@ Get the component by integer id.
 IS.get_component(sys::System, id::Int) = IS.get_component(sys.data, id)
 
 """
-Assign a new id to a component, updating every reference to its old one. A member of an
-[`OperationalPolicy`](@ref) keeps its id, because its policy refers to it by id.
+Assign a new id to a component, updating every reference to its old one. A member of a
+[`TransmissionInterface`](@ref) keeps its id, because the `direction_mapping` of the
+interface refers to it by id.
 """
 function IS.assign_new_id!(sys::System, component::Component)
-    for policy in get_components(OperationalPolicy, sys)
+    for policy in get_components(TransmissionInterface, sys)
         if has_member(policy, component)
             throw(
                 ArgumentError(
@@ -2392,6 +2393,7 @@ function check_component_removal(sys::System, area::Area)
             )
         end
     end
+    _check_policy_membership(sys, area)
     _check_vp_settlement_removal(sys, area)
     return
 end
@@ -2447,16 +2449,21 @@ function check_component_removal(sys::System, hub::TradingHub)
     return
 end
 
-function check_component_removal(sys::System, branch::Branch)
+function _check_policy_membership(sys::System, component::Component)
     for policy in get_components(OperationalPolicy, sys)
-        if has_member(policy, branch)
+        if has_member(policy, component)
             throw(
                 ArgumentError(
-                    "$(summary(branch)) cannot be removed while it is a member of $(summary(policy))",
+                    "$(summary(component)) cannot be removed while it is a member of $(summary(policy))",
                 ),
             )
         end
     end
+    return
+end
+
+function check_component_removal(sys::System, branch::Branch)
+    _check_policy_membership(sys, branch)
     return
 end
 
@@ -2477,6 +2484,24 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
     arc = get_arc(branch)
     throw_if_not_attached(get_from(arc), sys)
     throw_if_not_attached(get_to(arc), sys)
+    return
+end
+
+function check_component_addition(sys::System, limit::NetInterchangeLimit; kwargs...)
+    areas = get_areas(limit)
+    if isempty(areas)
+        throw(ArgumentError("NetInterchangeLimit $(get_name(limit)) has no areas."))
+    end
+    for area in areas
+        throw_if_not_attached(area, sys)
+    end
+    if !allunique(IS.get_id.(areas))
+        throw(
+            ArgumentError(
+                "NetInterchangeLimit $(get_name(limit)) lists an area more than once.",
+            ),
+        )
+    end
     return
 end
 

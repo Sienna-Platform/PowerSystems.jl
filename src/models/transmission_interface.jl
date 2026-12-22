@@ -9,7 +9,7 @@ _check_interface_member(::TransmissionInterface, ::Branch) = nothing
 function _check_interface_member(tx::TransmissionInterface, interchange::AreaInterchange)
     throw(
         ArgumentError(
-            "TransmissionInterface $(get_name(tx)) cannot hold $(summary(interchange)).",
+            "TransmissionInterface $(get_name(tx)) cannot hold $(summary(interchange)). To limit the net interchange of areas, use a NetInterchangeLimit.",
         ),
     )
 end

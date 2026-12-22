@@ -201,6 +201,13 @@ function supports_services(::AreaInterchange)
     return true
 end
 
+"""
+    get_members(limit::NetInterchangeLimit)
+
+Return the areas of the group.
+"""
+get_members(limit::NetInterchangeLimit) = get_areas(limit)
+
 # supports_active_power overrides for types without controllable active power
 supports_active_power(::SynchronousCondenser) = false
 

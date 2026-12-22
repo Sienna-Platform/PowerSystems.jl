@@ -290,6 +290,68 @@
             "supertype": "OperationalPolicy"
         },
         {
+            "struct_name": "NetInterchangeLimit",
+            "docstring": "A limit on the net active power interchange of a group of [`Areas`](@ref Area): the total export of the group minus its total import. An exchange between two areas of the group does not count",
+            "fields": [
+                {
+                    "null_value": "init",
+                    "name": "name",
+                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
+                    "exclude_setter": true,
+                    "data_type": "String"
+                },
+                {
+                    "null_value": "false",
+                    "name": "available",
+                    "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "active_power_flow_limits",
+                    "comment": "Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "needs_conversion": true,
+                    "conversion_unit": ":mw"
+                },
+                {
+                    "name": "areas",
+                    "comment": "Areas in the group. The policy owns this list",
+                    "null_value": "Area[]",
+                    "data_type": "Vector{Area}"
+                },
+                {
+                    "name": "base_power",
+                    "comment": "System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA)",
+                    "null_value": "100.0",
+                    "data_type": "Float64",
+                    "default": "100.0",
+                    "exclude_getter": true,
+                    "exclude_setter": true,
+                    "valid_range": {
+                        "min": 0.0001,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ],
+            "supertype": "OperationalPolicy"
+        },
+        {
             "struct_name": "ACBus",
             "openapi_type": "ACBus",
             "docstring": "An AC bus",

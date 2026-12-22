@@ -142,6 +142,35 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::NaturalUnit)
     )
 end
 
+# ── NetInterchangeLimit ─────────────────────────────────────────────────────────
+
+function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    return PO.NetInterchangeLimit(;
+        id = component_id(refs, limit),
+        name = get_name(limit),
+        available = get_available(limit),
+        active_power_flow_limits = _minmax_po(get_active_power_flow_limits(limit, u"SU")),
+        area_ids = Int[component_id(refs, area) for area in get_areas(limit)],
+        base_power = get_base_power(refs),
+        power_units = _power_units_string(CU),
+    )
+end
+
+function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::NaturalUnit)
+    return PO.NetInterchangeLimit(;
+        id = component_id(refs, limit),
+        name = get_name(limit),
+        available = get_available(limit),
+        active_power_flow_limits = _minmax_po_scaled(
+            get_active_power_flow_limits(limit, u"SU"),
+            get_base_power(refs),
+        ),
+        area_ids = Int[component_id(refs, area) for area in get_areas(limit)],
+        base_power = get_base_power(refs),
+        power_units = _power_units_string(NU),
+    )
+end
+
 # ── Line ────────────────────────────────────────────────────────────────────────
 # `r`/`x`/`b`/`g` are pu on system base already (identity in both methods). `rating`/
 # `rating_b`/`rating_c` are pu on system base in PSY;
