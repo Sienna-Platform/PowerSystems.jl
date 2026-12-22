@@ -702,6 +702,7 @@ export get_max_reactive_power_unitful
 export get_max_shunt_current
 export get_max_shunt_current_unitful
 export get_max_supply
+export get_members
 export get_min_compounding_voltage
 export get_minimum_time
 export get_motor_technology
@@ -864,7 +865,6 @@ export get_trading_hubs
 export get_transition_time
 export get_travel_time
 export get_turbine_type
-export get_units
 export get_upstream_reservoirs
 export get_upstream_turbines
 export get_valve_position_limits
@@ -1423,6 +1423,7 @@ export set_max_impedance_reactive_power!
 export set_max_reactive_power!
 export set_max_shunt_current!
 export set_max_supply!
+export set_members!
 export set_min_compounding_voltage!
 export set_minimum_time!
 export set_motor_technology!
@@ -1558,7 +1559,6 @@ export set_trading_hubs!
 export set_transition_time!
 export set_travel_time!
 export set_turbine_type!
-export set_units!
 export set_upstream_reservoirs!
 export set_upstream_turbines!
 export set_valve_position_limits!

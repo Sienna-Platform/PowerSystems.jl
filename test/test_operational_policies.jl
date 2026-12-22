@@ -308,7 +308,8 @@ function _sys_with_exclusive_candidates()
     return sys, (thermal, multi_start, logical), load
 end
 
-_exclusive_set(name, units) = MutuallyExclusiveUnits(; name, available = true, units)
+_exclusive_set(name, members) =
+    MutuallyExclusiveUnits(; name, available = true, members)
 
 @testset "MutuallyExclusiveUnits" begin
     sys, units, load = _sys_with_exclusive_candidates()
@@ -370,16 +371,16 @@ end
         sys2 = roundtrip_system(sys; form = form)
         plant2 = get_component(MutuallyExclusiveUnits, sys2, "plant")
         pair2 = get_component(MutuallyExclusiveUnits, sys2, "pair")
-        @test get_name.(get_units(plant2)) == get_name.(get_units(plant))
-        @test get_name.(get_units(pair2)) == get_name.(get_units(pair))
+        @test get_name.(get_members(plant2)) == get_name.(get_members(plant))
+        @test get_name.(get_members(pair2)) == get_name.(get_members(pair))
         @test get_available(plant2) && !get_available(pair2)
         @test get_ext(plant2)["note"] == "cc"
-        @test first(get_units(plant2)) ===
+        @test first(get_members(plant2)) ===
               get_component(ThermalStandard, sys2, get_name(units[1]))
     end
 
     # The document import checks the members too.
-    push!(get_units(plant), load)
+    push!(get_members(plant), load)
     @test_throws r"cannot hold.*load" roundtrip_system(sys)
 end
 

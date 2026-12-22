@@ -2488,7 +2488,7 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
 end
 
 function check_component_addition(sys::System, set::MutuallyExclusiveUnits; kwargs...)
-    units = get_units(set)
+    units = get_members(set)
     if isempty(units)
         throw(ArgumentError("MutuallyExclusiveUnits $(get_name(set)) has no units."))
     end

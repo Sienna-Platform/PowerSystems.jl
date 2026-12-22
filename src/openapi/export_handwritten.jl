@@ -150,7 +150,7 @@ function to_openapi(set::MutuallyExclusiveUnits, refs::OpenAPIRefs, ::ComponentB
         id = component_id(refs, set),
         name = get_name(set),
         available = get_available(set),
-        unit_ids = Int[component_id(refs, unit) for unit in get_units(set)],
+        unit_ids = Int[component_id(refs, unit) for unit in get_members(set)],
     )
 end
 

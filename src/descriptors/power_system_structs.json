@@ -307,7 +307,7 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "units",
+                    "name": "members",
                     "comment": "Units in the set. The policy owns this list",
                     "null_value": "StaticInjection[]",
                     "data_type": "Vector{StaticInjection}"

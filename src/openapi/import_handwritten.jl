@@ -286,7 +286,7 @@ function from_openapi(po::PO.MutuallyExclusiveUnits, refs::OpenAPIRefs, ::Compon
     return MutuallyExclusiveUnits(;
         name = po.name,
         available = po.available,
-        units = StaticInjection[refs[id] for id in po.unit_ids],
+        members = StaticInjection[refs[id] for id in po.unit_ids],
     )
 end
 
