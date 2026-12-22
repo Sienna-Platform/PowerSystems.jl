@@ -454,6 +454,7 @@ end
         to_file(_file_io_fixture(), bundle)
         rm(joinpath(bundle, "time_series.h5"))
         @test_throws IS.DataFormatError from_file(bundle)
+        @test_throws "read_time_series_data = false" from_file(bundle)
     end
 end
 

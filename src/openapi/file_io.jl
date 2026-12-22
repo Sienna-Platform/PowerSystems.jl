@@ -64,7 +64,7 @@ has_time_series_data(sys::System) = !iszero(IS.get_num_time_series(sys.data))
 Warn when `sys` carries state a bare document cannot represent, so a round trip does not
 silently drop it.
 
-Called from both document forms and not from the archive, because the archive is the only
+Called from every document writer and not from the archive, because the archive is the only
 lossless one: [`SIENNA_EXTRAS_FILE`](@ref) carries what the document cannot. Frequency is in
 neither list — it is an optional field of the document itself, so every form keeps it.
 """
@@ -225,6 +225,40 @@ function to_file(
         )
     end
     @info "Serialized System to $path"
+    return nothing
+end
+
+"""
+$(TYPEDSIGNATURES)
+
+Write `dir/system.json` only, without the time series values of `sys`.
+
+The document keeps its time series association rows and names `$(TIME_SERIES_FILE)`, which is
+not written, so every time-series-backed cost keeps its key. Read it with
+`from_file(dir; read_time_series_data = false)`; a default [`from_file`](@ref) throws.
+
+Creates `dir` when it is absent, accepts an empty `dir`, and throws `ArgumentError` when `dir`
+is a file or holds anything. This is PowerSystems' method of
+`InfrastructureSystems.write_system_bundle`.
+"""
+function write_system_bundle(sys::System, dir::AbstractString)
+    if ispath(dir) && !(isdir(dir) && isempty(readdir(dir)))
+        throw(
+            ArgumentError(
+                "write_system_bundle: $dir is not an empty directory; a bundle is " *
+                "written into an absent or empty directory",
+            ),
+        )
+    end
+    _warn_on_document_data_loss(sys)
+    # Built before `dir` is created, so a failed export leaves the filesystem untouched.
+    doc = to_openapi(
+        sys;
+        time_series_storage_path = joinpath(dir, TIME_SERIES_FILE),
+        write_time_series_data = false,
+    )
+    mkpath(dir)
+    PC.write_document(doc, joinpath(dir, SYSTEM_DOCUMENT_FILE))
     return nothing
 end
 
@@ -404,7 +438,8 @@ function _resolve_sidecar(named::AbstractString, dir::AbstractString)
         throw(
             IS.DataFormatError(
                 "the document names time_series_storage_file=\"$named\" but $path does " *
-                "not exist — refusing to build a System missing its time series",
+                "not exist — refusing to build a System missing its time series; pass " *
+                "read_time_series_data = false to load the System without them",
             ),
         )
     end

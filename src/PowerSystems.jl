@@ -758,6 +758,7 @@ export from_openapi
 export to_openapi
 export from_file
 export to_file
+export write_system_bundle
 
 #################################################################################
 # Imports
@@ -840,6 +841,7 @@ import InfrastructureSystems:
     DataSource,
     from_openapi,
     to_openapi,
+    write_system_bundle,
     get_geo_json,
     get_organization,
     get_retrieved_at,
