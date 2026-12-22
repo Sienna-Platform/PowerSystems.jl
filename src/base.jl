@@ -2751,8 +2751,9 @@ _fetch_match_fn(match_fn::Function) = match_fn
 _fetch_match_fn(::Nothing) = IS.isequivalent
 
 # `out_of_area_loads` closes a cycle (load → bus → area → out_of_area_loads → load), so the
-# default method would recurse forever. Compare those loads by name (or id); every other
-# field still goes through the default method.
+# default method would recurse forever. Compare those loads by type and name (or id), since
+# names are unique only within a concrete type; every other field still goes through the
+# default method.
 function IS.compare_values(
     match_fn::Union{Function, Nothing},
     x::Area,
@@ -2772,8 +2773,8 @@ function IS.compare_values(
     :out_of_area_loads in exclude && return match
 
     identity_fn = compare_ids ? IS.get_id : get_name
-    loads1 = identity_fn.(get_out_of_area_loads(x))
-    loads2 = identity_fn.(get_out_of_area_loads(y))
+    loads1 = [(typeof(l), identity_fn(l)) for l in get_out_of_area_loads(x)]
+    loads2 = [(typeof(l), identity_fn(l)) for l in get_out_of_area_loads(y)]
     if !IS.compare_values(match_fn, loads1, loads2)
         @error "values do not match" Area :out_of_area_loads loads1 loads2
         match = false
