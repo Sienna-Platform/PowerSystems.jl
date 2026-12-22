@@ -38,7 +38,7 @@ bus = ACBus(; input_basis = u"CU",
 )
 add_component!(sys, bus)
 gen = ThermalStandard(;
-    name = "107_CC_1", available = true, status = true, bus = bus,
+    name = "107_CC_1", available = true, status = OperationalStates.ONLINE, bus = bus,
     active_power_setpoint = 1.0, reactive_power_setpoint = 0.0, rating = 2.5,
     active_power_limits = (min = 0.0, max = 2.5),
     reactive_power_limits = (min = -1.0, max = 1.0),
@@ -115,4 +115,18 @@ rm(bundle; recursive = true); #hide
 rm("mysystem.json");
 rm("mysystem.h5"; force = true); #hide
 rm("mysystem.sns"); #hide
+```
+
+## Write and read a bundle without time series
+
+[`write_system_bundle`](@ref) writes `system.json` only.
+The document keeps the time series association rows, so time-series-backed costs keep their keys.
+It names `time_series.h5`, which is absent, so a default `from_file` throws.
+`from_file(dir; read_time_series_data = false)` loads it, and reading or adding time series on that `System` throws.
+
+```@repl serialize_data
+write_system_bundle(sys, "mysystem_no_ts")
+readdir("mysystem_no_ts")
+sys5 = from_file("mysystem_no_ts"; read_time_series_data = false)
+rm("mysystem_no_ts"; recursive = true); #hide
 ```

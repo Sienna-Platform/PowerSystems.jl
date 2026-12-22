@@ -340,17 +340,30 @@ a working location first, **and rejects every later write to the time series sto
 enforced mode, not only an I/O shortcut. `name`, `description` and `frequency` name document
 fields, and a value passed here outranks the document's.
 
+`read_time_series_data = false` loads any form without its time series, including the one
+[`write_system_bundle`](@ref) writes. Every time-series-backed cost keeps its key, and the
+`System` refuses every time series add, remove and read. A `$(SYSTEM_ARCHIVE_EXTENSION)`
+archive's extraction is removed.
+
 `system_kwargs` pass through to the `System` being built (`time_series_in_memory`,
 `time_series_directory`, `runchecks`, ...).
 """
-function from_file(path::AbstractString; system_kwargs...)
+function from_file(
+    path::AbstractString;
+    read_time_series_data::Bool = true,
+    system_kwargs...,
+)
     ext = lowercase(splitext(path)[2])
     if ext == SYSTEM_ARCHIVE_EXTENSION
-        return _from_archive(path; system_kwargs...)
+        return _from_archive(path; read_time_series_data, system_kwargs...)
     elseif ext == ".json"
-        return _read_bundle(path; system_kwargs...)
+        return _read_bundle(path; read_time_series_data, system_kwargs...)
     elseif isempty(ext)
-        return _read_bundle(joinpath(path, SYSTEM_DOCUMENT_FILE); system_kwargs...)
+        return _read_bundle(
+            joinpath(path, SYSTEM_DOCUMENT_FILE);
+            read_time_series_data,
+            system_kwargs...,
+        )
     else
         throw(
             IS.DataFormatError(
@@ -367,9 +380,14 @@ Unzip the archive under `time_series_directory` (so `/tmp` need not fit the `.h5
 
 A read-only store opens the extracted sidecar in place, so the sidecar outlives this call and
 only the consumed JSON members are removed here; otherwise the store has taken its own copy and
-the whole extraction is removed.
+the whole extraction is removed. With `read_time_series_data = false` nothing references the
+extraction, so it is always removed.
 """
-function _from_archive(path::AbstractString; system_kwargs...)
+function _from_archive(
+    path::AbstractString;
+    read_time_series_data::Bool,
+    system_kwargs...,
+)
     if !isfile(path)
         throw(IS.DataFormatError("$path is not a $(SYSTEM_ARCHIVE_EXTENSION) archive file"))
     end
@@ -378,12 +396,16 @@ function _from_archive(path::AbstractString; system_kwargs...)
         get(ENV, IS.TIME_SERIES_DIRECTORY_ENV_VAR, tempdir()),
     )
     mkpath(tsdir)
-    if !get(system_kwargs, :time_series_read_only, false)
-        return mktempdir(dir -> _read_archive(path, dir; system_kwargs...), tsdir)
+    keep_sidecar =
+        read_time_series_data && get(system_kwargs, :time_series_read_only, false)
+    if !keep_sidecar
+        return mktempdir(tsdir) do dir
+            _read_archive(path, dir; read_time_series_data, system_kwargs...)
+        end
     end
     dir = mktempdir(tsdir)
     sys = try
-        _read_archive(path, dir; system_kwargs...)
+        _read_archive(path, dir; read_time_series_data, system_kwargs...)
     catch
         rm(dir; recursive = true, force = true)
         rethrow()
@@ -394,15 +416,29 @@ function _from_archive(path::AbstractString; system_kwargs...)
     return sys
 end
 
-function _read_archive(path::AbstractString, dir::AbstractString; system_kwargs...)
+function _read_archive(
+    path::AbstractString,
+    dir::AbstractString;
+    read_time_series_data::Bool,
+    system_kwargs...,
+)
     IS.extract_sienna_archive(path; directory = dir)
-    sys = _read_bundle(joinpath(dir, SYSTEM_DOCUMENT_FILE); system_kwargs...)
+    sys = _read_bundle(
+        joinpath(dir, SYSTEM_DOCUMENT_FILE);
+        read_time_series_data,
+        system_kwargs...,
+    )
     _load_sienna_extras!(sys, dir)
     return sys
 end
 
-"""Read the document at `document_path`, adopting the sidecar it names from beside it."""
-function _read_bundle(document_path::AbstractString; system_kwargs...)
+"""Read the document at `document_path`, adopting the sidecar it names from beside it unless
+`read_time_series_data` is `false`."""
+function _read_bundle(
+    document_path::AbstractString;
+    read_time_series_data::Bool = true,
+    system_kwargs...,
+)
     if !isfile(document_path)
         throw(IS.DataFormatError("$document_path is not a serialized System document"))
     end
@@ -411,10 +447,15 @@ function _read_bundle(document_path::AbstractString; system_kwargs...)
     if isempty(dir)
         dir = "."
     end
+    storage_path = nothing
+    if read_time_series_data
+        storage_path = _resolve_sidecar(doc, dir)
+    end
     return from_openapi(
         System,
         doc;
-        time_series_storage_path = _resolve_sidecar(doc, dir),
+        time_series_storage_path = storage_path,
+        read_time_series_data,
         system_kwargs...,
     )
 end

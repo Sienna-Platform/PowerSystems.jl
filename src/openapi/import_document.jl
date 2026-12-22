@@ -772,6 +772,33 @@ default. A caller's own `frequency` wins, being merged after this one.
 _frequency_kwarg(::Nothing) = (;)
 _frequency_kwarg(value) = (; frequency = Float64(value))
 
+"""Marks an import that reads no time series; it stands in for the sidecar path."""
+struct SkippedTimeSeries end
+
+"""
+Where an import finds its time series: `time_series_storage_path` as given (`nothing` when the
+document has no sidecar), or [`SkippedTimeSeries`](@ref) when `read_time_series_data` is
+`false`, which refuses a path.
+"""
+function _time_series_source(time_series_storage_path, read_time_series_data::Bool)
+    if read_time_series_data
+        return time_series_storage_path
+    end
+    _check_no_storage_path(time_series_storage_path)
+    return SkippedTimeSeries()
+end
+
+_check_no_storage_path(::Nothing) = nothing
+
+function _check_no_storage_path(path)
+    throw(
+        ArgumentError(
+            "from_openapi: read_time_series_data = false reads no time series, but " *
+            "time_series_storage_path = \"$path\" was given",
+        ),
+    )
+end
+
 """
 $(TYPEDSIGNATURES)
 
@@ -793,6 +820,11 @@ given — adopts the HDF5 sidecar as the System's own time series store.
 Time-series rows are reconciled against whatever the sidecar brought, by
 [`_load_time_series_associations!`](@ref).
 
+With `read_time_series_data = false` no sidecar is opened, and passing
+`time_series_storage_path` throws `ArgumentError`. The `System` is built on a time series
+manager that refuses every add, remove and read, and every time-series-backed cost keeps the
+key its document row names.
+
 Errors loudly, naming the offending type, id or field, rather than silently skipping
 malformed input.
 
@@ -813,21 +845,17 @@ function from_openapi(
     doc::PC.SystemDocument;
     base_power::Float64 = 100.0,
     time_series_storage_path = nothing,
+    read_time_series_data::Bool = true,
     system_kwargs...,
 )
     _check_no_unconverted_component_types(doc.components)
 
-    sys = _system_with_sidecar(base_power, doc, time_series_storage_path; system_kwargs...)
+    source = _time_series_source(time_series_storage_path, read_time_series_data)
+    sys = _system_with_sidecar(base_power, doc, source; system_kwargs...)
     # The store holds an open file handle; a failed import must close it, or the next open of
     # the same file is refused.
     try
-        _import_document!(
-            sys,
-            doc,
-            base_power,
-            time_series_storage_path,
-            keys(system_kwargs),
-        )
+        _import_document!(sys, doc, base_power, source, keys(system_kwargs))
     catch
         IS.close!(IS.get_data_store(sys.data))
         rethrow()
@@ -841,12 +869,12 @@ function _import_document!(
     sys::System,
     doc::PC.SystemDocument,
     base_power::Float64,
-    time_series_storage_path,
+    source,
     caller_keys,
 )
     _apply_document_metadata!(sys, doc, caller_keys)
 
-    resolver = _import_key_resolver(sys, doc, time_series_storage_path)
+    resolver = _import_key_resolver(sys, doc, source)
     _load_time_series_associations!(sys, doc, resolver)
     refs = OpenAPIRefs(base_power; key_resolver = resolver)
 
@@ -926,11 +954,15 @@ function _load_time_series_associations!(
 end
 
 """
-What resolves a cost's `association_id`: the adopted sidecar's store, or an empty
-[`DocumentKeyResolver`](@ref) when the document names no series at all.
+What resolves a cost's `association_id`: the adopted sidecar's store, the document's own rows
+when the import skips the time series, or an empty [`DocumentKeyResolver`](@ref) when the
+document names no series at all.
 """
 _import_key_resolver(sys::System, ::PC.SystemDocument, ::AbstractString) =
     StoreKeyResolver(IS.get_data_store(sys.data))
+
+_import_key_resolver(::System, doc::PC.SystemDocument, ::SkippedTimeSeries) =
+    DocumentKeyResolver(doc)
 
 function _import_key_resolver(::System, doc::PC.SystemDocument, ::Nothing)
     isempty(doc.time_series_associations) && return DocumentKeyResolver()
@@ -948,7 +980,9 @@ _catalog_is_authoritative(store) = !iszero(IS.get_num_time_series(store))
 
 """
 A `System` whose time series store is the document's InfraStore sidecar, adopted rather than
-replayed. Without a sidecar this is just `System(base_power; system_kwargs...)`.
+replayed. Without a sidecar this is just `System(base_power; system_kwargs...)`; for
+[`SkippedTimeSeries`](@ref) it is a `System` on an empty store that refuses every time series
+operation.
 
 `time_series_read_only` and `time_series_directory` are read from `system_kwargs` (and left in
 place for `System` itself) because they govern how the store is opened: a read-only open
@@ -959,14 +993,32 @@ are left as they are — `load_supplemental_attribute_associations!` reads them.
 function _system_with_sidecar(
     base_power,
     doc::PC.SystemDocument,
-    time_series_storage_path;
+    source;
     system_kwargs...,
 )
     # The document's own frequency first, the caller's keywords second, so an explicit
     # `frequency =` still wins. This is the only place it can be applied: `System` is
     # immutable and takes it at construction.
     kwargs = (; _frequency_kwarg(PC.get_frequency(doc))..., system_kwargs...)
-    isnothing(time_series_storage_path) && return System(base_power; kwargs...)
+    return _system_on_source(source, base_power; kwargs...)
+end
+
+_system_on_source(::Nothing, base_power; kwargs...) = System(base_power; kwargs...)
+
+function _system_on_source(::SkippedTimeSeries, base_power; kwargs...)
+    mgr = IS.TimeSeriesManager(;
+        in_memory = true,
+        read_only = true,
+        loaded_without_time_series = true,
+    )
+    return _system_on_manager(mgr, base_power; kwargs...)
+end
+
+function _system_on_source(
+    time_series_storage_path::AbstractString,
+    base_power;
+    kwargs...,
+)
     isfile(time_series_storage_path) || error(
         "from_openapi(System, doc): time_series_storage_path " *
         "\"$time_series_storage_path\" does not exist",
@@ -977,21 +1029,22 @@ function _system_with_sidecar(
         String(time_series_storage_path), directory, read_only,
     )
     try
-        return _system_on_store(store, read_only, base_power; kwargs...)
+        mgr = IS.TimeSeriesManager(; data_store = store, read_only = read_only)
+        return _system_on_manager(mgr, base_power; kwargs...)
     catch
         IS.close!(store)
         rethrow()
     end
 end
 
-function _system_on_store(store, read_only::Bool, base_power; kwargs...)
-    attribute_manager = IS.SupplementalAttributeManager(store)
+function _system_on_manager(mgr::IS.TimeSeriesManager, base_power; kwargs...)
+    attribute_manager = IS.SupplementalAttributeManager(IS.get_data_store(mgr))
     # Positional: IS's keyword `SystemData` constructor opens its own store and cannot adopt
     # one. `1` is `next_id`; every id in the document is set explicitly, and `assign_id!`
     # advances the counter past each one as components and attributes are adopted.
     data = IS.SystemData(
         IS.read_validation_descriptor(POWER_SYSTEM_STRUCT_DESCRIPTOR_FILE),
-        IS.TimeSeriesManager(; data_store = store, read_only = read_only),
+        mgr,
         1,
         Dict{String, Set{Int}}(),
         attribute_manager,
