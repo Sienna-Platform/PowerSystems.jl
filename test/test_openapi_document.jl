@@ -778,8 +778,12 @@ end
         set_commitment_mode!(unit, mode)
         add_component!(sys, unit)
     end
-    for units in (CU, NU)
-        sys2 = from_openapi(System, to_openapi(sys; units = units))
+    copies = [from_openapi(System, to_openapi(sys; units = units)) for units in (CU, NU)]
+    mktempdir() do dir
+        to_file(sys, dir; force = true)
+        push!(copies, from_file(dir))
+    end
+    for sys2 in copies
         for T in types, (name, (status, mode)) in expected
             unit = get_component(T, sys2, name)
             @test get_status(unit) == status

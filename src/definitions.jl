@@ -118,7 +118,7 @@ The operating state of a committable unit. Mutually exclusive.
 
 | Value      | Description                                    |
 |:---------- |:----------------------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed and can supply offline reserves |
+| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed if its commitment mode allows it, and it can supply offline reserves |
 | `ONLINE`   | Synchronized and able to produce                |
 | `STARTUP`  | In its start-up sequence                        |
 | `SHUTDOWN` | In its shut-down sequence                       |

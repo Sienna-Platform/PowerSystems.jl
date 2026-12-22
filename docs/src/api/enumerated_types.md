@@ -118,13 +118,13 @@ Each committable [`ThermalGen`](@ref) generator, as well as [`HydroDispatch`](@r
 for `status::OperationalStates`, the operating state of the unit.
 `OperationalStates` values are mutually exclusive:
 
-| Name       | Description                                                                                        |
-|:---------- |:-------------------------------------------------------------------------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed and can supply offline reserves |
-| `ONLINE`   | Synchronized and able to produce                                                                   |
-| `STARTUP`  | In its start-up sequence                                                                           |
-| `SHUTDOWN` | In its shut-down sequence                                                                          |
-| `OUT`      | Out of service: no power and no reserves, whatever its commitment mode                             |
+| Name       | Description                                                                                                                             |
+|:---------- |:--------------------------------------------------------------------------------------------------------------------------------------- |
+| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed if its commitment mode allows it, and it can supply offline reserves |
+| `ONLINE`   | Synchronized and able to produce                                                                                                        |
+| `STARTUP`  | In its start-up sequence                                                                                                                |
+| `SHUTDOWN` | In its shut-down sequence                                                                                                               |
+| `OUT`      | Out of service: no power and no reserves, whatever its commitment mode                                                                  |
 
 The `status` field is the state before the first time step, so `OUT` there means that the unit
 starts off; it does not keep the unit out. A `status` time series with `OUT` steps does that.
