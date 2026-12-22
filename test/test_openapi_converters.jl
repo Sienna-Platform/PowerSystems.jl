@@ -216,11 +216,14 @@ end
         base_power = 100.0,
         power_units = PSY.IC.UnitSystem("COMPONENT_BASE"),
     )
-    tx_du = PSY.from_openapi(tx_po_du, refs, CU)
+    tx_du = @test_logs (:warn, r"violation_penalty") match_mode = :any PSY.from_openapi(
+        tx_po_du,
+        refs,
+        CU,
+    )
+    @test isempty(get_direction_mapping(tx_du))
     add_component!(System(100.0), tx_du)
     @test get_active_power_flow_limits(tx_du, u"SU") == (min = -10.0, max = 10.0)
-    @test get_violation_penalty(tx_du) == 5000.0
-    @test get_direction_mapping(tx_du) == Dict("line1" => 1, "line2" => -1)
     @test get_base_power(tx_du) == 100.0
 
     tx_po_nu = PSY.PO.TransmissionInterface(;
@@ -233,7 +236,11 @@ end
         base_power = 100.0,
         power_units = PSY.IC.UnitSystem("NATURAL_UNITS"),
     )
-    tx_nu = PSY.from_openapi(tx_po_nu, refs, NU)
+    tx_nu = @test_logs (:warn, r"violation_penalty") match_mode = :any PSY.from_openapi(
+        tx_po_nu,
+        refs,
+        NU,
+    )
     add_component!(System(100.0), tx_nu)
     @test get_active_power_flow_limits(tx_nu, u"SU") == (min = -10.0, max = 10.0)
     @test get_base_power(tx_nu) == 100.0

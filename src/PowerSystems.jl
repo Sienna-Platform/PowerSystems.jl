@@ -387,6 +387,8 @@ export set_basis_and_energy_unit!
 
 export Service
 export MarketComponent
+export OperationalPolicy
+export get_members
 export MarketTransaction
 export TradingHub
 export VirtualParticipant
@@ -493,6 +495,8 @@ export clear_services!
 export get_services
 export has_service
 export add_trading_hub!
+export add_member!
+export remove_member!
 export has_trading_hub
 export remove_trading_hub!
 export clear_trading_hubs!
@@ -1056,6 +1060,7 @@ include("models/branches.jl")
 # Static types
 include("models/services.jl")
 include("models/market_components.jl")
+include("models/operational_policies.jl")
 include("models/reserves.jl")
 include("models/generation.jl")
 include("models/storage.jl")
@@ -1136,6 +1141,7 @@ include("emissions_data.jl")
 
 # Definitions of PowerSystem
 include("base.jl")
+include("models/transmission_interface.jl")
 include("time_series_units.jl")
 
 include("plant_attribute.jl")

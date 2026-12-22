@@ -478,6 +478,18 @@ function _export_service_associations(refs::OpenAPIRefs, sys::System)
             )
         end
     end
+    # The schema still carries interface membership as service rows.
+    for tx in get_components(TransmissionInterface, sys)
+        for branch in get_members(tx)
+            push!(
+                rows,
+                PO.ServiceAssociation(;
+                    service_id = component_id(refs, tx),
+                    entity_id = component_id(refs, branch),
+                ),
+            )
+        end
+    end
     return rows
 end
 

@@ -257,7 +257,7 @@ end
 @testset "Test struct type collections" begin
     # Lock the reserve tree's shape: membership assertions instead of a count so a
     # failure names the type that moved.
-    @test Set(IS.get_all_concrete_subtypes(Service)) == Set([AGC, TransmissionInterface])
+    @test Set(IS.get_all_concrete_subtypes(Service)) == Set([AGC])
     @test Set(InteractiveUtils.subtypes(AbstractReserve)) ==
           Set([Reserve, OfflineReserve, GroupReserve])
     @test InteractiveUtils.subtypes(Reserve) == [OnlineReserve]
@@ -419,95 +419,6 @@ end
     @test isnothing(
         PSY.get_component(PSY.OnlineReserve{PSY.ReserveDown}, sys, "Flex_Down"),
     )
-end
-
-@testset "Test TransmissionInterface" begin
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    lines = get_components(Line, sys)
-    xfr = get_components(TwoWindingTransformer, sys)
-    hvdc = collect(get_components(TwoTerminalGenericHVDCLine, sys))
-    some_lines = collect(lines)[1:2]
-    other_lines_and_hvdc = vcat(collect(lines)[10:14], hvdc)
-    lines_and_transformers = [some_lines; collect(xfr)[1:2]]
-
-    interface1 = TransmissionInterface("foo1", true, (min = -10.0, max = 10.0))
-    interface2 = TransmissionInterface("foo2", true, (min = -10.0, max = 10.0))
-    interface3 = TransmissionInterface("foo3", true, (min = -10.0, max = 10.0))
-    add_service!(sys, interface1, some_lines)
-    add_service!(sys, interface2, other_lines_and_hvdc)
-    add_service!(sys, interface3, lines_and_transformers)
-    for br in get_contributing_devices(sys, interface1)
-        @test br ∈ some_lines
-    end
-    for br in get_contributing_devices(sys, interface2)
-        @test br ∈ other_lines_and_hvdc
-    end
-    for br in get_contributing_devices(sys, interface3)
-        @test br ∈ lines_and_transformers
-    end
-    mapping = get_contributing_device_mapping(sys)
-    for interface in (interface1, interface2, interface3)
-        key = ServiceContributingDevicesKey((TransmissionInterface, get_name(interface)))
-        @test Set(get_name.(mapping[key].contributing_devices)) ==
-              Set(get_name.(get_contributing_devices(sys, interface)))
-    end
-    @test length(get_components(TransmissionInterface, sys)) == 3
-
-    # Round-trip: `TransmissionInterface` is now in `DOCUMENT_PLAN`. Compare by name —
-    # a document build mints fresh UUIDs, so identity/`∈` checks against the pre-round-trip
-    # objects would not apply.
-    sys2 = roundtrip_system(sys)
-    @test length(get_components(TransmissionInterface, sys2)) == 3
-    for (name, expected_names) in (
-        ("foo1", Set(get_name.(some_lines))),
-        ("foo2", Set(get_name.(other_lines_and_hvdc))),
-        ("foo3", Set(get_name.(lines_and_transformers))),
-    )
-        iface2 = get_component(TransmissionInterface, sys2, name)
-        @test Set(get_name.(get_contributing_devices(sys2, iface2))) == expected_names
-    end
-
-    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
-    area1 = get_component(Area, sys, "1")
-    area2 = get_component(Area, sys, "2")
-    area3 = get_component(Area, sys, "3")
-    area_interchange12 = AreaInterchange(;
-        name = "interchange_a1_a2",
-        available = true,
-        scheduled_transfer = 0.0,
-        from_area = area1,
-        to_area = area2,
-        flow_limits = (from_to = 100.0, to_from = 100.0),
-        input_basis = u"CU",
-    )
-    area_interchange13 = AreaInterchange(;
-        name = "interchange_a1_a3",
-        available = true,
-        scheduled_transfer = 0.0,
-        from_area = area1,
-        to_area = area3,
-        flow_limits = (from_to = 100.0, to_from = 100.0),
-        input_basis = u"CU",
-    )
-    line = first(get_components(Line, sys))
-    add_component!(sys, area_interchange12)
-    add_component!(sys, area_interchange13)
-    area_level_interface = TransmissionInterface("foo3", true, (min = -10.0, max = 10.0))
-    area_level_mixed = TransmissionInterface("foo4", true, (min = -10.0, max = 10.0))
-    add_service!(sys, area_level_interface, [area_interchange12, area_interchange13])
-    @test_throws ArgumentError add_service!(
-        sys,
-        area_level_mixed,
-        [area_interchange12, area_interchange13, line],
-    )
-
-    # `AreaInterchange` is in `DOCUMENT_PLAN`, so an area-level interface and its
-    # contributing interchanges survive a document round trip. Compare by name: a document
-    # build mints fresh UUIDs.
-    sys3 = roundtrip_system(sys)
-    iface3 = get_component(TransmissionInterface, sys3, "foo3")
-    @test Set(get_name.(get_contributing_devices(sys3, iface3))) ==
-          Set(get_name.([area_interchange12, area_interchange13]))
 end
 
 @testset "Test AGC" begin

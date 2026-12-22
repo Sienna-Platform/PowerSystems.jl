@@ -301,11 +301,8 @@ function from_subsystem(sys::System, subsystem::AbstractString; runchecks = true
     new_sys = deepcopy(sys)
     filter_components_by_subsystem!(new_sys, subsystem; runchecks = runchecks)
 
-    # Regenerate both identities so the derived system does not alias the filtered one.
+    # A component id never changes. Only the derived system takes a new identity.
     assign_new_uuid!(new_sys)
-    for component in get_components(Component, new_sys)
-        IS.assign_new_id!(new_sys, component)
-    end
 
     return new_sys
 end
@@ -319,11 +316,13 @@ function filter_components_by_subsystem!(
     runchecks = true,
 )
     component_ids = get_component_ids(sys, subsystem)
-    for component in get_components(Component, sys)
-        if !in(IS.get_id(component), component_ids)
-            remove_component!(sys, component)
-        end
-    end
+    _remove_components!(
+        sys,
+        [
+            c for c in get_components(Component, sys) if
+                  !in(IS.get_id(c), component_ids)
+        ],
+    )
 
     for component in IS.get_masked_components(Component, sys.data)
         if !in(IS.get_id(component), component_ids)
@@ -651,26 +650,6 @@ function _add_service!(
     end
 end
 
-function _validate_types_for_interface(sys::System, contributing_devices)
-    device_types = Set{DataType}()
-    for device in contributing_devices
-        device_type = typeof(device)
-        if !(device_type <: Branch)
-            throw(ArgumentError("contributing_devices must be of type Branch"))
-        end
-        push!(device_types, device_type)
-        throw_if_not_attached(device, sys)
-    end
-    if length(device_types) > 1 && AreaInterchange in device_types
-        throw(
-            ArgumentError(
-                "contributing_devices can't mix AreaInterchange with other Branch types",
-            ),
-        )
-    end
-    return
-end
-
 function _validate_types_for_agc(contributing_devices)
     for device in contributing_devices
         device_type = typeof(device)
@@ -679,24 +658,6 @@ function _validate_types_for_agc(contributing_devices)
         end
     end
     return
-end
-
-function _add_service!(
-    sys::System,
-    service::TransmissionInterface,
-    contributing_devices;
-    skip_validation = false,
-    kwargs...,
-)
-    skip_validation = _validate_or_skip!(sys, service, skip_validation)
-    _validate_types_for_interface(sys, contributing_devices)
-    set_units_setting!(service, sys.base_power)
-    # Since this isn't atomic, order is important. Add to system before adding to devices.
-    IS.add_component!(sys.data, service; skip_validation = skip_validation, kwargs...)
-
-    for device in contributing_devices
-        add_service_internal!(device, service)
-    end
 end
 
 function _add_service!(
@@ -901,6 +862,18 @@ function clear_components!(sys::System)
     return IS.clear_components!(sys.data)
 end
 
+# A member cannot be removed while its policy holds it, so the policies go first.
+_removal_order(::OperationalPolicy) = 0
+_removal_order(::Component) = 1
+
+function _remove_components!(sys::System, components)
+    _check_policy_members(sys, Set{Int}(IS.get_id(c) for c in components))
+    for component in sort(components; by = _removal_order)
+        remove_component!(sys, component)
+    end
+    return
+end
+
 """
 Remove all components of type T from the system.
 
@@ -921,9 +894,7 @@ function remove_components!(sys::System, ::Type{T}) where {T <: Component}
     if isempty(components)
         throw(ArgumentError("component $T is not stored"))
     end
-    for component in components
-        remove_component!(sys, component)
-    end
+    _remove_components!(sys, components)
     return components
 end
 
@@ -936,9 +907,7 @@ function remove_components!(
     ::Type{T},
 ) where {T <: Component}
     components = collect(get_components(filter_func, T, sys))
-    for component in components
-        remove_component!(sys, component)
-    end
+    _remove_components!(sys, components)
     return components
 end
 
@@ -1161,9 +1130,21 @@ Get the component by integer id.
 IS.get_component(sys::System, id::Int) = IS.get_component(sys.data, id)
 
 """
-Assign a new id to a component, updating every reference to its old one.
+Assign a new id to a component, updating every reference to its old one. A member of an
+[`OperationalPolicy`](@ref) keeps its id, because its policy refers to it by id.
 """
-IS.assign_new_id!(sys::System, x::Component) = IS.assign_new_id!(sys.data, x)
+function IS.assign_new_id!(sys::System, component::Component)
+    for policy in get_components(OperationalPolicy, sys)
+        if has_member(policy, component)
+            throw(
+                ArgumentError(
+                    "$(summary(component)) is a member of $(summary(policy)). A member id cannot change.",
+                ),
+            )
+        end
+    end
+    return IS.assign_new_id!(sys.data, component)
+end
 
 function _get_components_by_name(abstract_types, data::IS.SystemData, name::AbstractString)
     _components = []
@@ -1222,14 +1203,6 @@ function get_contributing_devices(sys::System, service::T) where {T <: Service}
 end
 
 """
-Return a vector of devices contributing to the service.
-"""
-function get_contributing_devices(sys::System, service::TransmissionInterface)
-    throw_if_not_attached(service, sys)
-    return [x for x in get_components(Branch, sys) if has_service(x, service)]
-end
-
-"""
 Container associating a [`Service`](@ref) with the [`Device`](@ref) components that
 contribute to it.
 """
@@ -1264,11 +1237,6 @@ function _devices_by_service(sys::System)
     return index
 end
 
-# Whether `device` can contribute to `service`; only branches contribute to a transmission interface.
-_can_contribute(::Service, ::Device) = true
-_can_contribute(::TransmissionInterface, ::Device) = false
-_can_contribute(::TransmissionInterface, ::Branch) = true
-
 """
 Returns a ServiceContributingDevices object from a precomputed `_devices_by_service` index.
 """
@@ -1279,7 +1247,7 @@ function _get_contributing_devices(
     devices = get(index, IS.get_id(service), Device[])
     return ServiceContributingDevices(
         service,
-        filter(d -> _can_contribute(service, d), devices),
+        devices,
     )
 end
 
@@ -1912,6 +1880,7 @@ function _check_monitored_components(sys::System, outage::UnplannedOutage)
                 ),
             )
         end
+        _as_id(comp)
     end
     return
 end
@@ -2482,6 +2451,30 @@ function check_component_removal(sys::System, hub::TradingHub)
     return
 end
 
+# The policies in `ids` leave the system together with their members.
+function _check_policy_members(sys::System, ids::Set{Int})
+    for policy in get_components(OperationalPolicy, sys)
+        if IS.get_id(policy) in ids
+            continue
+        end
+        for member in get_members(policy)
+            if IS.get_id(member) in ids
+                throw(
+                    ArgumentError(
+                        "$(summary(member)) cannot be removed while it is a member of $(summary(policy))",
+                    ),
+                )
+            end
+        end
+    end
+    return
+end
+
+function check_component_removal(sys::System, branch::Branch)
+    _check_policy_members(sys, Set{Int}(IS.get_id(branch)))
+    return
+end
+
 """
 Refer to docstring for check_component_addition!
 """
@@ -2499,6 +2492,22 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
     arc = get_arc(branch)
     throw_if_not_attached(get_from(arc), sys)
     throw_if_not_attached(get_to(arc), sys)
+    return
+end
+
+function check_component_addition(sys::System, tx::TransmissionInterface; kwargs...)
+    for branch in get_branches(tx)
+        throw_if_not_attached(branch, sys)
+    end
+    if !allunique(IS.get_id.(get_branches(tx)))
+        throw(
+            ArgumentError(
+                "TransmissionInterface $(get_name(tx)) lists a member branch more than once.",
+            ),
+        )
+    end
+    _check_interface_members(tx, get_branches(tx))
+    _check_direction_mapping(tx)
     return
 end
 
@@ -2708,6 +2717,11 @@ function handle_component_removal!(sys::System, hub::TradingHub)
     for vp in get_components(VirtualParticipant, sys)
         _remove_trading_hub!(vp, hub)
     end
+end
+
+function handle_component_removal!(sys::System, policy::OperationalPolicy)
+    _handle_component_removal_common!(policy)
+    return
 end
 
 function handle_component_removal!(sys::System, value::T) where {T <: AggregationTopology}

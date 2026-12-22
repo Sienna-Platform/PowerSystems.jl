@@ -117,11 +117,12 @@ The field a CU series of quantity `q` on `owner` is a fraction of, or `nothing` 
 natural units only there. Only two things take CU: a device's power, a fraction of its
 `base_power`, and a battery's stored energy, a fraction of its `storage_capacity`.
 Everything else is natural units only: reservoirs (levels and flows alike), services,
-topology, and any owner without a `base_power` field.
+operational policies, topology, and any owner without a `base_power` field.
 """
 _per_unit_of(::T, q::Symbol) where {T <: Component} =
     _is_power(q) && hasfield(T, :base_power) ? :base_power : nothing
-_per_unit_of(::Union{Service, Topology, HydroReservoir}, ::Symbol) = nothing
+_per_unit_of(::Union{Service, Topology, HydroReservoir, OperationalPolicy}, ::Symbol) =
+    nothing
 _per_unit_of(::EnergyReservoirStorage, q::Symbol) =
     q === :Energy ? :storage_capacity : _is_power(q) ? :base_power : nothing
 

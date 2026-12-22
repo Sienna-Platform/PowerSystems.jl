@@ -521,6 +521,7 @@ export get_beta
 export get_bias
 export get_branch_id_control
 export get_branch_status
+export get_branches
 export get_bus
 export get_bus_control
 export get_buses
@@ -866,7 +867,6 @@ export get_upstream_reservoirs
 export get_upstream_turbines
 export get_valve_position_limits
 export get_vh_pnts
-export get_violation_penalty
 export get_vl_pnts
 export get_voltage
 export get_voltage_limits
@@ -1266,6 +1266,7 @@ export set_beta!
 export set_bias!
 export set_branch_id_control!
 export set_branch_status!
+export set_branches!
 export set_bus!
 export set_bus_control!
 export set_buses!
@@ -1559,7 +1560,6 @@ export set_upstream_reservoirs!
 export set_upstream_turbines!
 export set_valve_position_limits!
 export set_vh_pnts!
-export set_violation_penalty!
 export set_vl_pnts!
 export set_voltage!
 export set_voltage_limits!

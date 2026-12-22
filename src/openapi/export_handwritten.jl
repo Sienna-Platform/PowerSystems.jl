@@ -83,9 +83,33 @@ function to_openapi(lz::LoadZone, refs::OpenAPIRefs, ::NaturalUnit)
 end
 
 # ── TransmissionInterface ───────────────────────────────────────────────────────
-# `active_power_flow_limits` is discriminated by `power_units` like every other power-family
-# field, mirroring Area/LoadZone above. `violation_penalty`/`direction_mapping` have no
-# `conversion_unit` and pass through unconverted in both.
+# `active_power_flow_limits` is discriminated by `power_units`, mirroring Area/LoadZone
+# above. `direction_mapping` is written with member names as keys (ids in memory).
+
+function _direction_mapping_to_names(tx::TransmissionInterface)
+    members = Dict(IS.get_id(m) => m for m in get_branches(tx))
+    names = get_name.(get_branches(tx))
+    wire = Dict{String, Int64}()
+    for (id, direction) in get_direction_mapping(tx)
+        if !haskey(members, id)
+            throw(
+                ArgumentError(
+                    "TransmissionInterface $(get_name(tx)): direction_mapping names the id $(id), which is not the id of a member.",
+                ),
+            )
+        end
+        name = get_name(members[id])
+        if count(==(name), names) > 1
+            throw(
+                ArgumentError(
+                    "TransmissionInterface $(get_name(tx)): two member branches have the name $(name), so direction_mapping cannot be written with name keys.",
+                ),
+            )
+        end
+        wire[name] = direction
+    end
+    return wire
+end
 
 function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::ComponentBaseUnit)
     return PO.TransmissionInterface(;
@@ -93,9 +117,8 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::ComponentBas
         name = get_name(tx),
         available = get_available(tx),
         active_power_flow_limits = _minmax_po(get_active_power_flow_limits(tx, u"SU")),
-        violation_penalty = get_violation_penalty(tx),
         direction_mapping = PO.TransmissionInterfaceDirectionMapping(;
-            additional_properties = get_direction_mapping(tx),
+            additional_properties = _direction_mapping_to_names(tx),
         ),
         base_power = get_base_power(refs),
         power_units = _power_units_string(CU),
@@ -111,9 +134,8 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::NaturalUnit)
             get_active_power_flow_limits(tx, u"SU"),
             get_base_power(refs),
         ),
-        violation_penalty = get_violation_penalty(tx),
         direction_mapping = PO.TransmissionInterfaceDirectionMapping(;
-            additional_properties = get_direction_mapping(tx),
+            additional_properties = _direction_mapping_to_names(tx),
         ),
         base_power = get_base_power(refs),
         power_units = _power_units_string(NU),

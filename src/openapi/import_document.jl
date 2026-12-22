@@ -12,9 +12,9 @@ Topology first, then arcs and branches, then injectors, then reserves. `Transfor
 the one `addable = false` entry — a `DeviceParameter` embedded in `TwoWindingTransformer.circuit`
 or one of `ThreeWindingTransformer.{primary,secondary,tertiary}_circuit`, never a
 standalone System component, but still registered in `OpenAPIRefs` so the transformer
-that references it can resolve it. `TransmissionInterface` (a `Service`, membership
-carried by a `service_associations` row like the reserves) is placed after them for that
-reason, though it has no forward references of its own.
+that references it can resolve it.
+`TransmissionInterface` (an `OperationalPolicy`) is placed after them: its members come from
+`service_associations` rows and are set before the interface is added.
 """
 const DOCUMENT_PLAN = [
     (po_type = PO.Area, psy_type = Area, key = "Area", addable = true),
@@ -319,7 +319,56 @@ end
 # `sqlite_load.jl` is what routes a row here. The membership dispatch itself stays dispatch
 # rather than an `attribute_type` string comparison.
 
-"""Device contributing to a (non-group) reserve or `TransmissionInterface`: attach via
+_prepare_document_component!(::Any, ::Any, ::OpenAPIRefs, ::PC.SystemDocument) = nothing
+
+"""Turn the wire `direction_mapping` (member name => direction) into member id => direction."""
+function _direction_mapping_from_names(tx::TransmissionInterface, props::AbstractDict)
+    mapping = Dict{Int, Int}()
+    for (name, direction) in props
+        matches = [m for m in get_branches(tx) if get_name(m) == name]
+        if length(matches) != 1
+            throw(
+                ArgumentError(
+                    "TransmissionInterface $(get_name(tx)): direction_mapping key \"$(name)\" matches $(length(matches)) member branches. It must match exactly one.",
+                ),
+            )
+        end
+        mapping[IS.get_id(only(matches))] = direction
+    end
+    return mapping
+end
+
+"""Set the interface's members from its `service_associations` rows before the interface is
+added, so the addition check sees them. The rows are replayed later and skipped."""
+function _prepare_document_component!(
+    tx::TransmissionInterface,
+    po::PO.TransmissionInterface,
+    refs::OpenAPIRefs,
+    doc::PC.SystemDocument,
+)
+    members = Branch[]
+    for row in doc.service_associations
+        if Int(row.service_id) != Int(po.id)
+            continue
+        end
+        entity_id = Int(row.entity_id)
+        if !has_ref(refs, entity_id)
+            error(
+                "TransmissionInterface $(po.name): service_associations row names " *
+                "entity_id=$entity_id, which is not loaded before the interface",
+            )
+        end
+        push!(members, refs[entity_id])
+    end
+    set_branches!(tx, members)
+    set_direction_mapping!(
+        tx,
+        _direction_mapping_from_names(tx, po.direction_mapping.additional_properties),
+    )
+    return
+end
+
+"""Device contributing to a (non-group) reserve: attach via
 the System-aware 3-arg `add_service!`, which validates both sides are already attached."""
 _attach_service_membership!(entity::Device, service::Service, sys::System) =
     add_service!(entity, service, sys)
@@ -339,6 +388,9 @@ function _attach_service_membership!(entity::Reserve, agc::AGC, ::System)
     push!(get_reserves(agc), entity)
     return nothing
 end
+
+"""Branch row of a `TransmissionInterface`: `_prepare_document_component!` already attached it."""
+_attach_service_membership!(::Branch, ::TransmissionInterface, ::System) = nothing
 
 function _attach_service_membership!(entity, service, ::System)
     error(
@@ -396,6 +448,9 @@ end
 # signature uniformly; only the three `Outage` types read it, to resolve document-id
 # `monitored_components` into the UUIDs PSY stores.
 
+_monitored_id(component::Component) = IS.get_id(component)
+_monitored_id(interchange::AreaInterchange) = _throw_monitored_interchange(interchange)
+
 """Resolve document ids to UUIDs for an `Outage`'s `monitored_components`; an
 absent/omitted field means none declared and maps to an empty vector, matching the PSY
 constructors' own default — not an error to guard against."""
@@ -403,7 +458,7 @@ function _monitored_component_uuids(refs::OpenAPIRefs, ids::Union{Nothing, IC.Ab
     return Int[]
 end
 function _monitored_component_uuids(refs::OpenAPIRefs, ids)
-    return Int[IS.get_id(refs[Int(id)]) for id in ids]
+    return Int[_monitored_id(refs[Int(id)]) for id in ids]
 end
 
 function from_openapi(po::PO.EmissionsData, ::OpenAPIRefs)
@@ -861,6 +916,7 @@ function _import_document!(
         for (_po_type, psy_type, key, addable) in DOCUMENT_PLAN
             for po in PC.get_components(doc, key)
                 component = from_openapi(po, refs)
+                _prepare_document_component!(component, po, refs, doc)
                 extras = get(doc.ext, Int(po.id), nothing)
                 isnothing(extras) || _merge_doc_ext!(component, extras)
                 if addable

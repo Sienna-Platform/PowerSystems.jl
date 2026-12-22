@@ -252,18 +252,18 @@
                     "conversion_unit": ":mw"
                 },
                 {
-                    "name": "violation_penalty",
-                    "null_value": "0.0",
-                    "comment": "Penalty cost for violating the flow limits in the interface",
-                    "data_type": "Float64",
-                    "default": "INFINITE_COST"
+                    "name": "branches",
+                    "comment": "Member branches of the interface. The interface owns this list",
+                    "null_value": "Branch[]",
+                    "data_type": "Vector{Branch}",
+                    "default": "Branch[]"
                 },
                 {
                     "name": "direction_mapping",
-                    "comment": "Dictionary of the line `name`s in the interface and their direction of flow (1 or -1) relative to the flow of the interface",
-                    "null_value": "Dict{String, Int}()",
-                    "data_type": "Dict{String, Int}",
-                    "default": "Dict{String, Int}()"
+                    "comment": "Direction of flow (1 or -1) of each member branch, keyed by the component id of the branch, relative to the flow of the interface. A member branch that is not in this dictionary counts as 1",
+                    "null_value": "Dict{Int, Int}()",
+                    "data_type": "Dict{Int, Int}",
+                    "default": "Dict{Int, Int}()"
                 },
                 {
                     "name": "base_power",
@@ -287,7 +287,7 @@
                     "exclude_setter": true
                 }
             ],
-            "supertype": "Service"
+            "supertype": "OperationalPolicy"
         },
         {
             "struct_name": "ACBus",

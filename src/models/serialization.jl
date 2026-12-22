@@ -13,6 +13,7 @@ const _ENCODE_AS_ID = (
     Vector{HydroUnit},
     Vector{Device},
     Vector{ACBus},
+    Vector{Branch},
     Vector{TradingHub},
     Vector{ElectricLoad},
 )
