@@ -48,14 +48,17 @@ end
 
 @testset "write_system_bundle is the InfrastructureSystems hook" begin
     @test PSY.write_system_bundle === IS.write_system_bundle
-    @test parentmodule(which(IS.write_system_bundle, Tuple{System, String})) === PowerSystems
+    @test parentmodule(which(IS.write_system_bundle, Tuple{System, String})) ===
+          PowerSystems
 end
 
 const _BUNDLE_T0 = Dates.DateTime(2024, 1, 1)
 
-_cost_keys(sys, T, name) = get_time_series_keys(get_operation_cost(get_component(T, sys, name)))
+_cost_keys(sys, T, name) =
+    get_time_series_keys(get_operation_cost(get_component(T, sys, name)))
 
-_load_without_series(dir; kwargs...) = from_file(dir; read_time_series_data = false, kwargs...)
+_load_without_series(dir; kwargs...) =
+    from_file(dir; read_time_series_data = false, kwargs...)
 
 @testset "a bundle loaded without time series keeps every cost key" begin
     sys = _ts_cost_fixture()
@@ -120,7 +123,8 @@ end
         @test get_name(get_bus(gen)) == "b1"
         @test get_name(get_area(get_bus(gen))) == "a1"
         @test get_name(get_load_zone(get_bus(gen))) == "z1"
-        @test get_name.(collect(get_supplemental_attributes(EmissionsData, gen))) == ["g1_CO2"]
+        @test get_name.(collect(get_supplemental_attributes(EmissionsData, gen))) ==
+              ["g1_CO2"]
     end
 end
 
@@ -166,14 +170,18 @@ end
 
 @testset "a cost naming an association id with no row fails the load" begin
     sys = _ts_cost_fixture()
-    start_up = get_start_up(get_operation_cost(get_component(ThermalStandard, sys, "market_gen")))
+    start_up =
+        get_start_up(get_operation_cost(get_component(ThermalStandard, sys, "market_gen")))
     start_up_id = IS.get_association_id(start_up)
     mktempdir() do root
         dir = joinpath(root, "bundle")
         write_system_bundle(sys, dir)
         path = joinpath(dir, "system.json")
         raw = JSON.parsefile(path; dicttype = Dict{String, Any})
-        filter!(row -> row["association_id"] != start_up_id, raw["time_series_associations"])
+        filter!(
+            row -> row["association_id"] != start_up_id,
+            raw["time_series_associations"],
+        )
         write(path, JSON.json(raw))
         @test_throws ArgumentError _load_without_series(dir)
         @test_throws "association_id=$start_up_id" _load_without_series(dir)
@@ -182,14 +190,20 @@ end
 
 @testset "re-exporting a System loaded without time series" begin
     mktempdir() do root
-        write_system_bundle(_file_io_fixture(; with_time_series = false), joinpath(root, "static"))
+        write_system_bundle(
+            _file_io_fixture(; with_time_series = false),
+            joinpath(root, "static"),
+        )
         static = _load_without_series(joinpath(root, "static"))
         @test isnothing(write_system_bundle(static, joinpath(root, "static2")))
         @test readdir(joinpath(root, "static2")) == ["system.json"]
 
         write_system_bundle(_ts_cost_fixture(), joinpath(root, "ts"))
         with_costs = _load_without_series(joinpath(root, "ts"))
-        @test_throws IS.DataFormatError write_system_bundle(with_costs, joinpath(root, "ts2"))
+        @test_throws IS.DataFormatError write_system_bundle(
+            with_costs,
+            joinpath(root, "ts2"),
+        )
         @test !ispath(joinpath(root, "ts2"))
         @test_throws IS.DataFormatError to_file(with_costs, joinpath(root, "ts3"))
     end
@@ -198,7 +212,9 @@ end
 @testset "contract signatures" begin
     @test Base.kwarg_decl(which(from_file, Tuple{String})) ==
           [:read_time_series_data, Symbol("system_kwargs...")]
-    @test Base.kwarg_decl(which(from_openapi, Tuple{Type{System}, PSY.PC.SystemDocument})) ==
+    @test Base.kwarg_decl(
+        which(from_openapi, Tuple{Type{System}, PSY.PC.SystemDocument}),
+    ) ==
           [:base_power, :time_series_storage_path, :read_time_series_data,
-              Symbol("system_kwargs...")]
+        Symbol("system_kwargs...")]
 end
