@@ -7,47 +7,42 @@
 """Unwrap any `OpenAPI.jl` oneOf wrapper, whose sole `value` field holds the resolved
 variant chosen by the document's discriminator."""
 convert_cost(w::IC.OneOfAPIModel) = convert_cost(w.value)
-convert_cost(w::IC.OneOfAPIModel, store) = convert_cost(w.value, store)
+convert_cost(w::IC.OneOfAPIModel, resolver::TimeSeriesKeyResolver) =
+    convert_cost(w.value, resolver)
 
-# ── Ambient import store, for association-id-bearing costs reached below a GENERATED
+# ── Ambient key resolver, for association-id-bearing costs reached below a GENERATED
 # per-device `from_openapi` call site ────────────────────────────────────────────────
 # A generated `from_openapi(po::PO.<Device>, refs, unit)` (`src/generate_structs.jl`'s
 # `expr = "convert_cost(po.$po_name)::$bare"`) calls `convert_cost` with exactly one
 # positional argument, several frames above `MarketBidTimeSeriesCost`/a time-series-backed
-# `EnergyInputCurve`. Regenerating every device converter to thread a `store` through is out of
-# scope, so `from_openapi(::Type{System}, doc)` binds the adopted store here for the
-# duration of the component pass (`_with_import_store`), and the 1-arg `convert_cost`
-# overloads below pull it back out via `_current_import_store`. A hand-written converter
-# that already receives `refs` (e.g. `Source`) should call the explicit-`store` form
+# `EnergyInputCurve`. Regenerating every device converter to thread a key resolver through is
+# out of scope, so `from_openapi(::Type{System}, doc)` binds the import's resolver here for the
+# duration of the component pass (`_with_key_resolver`), and the 1-arg `convert_cost`
+# overloads below pull it back out via `_current_key_resolver`. A hand-written converter
+# that already receives `refs` (e.g. `Source`) should call the explicit-`resolver` form
 # instead — see `_convert_source_operation_cost`.
 #
-# The scope is PSY's own. IS used to keep one for `TimeSeriesKey` deserialization, but a
-# serialized key now carries its time series and element types alongside the id and
-# rebuilds itself without a catalog. Only this wire format still names a series by a bare
-# `association_id`, so only this import still needs a store to resolve one against.
-const _IMPORT_STORE = Base.ScopedValues.ScopedValue{IS.Store}()
+# The scope is PSY's own. A serialized `TimeSeriesKey` carries its time series and element
+# types alongside the id and rebuilds itself without a catalog. Only this wire format names a
+# series by a bare `association_id`, so only this import needs a key resolver.
+const _IMPORT_KEY_RESOLVER = Base.ScopedValues.ScopedValue{TimeSeriesKeyResolver}()
 
-"""The document names no series at all, so there is nothing to bind; a document that then
-names a time-series-backed cost fails in `_current_import_store`."""
-_with_import_store(f, ::Nothing) = f()
-
-"""Bind `store` for the duration of `f()`. `ScopedValue`-based, so a nested import and a task
+"""Bind `resolver` for the duration of `f()`. `ScopedValue`-based, so a nested import and a task
 spawned inside one both see the innermost binding."""
-_with_import_store(f, store::IS.Store) =
-    Base.ScopedValues.with(f, _IMPORT_STORE => store)
+_with_key_resolver(f, resolver::TimeSeriesKeyResolver) =
+    Base.ScopedValues.with(f, _IMPORT_KEY_RESOLVER => resolver)
 
-function _current_import_store()
-    store = Base.ScopedValues.get(_IMPORT_STORE)
-    isnothing(store) && error(
-        "convert_cost: the document names a time-series-backed cost, but no time series store is " *
-        "bound — either this ran outside an active from_openapi(System, doc) import, or " *
-        "the document describes no time series at all",
+function _current_key_resolver()
+    resolver = Base.ScopedValues.get(_IMPORT_KEY_RESOLVER)
+    isnothing(resolver) && error(
+        "convert_cost: the document names a time-series-backed cost, but no time series " *
+        "key resolver is bound — this ran outside an active from_openapi(System, doc) import",
     )
-    return something(store)
+    return something(resolver)
 end
 
 """Fallback: a PO type that carries no association id converts identically whether or not a
-store is available for this call."""
+key resolver is available for this call."""
 convert_cost(po, ::Any) = convert_cost(po)
 
 """A required PO field read as `nothing` is malformed input."""
@@ -141,45 +136,46 @@ _energy_input_type_from_wire(t::PC.EnergyInputType) =
 
 convert_cost(v::Real) = Float64(v)
 
-# ── Time-series FunctionData/ValueCurve — need the adopted store to resolve an
-# association_id to a TimeSeriesKey ────────────────────────────────────────────
+# ── Time-series FunctionData/ValueCurve — need a key resolver to turn an
+# association_id into a TimeSeriesKey ──────────────────────────────────────────
 
 """The `TimeSeriesKey` the wire type's required `association_id` names. `what` names the
 wire type for the error a missing id raises."""
-_function_data_key(fd, store, what::AbstractString) =
-    IS.get_time_series_key(store, _require(fd.association_id, "$what.association_id"))
+_function_data_key(fd, resolver::TimeSeriesKeyResolver, what::AbstractString) =
+    _resolve_time_series_key(resolver, _require(fd.association_id, "$what.association_id"))
 
-convert_cost(fd::IC.TimeSeriesLinearFunctionData, store) =
+convert_cost(fd::IC.TimeSeriesLinearFunctionData, resolver::TimeSeriesKeyResolver) =
     TimeSeriesFunctionData{LinearFunctionData}(
-        _function_data_key(fd, store, "TimeSeriesLinearFunctionData"),
+        _function_data_key(fd, resolver, "TimeSeriesLinearFunctionData"),
     )
 convert_cost(fd::IC.TimeSeriesLinearFunctionData) =
-    convert_cost(fd, _current_import_store())
+    convert_cost(fd, _current_key_resolver())
 
-convert_cost(fd::IC.TimeSeriesQuadraticFunctionData, store) =
+convert_cost(fd::IC.TimeSeriesQuadraticFunctionData, resolver::TimeSeriesKeyResolver) =
     TimeSeriesFunctionData{QuadraticFunctionData}(
-        _function_data_key(fd, store, "TimeSeriesQuadraticFunctionData"),
+        _function_data_key(fd, resolver, "TimeSeriesQuadraticFunctionData"),
     )
 convert_cost(fd::IC.TimeSeriesQuadraticFunctionData) =
-    convert_cost(fd, _current_import_store())
+    convert_cost(fd, _current_key_resolver())
 
-convert_cost(fd::IC.TimeSeriesPiecewiseLinearData, store) =
+convert_cost(fd::IC.TimeSeriesPiecewiseLinearData, resolver::TimeSeriesKeyResolver) =
     TimeSeriesFunctionData{PiecewiseLinearData}(
-        _function_data_key(fd, store, "TimeSeriesPiecewiseLinearData"),
+        _function_data_key(fd, resolver, "TimeSeriesPiecewiseLinearData"),
     )
 convert_cost(fd::IC.TimeSeriesPiecewiseLinearData) =
-    convert_cost(fd, _current_import_store())
+    convert_cost(fd, _current_key_resolver())
 
-convert_cost(fd::IC.TimeSeriesPiecewiseStepData, store) =
+convert_cost(fd::IC.TimeSeriesPiecewiseStepData, resolver::TimeSeriesKeyResolver) =
     TimeSeriesFunctionData{PiecewiseStepData}(
-        _function_data_key(fd, store, "TimeSeriesPiecewiseStepData"),
+        _function_data_key(fd, resolver, "TimeSeriesPiecewiseStepData"),
     )
-convert_cost(fd::IC.TimeSeriesPiecewiseStepData) = convert_cost(fd, _current_import_store())
+convert_cost(fd::IC.TimeSeriesPiecewiseStepData) = convert_cost(fd, _current_key_resolver())
 
 """`nothing`/`Absent` (the field was never on the wire) both stay `nothing`; a wire
-association id resolves against `store`."""
+association id resolves against `resolver`."""
 _resolve_optional_key(::Any, ::Union{Nothing, IC.Absent}) = nothing
-_resolve_optional_key(store, id::Integer) = IS.get_time_series_key(store, id)
+_resolve_optional_key(resolver::TimeSeriesKeyResolver, id::Integer) =
+    _resolve_time_series_key(resolver, id)
 
 """Wire representation of [`CurveStyles`](@ref): a plain integer (0/1), deliberately not
 the string-enum convention used elsewhere in the schemas - see `curve_style` on
@@ -210,28 +206,28 @@ function _curve_multistep_from_wire(id::Integer)
     return CurveMultiStep.Value(Int(id))
 end
 
-convert_cost(vc::PC.TimeSeriesInputOutputCurve, store) =
+convert_cost(vc::PC.TimeSeriesInputOutputCurve, resolver::TimeSeriesKeyResolver) =
     TimeSeriesInputOutputCurve(
-        convert_cost(vc.function_data, store),
+        convert_cost(vc.function_data, resolver),
         _optional_from_wire(vc.input_at_zero),
     )
-convert_cost(vc::PC.TimeSeriesInputOutputCurve) = convert_cost(vc, _current_import_store())
+convert_cost(vc::PC.TimeSeriesInputOutputCurve) = convert_cost(vc, _current_key_resolver())
 
-convert_cost(vc::PC.TimeSeriesIncrementalCurve, store) =
+convert_cost(vc::PC.TimeSeriesIncrementalCurve, resolver::TimeSeriesKeyResolver) =
     TimeSeriesIncrementalCurve(
-        convert_cost(vc.function_data, store),
-        _resolve_optional_key(store, vc.initial_input_association_id),
-        _resolve_optional_key(store, vc.input_at_zero_association_id),
+        convert_cost(vc.function_data, resolver),
+        _resolve_optional_key(resolver, vc.initial_input_association_id),
+        _resolve_optional_key(resolver, vc.input_at_zero_association_id),
     )
-convert_cost(vc::PC.TimeSeriesIncrementalCurve) = convert_cost(vc, _current_import_store())
+convert_cost(vc::PC.TimeSeriesIncrementalCurve) = convert_cost(vc, _current_key_resolver())
 
-convert_cost(vc::PC.TimeSeriesAverageRateCurve, store) =
+convert_cost(vc::PC.TimeSeriesAverageRateCurve, resolver::TimeSeriesKeyResolver) =
     TimeSeriesAverageRateCurve(
-        convert_cost(vc.function_data, store),
-        _resolve_optional_key(store, vc.initial_input_association_id),
-        _resolve_optional_key(store, vc.input_at_zero_association_id),
+        convert_cost(vc.function_data, resolver),
+        _resolve_optional_key(resolver, vc.initial_input_association_id),
+        _resolve_optional_key(resolver, vc.input_at_zero_association_id),
     )
-convert_cost(vc::PC.TimeSeriesAverageRateCurve) = convert_cost(vc, _current_import_store())
+convert_cost(vc::PC.TimeSeriesAverageRateCurve) = convert_cost(vc, _current_key_resolver())
 
 # ── ProductionVariableCostCurve: CostCurve / EnergyInputCurve ─────────────────────────
 
@@ -243,11 +239,11 @@ function convert_cost(c::PC.CostCurve)
     end
 end
 
-"""Store-aware form: `value_curve` may be time-series-backed (`MarketBidTimeSeriesCost`'s
+"""Resolver-aware form: `value_curve` may be time-series-backed (`MarketBidTimeSeriesCost`'s
 `incremental_offer_curves`/`decremental_offer_curves`, `ImportExportTimeSeriesCost`'s
 `import_offer_curves`/`export_offer_curves`)."""
-function convert_cost(c::PC.CostCurve, store)
-    value_curve = convert_cost(_require(c.value_curve, "CostCurve.value_curve"), store)
+function convert_cost(c::PC.CostCurve, resolver::TimeSeriesKeyResolver)
+    value_curve = convert_cost(_require(c.value_curve, "CostCurve.value_curve"), resolver)
     vom_cost = _vom_cost(c.vom_cost)
     return _with_power_units(c.power_units) do units
         CostCurve(; value_curve = value_curve, power_units = units, vom_cost = vom_cost)
@@ -299,11 +295,14 @@ _energy_input_units_to_wire(u::Unitful.Units) =
 _energy_input_cost_units_to_wire(u::Unitful.Units) =
     _energy_unit_to_wire(_ENERGY_INPUT_COST_UNIT_KEYS, u)
 
-"""Resolve the `energy_input_cost` choice. `store` is unused on the scalar branch, so a
+"""Resolve the `energy_input_cost` choice. The resolver is unused on the scalar branch, so a
 plain number converts with no active import at all."""
 _energy_input_cost_fields(::Any, cost::Float64) = (cost, nothing)
-_energy_input_cost_fields(store, ref::PC.ScalarTimeSeriesReference) =
-    (nothing, IS.get_time_series_key(store, ref.association_id))
+_energy_input_cost_fields(
+    resolver::TimeSeriesKeyResolver,
+    ref::PC.ScalarTimeSeriesReference,
+) =
+    (nothing, _resolve_time_series_key(resolver, ref.association_id))
 
 function _energy_input_curve(
     f::PC.EnergyInputCurve,
@@ -333,24 +332,24 @@ function _energy_input_curve(
     end
 end
 
-function convert_cost(f::PC.EnergyInputCurve, store)
+function convert_cost(f::PC.EnergyInputCurve, resolver::TimeSeriesKeyResolver)
     value_curve =
-        convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), store)
+        convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"), resolver)
     return _energy_input_curve(
         f,
         value_curve,
-        _energy_input_cost_fields(store, f.energy_input_cost.value),
+        _energy_input_cost_fields(resolver, f.energy_input_cost.value),
     )
 end
 
-"""Ambient form of `_energy_input_cost_fields`: the store is pulled only for a time series
+"""Ambient form of `_energy_input_cost_fields`: the resolver is pulled only for a time series
 reference."""
 _energy_input_cost_fields_ambient(cost::Float64) = (cost, nothing)
 _energy_input_cost_fields_ambient(ref::PC.ScalarTimeSeriesReference) =
-    (nothing, IS.get_time_series_key(_current_import_store(), ref.association_id))
+    (nothing, _resolve_time_series_key(_current_key_resolver(), ref.association_id))
 
-"""1-arg ambient form for callers with no `store` in hand (the generated per-device
-`from_openapi` methods, see `_current_import_store`). A scalar `energy_input_cost` with a
+"""1-arg ambient form for callers with no `resolver` in hand (the generated per-device
+`from_openapi` methods, see `_current_key_resolver`). A scalar `energy_input_cost` with a
 non-time-series value curve converts with no active import bound at all."""
 function convert_cost(f::PC.EnergyInputCurve)
     value_curve = convert_cost(_require(f.value_curve, "EnergyInputCurve.value_curve"))
@@ -501,20 +500,20 @@ end
 
 """
 Time-varying market bid. Mirrors `convert_cost(::PC.MarketBidCost)`: `ancillary_service_offers`
-is left empty here too. Needs `store` for `start_up` (a wire association id resolving to the
+is left empty here too. Needs `resolver` for `start_up` (a wire association id resolving to the
 `TimeSeriesKey` `MarketBidTimeSeriesCost.start_up` carries) and for the time-series-backed
 offer curves.
 """
-function convert_cost(po::PC.MarketBidTimeSeriesCost, store)
+function convert_cost(po::PC.MarketBidTimeSeriesCost, resolver::TimeSeriesKeyResolver)
     return MarketBidTimeSeriesCost(;
         minimum_energy_offer = convert_cost(
             _require(
                 po.minimum_energy_offer,
                 "MarketBidTimeSeriesCost.minimum_energy_offer",
-            ), store,
+            ), resolver,
         ),
-        start_up = IS.get_time_series_key(
-            store,
+        start_up = _resolve_time_series_key(
+            resolver,
             Int(
                 _require(
                     po.start_up_association_id,
@@ -523,21 +522,21 @@ function convert_cost(po::PC.MarketBidTimeSeriesCost, store)
             ),
         ),
         shut_down = convert_cost(
-            _require(po.shut_down, "MarketBidTimeSeriesCost.shut_down"), store,
+            _require(po.shut_down, "MarketBidTimeSeriesCost.shut_down"), resolver,
         ),
         incremental_offer_curves = convert_cost(
             _require(
                 po.incremental_offer_curves,
                 "MarketBidTimeSeriesCost.incremental_offer_curves",
             ),
-            store,
+            resolver,
         ),
         decremental_offer_curves = convert_cost(
             _require(
                 po.decremental_offer_curves,
                 "MarketBidTimeSeriesCost.decremental_offer_curves",
             ),
-            store,
+            resolver,
         ),
         incremental_slope = _require(
             po.incremental_slope, "MarketBidTimeSeriesCost.incremental_slope",
@@ -553,28 +552,32 @@ function convert_cost(po::PC.MarketBidTimeSeriesCost, store)
         ),
     )
 end
-convert_cost(po::PC.MarketBidTimeSeriesCost) = convert_cost(po, _current_import_store())
+convert_cost(po::PC.MarketBidTimeSeriesCost) = convert_cost(po, _current_key_resolver())
 
 """
 Time-varying import/export bids. Mirrors `convert_cost(::PC.ImportExportCost)`, except the
-offer curves are time-series-backed (need `store`). `energy_import_weekly_limit`/
+offer curves are time-series-backed (need `resolver`). `energy_import_weekly_limit`/
 `energy_export_weekly_limit` are MWh on both sides of the wire, so they need no scaling;
 `base_power` is accepted only to match `_convert_source_operation_cost`'s uniform dispatch
 across every admissible `Source.operation_cost` variant.
 """
-function convert_cost(po::PC.ImportExportTimeSeriesCost, store, _base_power::Real)
+function convert_cost(
+    po::PC.ImportExportTimeSeriesCost,
+    resolver::TimeSeriesKeyResolver,
+    _base_power::Real,
+)
     return ImportExportTimeSeriesCost(;
         import_offer_curves = convert_cost(
             _require(
                 po.import_offer_curves, "ImportExportTimeSeriesCost.import_offer_curves",
             ),
-            store,
+            resolver,
         ),
         export_offer_curves = convert_cost(
             _require(
                 po.export_offer_curves, "ImportExportTimeSeriesCost.export_offer_curves",
             ),
-            store,
+            resolver,
         ),
         energy_import_weekly_limit = _require(
             po.energy_import_weekly_limit,
@@ -591,16 +594,28 @@ end
 `Source.operation_cost` (`PO.SourceOperationCost`) is the one place `ImportExportCost`,
 `ImportExportTimeSeriesCost`, and `MarketBidTimeSeriesCost` are all admissible, and `Source`'s
 hand-written `from_openapi` (unlike a generated per-device converter) already receives `refs`,
-so it resolves both `store` and `base_power` up front and calls this rather than the ambient
+so it reads both `resolver` and `base_power` up front and calls this rather than the ambient
 1-arg path.
 """
-_convert_source_operation_cost(w::PO.SourceOperationCost, store, base_power::Real) =
-    _convert_source_operation_cost(w.value, store, base_power)
+_convert_source_operation_cost(
+    w::PO.SourceOperationCost,
+    resolver::TimeSeriesKeyResolver,
+    base_power::Real,
+) =
+    _convert_source_operation_cost(w.value, resolver, base_power)
 _convert_source_operation_cost(po::PC.ImportExportCost, ::Any, ::Real) = convert_cost(po)
-_convert_source_operation_cost(po::PC.MarketBidTimeSeriesCost, store, ::Real) =
-    convert_cost(po, store)
-_convert_source_operation_cost(po::PC.ImportExportTimeSeriesCost, store, base_power::Real) =
-    convert_cost(po, store, base_power)
+_convert_source_operation_cost(
+    po::PC.MarketBidTimeSeriesCost,
+    resolver::TimeSeriesKeyResolver,
+    ::Real,
+) =
+    convert_cost(po, resolver)
+_convert_source_operation_cost(
+    po::PC.ImportExportTimeSeriesCost,
+    resolver::TimeSeriesKeyResolver,
+    base_power::Real,
+) =
+    convert_cost(po, resolver, base_power)
 
 function convert_cost(po::PC.HydroReservoirCost)
     return HydroReservoirCost(;

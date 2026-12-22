@@ -427,7 +427,7 @@ end
         )
         assoc_id = IS.get_association_id(only(IS.list_time_series_metadata(store)))
 
-        fc = PSY._with_import_store(store) do
+        fc = PSY._with_key_resolver(PSY.StoreKeyResolver(store)) do
             PSY.convert_cost(
                 PSY.PC.EnergyInputCurve(;
                     energy_input_units = "MMBtu",
@@ -455,6 +455,45 @@ end
     finally
         IS.close!(store)
     end
+end
+
+@testset "key resolvers: document rows resolve the keys the store resolves" begin
+    sys = _ts_cost_fixture()
+    doc = to_openapi(
+        sys;
+        time_series_storage_path = joinpath(mktempdir(), "time_series.h5"),
+        write_time_series_data = false,
+    )
+    @test length(doc.time_series_associations) == 9
+    by_store = PSY.StoreKeyResolver(IS.get_data_store(sys.data))
+    by_rows = PSY.DocumentKeyResolver(doc)
+    ids = [PSY._unwrap_oneof(row).association_id for row in doc.time_series_associations]
+    @test length(unique(ids)) == 9
+    for id in ids
+        expected = PSY._resolve_time_series_key(by_store, id)
+        actual = PSY._resolve_time_series_key(by_rows, id)
+        @test typeof(actual) == typeof(expected)
+        @test IS.get_association_id(actual) == id
+    end
+    start_up =
+        get_start_up(get_operation_cost(get_component(ThermalStandard, sys, "market_gen")))
+    @test typeof(PSY._resolve_time_series_key(by_rows, IS.get_association_id(start_up))) ==
+          IS.TimeSeriesKey{IS.SingleTimeSeries{NTuple{3, Float64}}}
+
+    missing_id = maximum(ids) + 1
+    @test_throws ArgumentError PSY._resolve_time_series_key(by_rows, missing_id)
+    @test_throws "association_id=$missing_id" PSY._resolve_time_series_key(
+        by_rows,
+        missing_id,
+    )
+    @test_throws ArgumentError PSY._resolve_time_series_key(
+        PSY.DocumentKeyResolver(),
+        first(ids),
+    )
+
+    push!(doc.time_series_associations, first(doc.time_series_associations))
+    @test_throws IS.DataFormatError PSY.DocumentKeyResolver(doc)
+    @test_throws "association_id=$(first(ids))" PSY.DocumentKeyResolver(doc)
 end
 
 @testset "convert_cost: EnergyInputCurve/MarketBidTimeSeriesCost need a bound import store" begin
@@ -587,7 +626,7 @@ end
         @test static_wire.energy_export_weekly_limit == ts_wire.energy_export_weekly_limit
 
         # A wildly non-1.0 base_power must not perturb the round trip.
-        ts_round_tripped = PSY.convert_cost(ts_wire, store, 250.0)
+        ts_round_tripped = PSY.convert_cost(ts_wire, PSY.StoreKeyResolver(store), 250.0)
         @test get_energy_import_weekly_limit(ts_round_tripped) ==
               get_energy_import_weekly_limit(ts_cost)
         @test get_energy_export_weekly_limit(ts_round_tripped) ==

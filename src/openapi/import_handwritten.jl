@@ -1449,7 +1449,7 @@ function from_openapi(po::PO.Source, refs::OpenAPIRefs, ::ComponentBaseUnit)
         base_voltage = _or_default(po.base_voltage, nothing),
         remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
         operation_cost = _convert_source_operation_cost(
-            po.operation_cost, get_store(refs), get_base_power(refs),
+            po.operation_cost, get_key_resolver(refs), get_base_power(refs),
         )::OperationalCost,
         input_basis = u"CU",
     )
@@ -1475,7 +1475,7 @@ function from_openapi(po::PO.Source, refs::OpenAPIRefs, ::NaturalUnit)
         base_voltage = _or_default(po.base_voltage, nothing),
         remote_regulated_bus = resolve_ref(refs, po.remote_regulated_bus, ACBus),
         operation_cost = _convert_source_operation_cost(
-            po.operation_cost, get_store(refs), get_base_power(refs),
+            po.operation_cost, get_key_resolver(refs), get_base_power(refs),
         )::OperationalCost,
         input_basis = u"CU",
     )

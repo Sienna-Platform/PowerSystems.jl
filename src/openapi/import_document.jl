@@ -518,7 +518,10 @@ function _duct_firing_from_openapi(
         )
         duct_firing[unit_id] = DuctFiring(;
             active_power_limits = _from_wire(row.active_power_limits),
-            energy_input_curve = convert_cost(row.energy_input_curve, get_store(refs)),
+            energy_input_curve = convert_cost(
+                row.energy_input_curve,
+                get_key_resolver(refs),
+            ),
         )
     end
     return duct_firing
@@ -843,20 +846,20 @@ function _import_document!(
 )
     _apply_document_metadata!(sys, doc, caller_keys)
 
-    store = _import_store(sys, doc, time_series_storage_path)
-    _load_time_series_associations!(sys, doc, store)
-    refs = OpenAPIRefs(base_power; store = store)
+    resolver = _import_key_resolver(sys, doc, time_series_storage_path)
+    _load_time_series_associations!(sys, doc, resolver)
+    refs = OpenAPIRefs(base_power; key_resolver = resolver)
 
     # Bound for the whole component pass: a `MarketBidTimeSeriesCost`/time-series-backed
     # `EnergyInputCurve` reaches `convert_cost` several frames below a GENERATED per-device
     # `from_openapi` method (`src/generate_structs.jl`'s `expr = "convert_cost(po.$po_name)::$bare"`),
     # whose call site is fixed at one positional argument — regenerating every device
-    # converter to thread a store through is out of scope here. `_with_import_store` makes
-    # the adopted store reachable from there via `_current_import_store()` instead. Hand-written
-    # converters that DO receive `refs` (e.g. `Source`) resolve the store from `get_store(refs)`
+    # converter to thread a key resolver through is out of scope here. `_with_key_resolver`
+    # makes it reachable from there via `_current_key_resolver()` instead. Hand-written
+    # converters that DO receive `refs` (e.g. `Source`) read `get_key_resolver(refs)`
     # directly and never need this ambient path.
     attached = Set{Int}()
-    _with_import_store(store) do
+    _with_key_resolver(resolver) do
         _convert_dynamics!(refs, doc)
         for (_po_type, psy_type, key, addable) in DOCUMENT_PLAN
             for po in PC.get_components(doc, key)
@@ -899,12 +902,21 @@ form wrote it. An adopted sidecar's catalog is authoritative and is checked agai
 `PC.validate_time_series_catalog`.
 
 Runs before the component pass: a `MarketBidTimeSeriesCost` or time-series `EnergyInputCurve` resolves
-its `association_id` against the store while its owner is being built.
+its `association_id` through the key resolver while its owner is being built.
 """
-_load_time_series_associations!(::System, ::PC.SystemDocument, ::Nothing) = nothing
+_load_time_series_associations!(
+    ::System,
+    ::PC.SystemDocument,
+    ::DocumentKeyResolver,
+) = nothing
 
-function _load_time_series_associations!(sys::System, doc::PC.SystemDocument, store)
+function _load_time_series_associations!(
+    sys::System,
+    doc::PC.SystemDocument,
+    resolver::StoreKeyResolver,
+)
     isempty(doc.time_series_associations) && return nothing
+    store = resolver.store
     if _catalog_is_authoritative(store)
         catalog = IS.openapi_time_series_association_json(sys.data)
         return PC.validate_time_series_catalog(doc, catalog)
@@ -914,14 +926,14 @@ function _load_time_series_associations!(sys::System, doc::PC.SystemDocument, st
 end
 
 """
-The adopted sidecar's store, which resolves a cost's `association_id`, or `nothing` when the
-document names no series at all.
+What resolves a cost's `association_id`: the adopted sidecar's store, or an empty
+[`DocumentKeyResolver`](@ref) when the document names no series at all.
 """
-_import_store(sys::System, ::PC.SystemDocument, ::AbstractString) =
-    IS.get_data_store(sys.data)
+_import_key_resolver(sys::System, ::PC.SystemDocument, ::AbstractString) =
+    StoreKeyResolver(IS.get_data_store(sys.data))
 
-function _import_store(::System, doc::PC.SystemDocument, ::Nothing)
-    isempty(doc.time_series_associations) && return nothing
+function _import_key_resolver(::System, doc::PC.SystemDocument, ::Nothing)
+    isempty(doc.time_series_associations) && return DocumentKeyResolver()
     throw(
         IS.DataFormatError(
             "from_openapi: the document carries $(length(doc.time_series_associations)) " *
@@ -1000,7 +1012,7 @@ _ancillary_service_offer_ids(po_cost) = nothing
 """
 Resolve each imported `MarketBidCost`/`MarketBidTimeSeriesCost`'s `ancillary_service_offers`
 ids to the now-imported `Service` objects. `convert_cost(::PC.MarketBidCost)` and
-`convert_cost(::PC.MarketBidTimeSeriesCost, store)` both leave the vector empty because
+`convert_cost(::PC.MarketBidTimeSeriesCost, resolver)` both leave the vector empty because
 services may not exist yet when the carrying device converts; this runs after the full
 component pass. Errors on an unresolved id rather than dropping the offer.
 

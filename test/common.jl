@@ -520,3 +520,128 @@ function _attach_linear_forecast(sys, component, name)
     )
     return add_time_series!(sys, component, fcst)
 end
+
+"""
+A System whose three costs are backed by 9 time series: a `MarketBidTimeSeriesCost` on
+`market_gen` (6 keys), a time series price on `fuel_gen` (1 key) and an
+`ImportExportTimeSeriesCost` on `import_source` (2 keys). Shared by
+`test_openapi_cost_conversion.jl` and `test_openapi_bundle.jl`.
+"""
+function _ts_cost_fixture()
+    sys = System(100.0)
+    bus = ACBus(;
+        number = 1, name = "bus1", available = true,
+        bustype = ACBusTypes.REF,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 230.0,
+        input_basis = u"CU",
+    )
+    add_component!(sys, bus)
+
+    t0 = Dates.DateTime(2024, 1, 1)
+    stamps = collect(t0:Dates.Hour(1):(t0 + Dates.Hour(23)))
+    add_static!(component, name, value) = add_time_series!(
+        sys,
+        component,
+        SingleTimeSeries(;
+            name = name,
+            data = TimeSeries.TimeArray(stamps, fill(value, 24)),
+        ),
+    )
+    add_forecast!(component, name, value) = add_time_series!(
+        sys,
+        component,
+        IS.Deterministic(;
+            name = name,
+            data = SortedDict(t0 => fill(value, 24)),
+            resolution = Dates.Hour(1),
+        ),
+    )
+    function add_thermal!(name)
+        gen = ThermalStandard(;
+            name = name, available = true, status = OperationalStates.ONLINE, bus = bus,
+            active_power_setpoint = 0.5, reactive_power_setpoint = 0.1, rating = 1.0,
+            active_power_limits = (min = 0.0, max = 1.0),
+            reactive_power_limits = (min = -1.0, max = 1.0),
+            ramp_limits = nothing,
+            operation_cost = ThermalGenerationCost(nothing),
+            base_power = 100.0,
+            input_basis = u"CU",
+        )
+        add_component!(sys, gen)
+        return gen
+    end
+
+    market_gen = add_thermal!("market_gen")
+    inc_offer =
+        add_forecast!(market_gen, "inc_offer", PiecewiseStepData([0.0, 5.0], [2.0]))
+    inc_initial_input = add_forecast!(market_gen, "inc_initial_input", 10.0)
+    dec_offer = add_static!(market_gen, "dec_offer", PiecewiseStepData([0.0, 5.0], [1.0]))
+    no_load = add_static!(market_gen, "no_load", LinearFunctionData(1.0, 0.0))
+    shut_down = add_static!(market_gen, "shut_down", LinearFunctionData(2.0, 0.0))
+    start_up = add_static!(market_gen, "start_up", (100.0, 200.0, 300.0))
+    set_operation_cost!(
+        market_gen,
+        MarketBidTimeSeriesCost(;
+            minimum_energy_offer = IS.TimeSeriesLinearCurve(no_load),
+            start_up = start_up,
+            shut_down = IS.TimeSeriesLinearCurve(shut_down),
+            incremental_offer_curves = make_market_bid_ts_curve(
+                inc_offer,
+                inc_initial_input,
+            ),
+            decremental_offer_curves = make_market_bid_ts_curve(dec_offer),
+        ),
+    )
+
+    fuel_gen = add_thermal!("fuel_gen")
+    fuel_price = add_static!(fuel_gen, "fuel_price", 3.3)
+    set_operation_cost!(
+        fuel_gen,
+        ThermalGenerationCost(
+            EnergyInputCurve(
+                LinearCurve(1.0),
+                u"MMBtu",
+                fuel_price,
+                u"USD/MMBtu",
+                EnergyInputType.FUEL,
+            ),
+            0.0,
+            0.0,
+            0.0,
+        ),
+    )
+
+    import_source = Source(;
+        name = "import_source",
+        available = true,
+        bus = bus,
+        active_power_setpoint = 0.0,
+        reactive_power_setpoint = 0.0,
+        active_power_limits = (min = -2.0, max = 2.0),
+        reactive_power_limits = (min = -2.0, max = 2.0),
+        R_th = 0.01,
+        X_th = 0.02,
+        internal_voltage = 1.0,
+        internal_angle = 0.0,
+        base_power = 100.0,
+        input_basis = u"CU",
+    )
+    add_component!(sys, import_source)
+    import_offer = add_static!(
+        import_source,
+        "import_offer",
+        PiecewiseStepData([0.0, 100.0], [10.0]),
+    )
+    export_offer =
+        add_static!(import_source, "export_offer", PiecewiseStepData([0.0, 50.0], [8.0]))
+    set_operation_cost!(
+        import_source,
+        ImportExportTimeSeriesCost(;
+            import_offer_curves = make_import_export_ts_curve(import_offer),
+            export_offer_curves = make_import_export_ts_curve(export_offer),
+            energy_import_weekly_limit = 1000.0,
+            energy_export_weekly_limit = 2000.0,
+        ),
+    )
+    return sys
+end

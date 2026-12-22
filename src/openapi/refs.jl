@@ -28,18 +28,20 @@ struct OpenAPIRefs
     referenced component had not converted yet — drained by [`resolve_deferred_refs!`](@ref).
     Import-only; export never defers, so this stays empty on that side."
     deferred_refs::Vector{Function}
-    "Import-only: the adopted sidecar's time series store, where an association-id-bearing
-    cost's wire id resolves to a `TimeSeriesKey` (`IS.get_time_series_key(store, id)`). `nothing` on
-    export — export reads association ids straight off PSY's own keys via
-    `IS.get_association_id` — and on an import of a document that names no series."
-    store::Union{Nothing, IS.Store}
+    "Import-only: resolves an association-id-bearing cost's wire id to a `TimeSeriesKey`,
+    against the adopted sidecar or the document's rows. Empty on export, which reads
+    association ids straight off PSY's own keys via `IS.get_association_id`."
+    key_resolver::TimeSeriesKeyResolver
 end
 
-function OpenAPIRefs(base_power::Real = 100.0; store = nothing)
+function OpenAPIRefs(
+    base_power::Real = 100.0;
+    key_resolver::TimeSeriesKeyResolver = DocumentKeyResolver(),
+)
     return OpenAPIRefs(
         Dict{Int, IS.InfrastructureSystemsType}(),
         IdDict{IS.InfrastructureSystemsType, Int}(),
-        Float64(base_power), Function[], store,
+        Float64(base_power), Function[], key_resolver,
     )
 end
 
@@ -76,9 +78,9 @@ end
 """Get the System computational base power (MVA) this [`OpenAPIRefs`](@ref) was built for."""
 get_base_power(refs::OpenAPIRefs) = refs.base_power
 
-"""Get the time series store bound for this import (see [`OpenAPIRefs`](@ref)'s `store`
-field), or `nothing` on export or for a sidecar-less import."""
-get_store(refs::OpenAPIRefs) = refs.store
+"""Get the [`TimeSeriesKeyResolver`](@ref) of this import (see [`OpenAPIRefs`](@ref)'s
+`key_resolver` field)."""
+get_key_resolver(refs::OpenAPIRefs) = refs.key_resolver
 
 """Register `component` under document `id`. Errors on a duplicate id."""
 function Base.setindex!(refs::OpenAPIRefs, component, id::Integer)

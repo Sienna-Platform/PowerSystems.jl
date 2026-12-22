@@ -1081,6 +1081,7 @@ include("models/cost_functions/time_series_keys.jl")
 # OpenAPI serde: hand-written pieces the generated from_openapi/to_openapi methods
 # build on. Must precede the generated includes. The rest of src/openapi/ is included
 # further down, after base.jl defines `System`.
+include("openapi/time_series_key_resolver.jl")
 include("openapi/refs.jl")
 include("openapi/cost_conversion.jl")
 include("openapi/import_generated_types.jl")
