@@ -78,6 +78,25 @@ end
     @test_throws ArgumentError add_member!(sys, detached, lines[3])
 end
 
+@testset "remove_member!" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    lines = collect(get_components(Line, sys))
+    tx = _test_interface("tx", lines[1:2])
+    set_direction_mapping!(tx, Dict(IS.get_id(lines[1]) => -1, IS.get_id(lines[2]) => 1))
+    add_component!(sys, tx)
+    remove_member!(sys, tx, lines[1])
+    @test get_members(tx) == [lines[2]]
+    @test get_direction_mapping(tx) == Dict(IS.get_id(lines[2]) => 1)
+    @test_throws r"not a member" remove_member!(sys, tx, lines[1])
+    @test_throws ArgumentError remove_member!(
+        sys,
+        _test_interface("d", lines[1:2]),
+        lines[1],
+    )
+    remove_component!(sys, lines[1])
+    @test !has_component(sys, Line, get_name(lines[1]))
+end
+
 @testset "Member branch removal" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     lines = collect(get_components(Line, sys))
@@ -292,4 +311,45 @@ end
     refs[2] = line
     @test PSY._monitored_component_uuids(refs, [2]) == [IS.get_id(line)]
     @test_throws r"cannot monitor.*ai12" PSY._monitored_component_uuids(refs, [1])
+end
+
+@testset "A rejected item does not change the monitored set" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    ai12 = _test_interchange!(sys, "ai12", "1", "2")
+    lines = collect(get_components(Line, sys))
+    outage = FixedForcedOutage(; outage_status = 1.0, monitored_components = lines[1:2])
+    expected = Set(IS.get_id.(lines[1:2]))
+    @test_throws r"cannot monitor.*ai12" set_monitored_components!(outage, [lines[3], ai12])
+    @test get_monitored_components(outage) == expected
+    @test_throws r"cannot monitor.*ai12" add_monitored_components!(outage, [lines[3], ai12])
+    @test get_monitored_components(outage) == expected
+    set_monitored_components!(outage, get_monitored_components(outage))
+    @test get_monitored_components(outage) == expected
+    remove_monitored_component!(outage, ai12)
+    @test get_monitored_components(outage) == expected
+end
+
+@testset "A blocked removal removes nothing" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    lines = collect(get_components(Line, sys))
+    add_component!(sys, _test_interface("tx", [last(lines)]))
+    count_before = length(lines)
+    @test_throws r"member of.*tx" remove_components!(sys, Line)
+    @test length(get_components(Line, sys)) == count_before
+    @test_throws r"member of.*tx" remove_components!(x -> true, sys, Line)
+    @test length(get_components(Line, sys)) == count_before
+end
+
+@testset "A subsystem filter with a member outside removes nothing" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    lines = collect(get_components(Line, sys))
+    tx = _test_interface("tx", lines[1:2])
+    add_component!(sys, tx)
+    add_subsystem!(sys, "sub")
+    add_component_to_subsystem!(sys, "sub", tx)
+    add_component_to_subsystem!(sys, "sub", lines[1])
+    count_before = length(collect(iterate_components(sys)))
+    @test_throws r"member of.*tx" PSY.filter_components_by_subsystem!(
+        sys, "sub"; runchecks = false)
+    @test length(collect(iterate_components(sys))) == count_before
 end
