@@ -290,6 +290,46 @@
             "supertype": "OperationalPolicy"
         },
         {
+            "struct_name": "MutuallyExclusiveUnits",
+            "docstring": "A set of units of which at most one can be on at a time, such as the configurations of one combined cycle plant. The members are [`ThermalGen`](@ref) units and [`LogicalGenerationUnits`](@ref LogicalGenerationUnit). A unit can be in several sets",
+            "fields": [
+                {
+                    "null_value": "init",
+                    "name": "name",
+                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
+                    "exclude_setter": true,
+                    "data_type": "String"
+                },
+                {
+                    "null_value": "false",
+                    "name": "available",
+                    "comment": "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "units",
+                    "comment": "Units in the set. The policy owns this list",
+                    "null_value": "StaticInjection[]",
+                    "data_type": "Vector{StaticInjection}"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ],
+            "supertype": "OperationalPolicy"
+        },
+        {
             "struct_name": "ACBus",
             "openapi_type": "ACBus",
             "docstring": "An AC bus",

@@ -2,6 +2,7 @@ include("Area.jl")
 include("AreaInterchange.jl")
 include("LoadZone.jl")
 include("TransmissionInterface.jl")
+include("MutuallyExclusiveUnits.jl")
 include("ACBus.jl")
 include("DCBus.jl")
 include("Arc.jl")
@@ -863,6 +864,7 @@ export get_trading_hubs
 export get_transition_time
 export get_travel_time
 export get_turbine_type
+export get_units
 export get_upstream_reservoirs
 export get_upstream_turbines
 export get_valve_position_limits
@@ -1556,6 +1558,7 @@ export set_trading_hubs!
 export set_transition_time!
 export set_travel_time!
 export set_turbine_type!
+export set_units!
 export set_upstream_reservoirs!
 export set_upstream_turbines!
 export set_valve_position_limits!

@@ -142,6 +142,22 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::NaturalUnit)
     )
 end
 
+# ── MutuallyExclusiveUnits ──────────────────────────────────────────────────────
+# No unit-converted fields; both unit-system methods identical (mirrors import).
+
+function to_openapi(set::MutuallyExclusiveUnits, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    return PO.MutuallyExclusiveUnits(;
+        id = component_id(refs, set),
+        name = get_name(set),
+        available = get_available(set),
+        unit_ids = Int[component_id(refs, unit) for unit in get_units(set)],
+    )
+end
+
+function to_openapi(set::MutuallyExclusiveUnits, refs::OpenAPIRefs, ::NaturalUnit)
+    return to_openapi(set, refs, CU)
+end
+
 # ── Line ────────────────────────────────────────────────────────────────────────
 # `r`/`x`/`b`/`g` are pu on system base already (identity in both methods). `rating`/
 # `rating_b`/`rating_c` are pu on system base in PSY;

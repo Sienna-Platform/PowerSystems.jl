@@ -293,3 +293,116 @@ end
     @test PSY._monitored_component_uuids(refs, [2]) == [IS.get_id(line)]
     @test_throws r"cannot monitor.*ai12" PSY._monitored_component_uuids(refs, [1])
 end
+
+# A thermal, a multi-start and a logical unit, and a load, which cannot be a member.
+function _sys_with_exclusive_candidates()
+    sys, thermal = _sys_with_thermal()
+    multi_start = ThermalMultiStart(nothing)
+    logical = LogicalGenerationUnit(nothing)
+    load = PowerLoad(nothing)
+    for (component, name) in ((multi_start, "multi"), (logical, "cc_1x1"), (load, "load"))
+        set_name!(component, name)
+        set_bus!(component, get_bus(thermal))
+        add_component!(sys, component)
+    end
+    return sys, (thermal, multi_start, logical), load
+end
+
+_exclusive_set(name, units) = MutuallyExclusiveUnits(; name, available = true, units)
+
+@testset "MutuallyExclusiveUnits" begin
+    sys, units, load = _sys_with_exclusive_candidates()
+    thermal, _, logical = units
+    plant = _exclusive_set("plant", collect(units))
+    add_component!(sys, plant)
+    # A unit can be in several sets.
+    pair = _exclusive_set("pair", [thermal, logical])
+    add_component!(sys, pair)
+    @test get_members(plant) == collect(units)
+    @test [PowerSystems.has_member(pair, unit) for unit in units] == [true, false, true]
+    @test !supports_time_series(plant)
+    @test PowerSystems.should_encode_as_id(Vector{StaticInjection})
+
+    for (reason, bad) in (
+        "has no units" => StaticInjection[],
+        "more than once" => [thermal, thermal],
+        "cannot hold.*load" => [thermal, load],
+        "not attached" => [ThermalStandard(nothing)],
+    )
+        @test_throws Regex(reason) add_component!(sys, _exclusive_set("bad", bad))
+    end
+    @test_throws ArgumentError add_component!(sys, _exclusive_set("plant", [thermal]))
+    @test length(get_components(MutuallyExclusiveUnits, sys)) == 2
+
+    # Output rows are written under the id of the set.
+    @test IS.resolve_ids_and_names(sys, MutuallyExclusiveUnits, ["plant", "pair"]) ==
+          (IS.get_id.([plant, pair]), ["plant", "pair"])
+    @test_throws ArgumentError IS.resolve_ids_and_names(
+        sys, MutuallyExclusiveUnits, ["no_such_set"])
+end
+
+@testset "MutuallyExclusiveUnits member removal" begin
+    sys, units, load = _sys_with_exclusive_candidates()
+    add_component!(sys, _exclusive_set("plant", collect(units)))
+    for unit in units
+        @test_throws r"while it is a member" remove_component!(sys, unit)
+        @test_throws r"while it is a member" remove_component!(
+            typeof(unit), sys, get_name(unit))
+        @test_throws r"while it is a member" remove_components!(sys, typeof(unit))
+    end
+    remove_component!(sys, load)
+    @test length(get_components(StaticInjection, sys)) == 3
+
+    remove_component!(MutuallyExclusiveUnits, sys, "plant")
+    remove_component!(sys, first(units))
+    @test length(get_components(StaticInjection, sys)) == 2
+end
+
+@testset "MutuallyExclusiveUnits round trip" begin
+    sys, units, load = _sys_with_exclusive_candidates()
+    plant = _exclusive_set("plant", collect(units))
+    pair = _exclusive_set("pair", [units[1], units[3]])
+    set_available!(pair, false)
+    get_ext(plant)["note"] = "cc"
+    add_component!(sys, plant)
+    add_component!(sys, pair)
+    for form in (:directory, :document, :archive)
+        sys2 = roundtrip_system(sys; form = form)
+        plant2 = get_component(MutuallyExclusiveUnits, sys2, "plant")
+        pair2 = get_component(MutuallyExclusiveUnits, sys2, "pair")
+        @test get_name.(get_units(plant2)) == get_name.(get_units(plant))
+        @test get_name.(get_units(pair2)) == get_name.(get_units(pair))
+        @test get_available(plant2) && !get_available(pair2)
+        @test get_ext(plant2)["note"] == "cc"
+        @test first(get_units(plant2)) ===
+              get_component(ThermalStandard, sys2, get_name(units[1]))
+    end
+
+    # The document import checks the members too.
+    push!(get_units(plant), load)
+    @test_throws r"cannot hold.*load" roundtrip_system(sys)
+end
+
+@testset "MutuallyExclusiveUnits subsystems" begin
+    sys, units, _ = _sys_with_exclusive_candidates()
+    set = _exclusive_set("plant", collect(units))
+    add_component!(sys, set)
+    add_subsystem!(sys, "s1")
+    add_component_to_subsystem!(sys, "s1", set)
+    @test_throws IS.InvalidValue PowerSystems.check_subsystems(sys, set)
+    foreach(unit -> add_component_to_subsystem!(sys, "s1", unit), units)
+    @test isnothing(PowerSystems.check_subsystems(sys, set))
+
+    # A derived system without the set and its units. Two subsystems need two buses.
+    bus = ACBus(; number = 2, name = "b2", available = true, bustype = ACBusTypes.PQ,
+        voltage_limits = (min = 0.9, max = 1.1), base_voltage = 138.0,
+        input_basis = u"CU")
+    add_component!(sys, bus)
+    add_subsystem!(sys, "s2")
+    for topology in get_components(Topology, sys)
+        add_component_to_subsystem!(sys, "s2", topology)
+    end
+    sys2 = from_subsystem(sys, "s2"; runchecks = false)
+    @test isempty(get_components(MutuallyExclusiveUnits, sys2))
+    @test isempty(get_components(StaticInjection, sys2))
+end
