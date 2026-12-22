@@ -162,6 +162,7 @@ end
 
   - [`GeographicInfo`](@ref)
   - [`ImpedanceCorrectionData`](@ref)
+  - [`MutuallyExclusiveUnits`](@ref) - Units of which at most one can be on, such as the configurations of one combined cycle plant
 
 ### Contingency Attributes
 

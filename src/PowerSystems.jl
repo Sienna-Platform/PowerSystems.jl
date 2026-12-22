@@ -39,6 +39,7 @@ export DuctFiring
 export CombinedCycleFractional
 export CombinedCycleConfiguration
 export Substation
+export MutuallyExclusiveUnits
 export get_grounding_resistance
 export HydroPowerPlant
 export RenewablePowerPlant
@@ -1152,6 +1153,7 @@ include("openapi/dynamics.jl")
 include("openapi/file_io.jl")
 
 include("substation.jl")
+include("mutually_exclusive_units.jl")
 include("subsystems.jl")
 include("component_selector.jl")
 include("get_components_interface.jl")

@@ -42,7 +42,8 @@ Pages   = ["outages.jl",
            "impedance_correction.jl",
            "plant_attribute.jl",
            "emissions_data.jl",
-           "substation.jl"
+           "substation.jl",
+           "mutually_exclusive_units.jl"
            ]
 Public = true
 Private = false
