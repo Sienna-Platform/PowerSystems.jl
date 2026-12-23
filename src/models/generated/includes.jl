@@ -2,6 +2,7 @@ include("Area.jl")
 include("AreaInterchange.jl")
 include("LoadZone.jl")
 include("TransmissionInterface.jl")
+include("NetInterchangeLimit.jl")
 include("ACBus.jl")
 include("DCBus.jl")
 include("Arc.jl")
@@ -503,6 +504,7 @@ export get_alpha
 export get_angle_limits
 export get_arc
 export get_area
+export get_areas
 export get_available
 export get_b
 export get_b_unitful
@@ -1249,6 +1251,7 @@ export set_alpha!
 export set_angle_limits!
 export set_arc!
 export set_area!
+export set_areas!
 export set_available!
 export set_b!
 export set_base_current!

@@ -285,11 +285,11 @@ end
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     ai12 = _test_interchange!(sys, "ai12", "1", "2")
     line = first(get_components(Line, sys))
-    @test_throws r"cannot hold.*ai12" add_component!(
+    @test_throws r"ai12.*NetInterchangeLimit" add_component!(
         sys, _test_interface("over_ai", [ai12]))
     tx = _test_interface("lines", [line])
     add_component!(sys, tx)
-    @test_throws r"cannot hold.*ai12" add_member!(sys, tx, ai12)
+    @test_throws r"ai12.*NetInterchangeLimit" add_member!(sys, tx, ai12)
     @test get_members(tx) == [line]
 end
 
@@ -311,6 +311,110 @@ end
     refs[2] = line
     @test PSY._monitored_component_uuids(refs, [2]) == [IS.get_id(line)]
     @test_throws r"cannot monitor.*ai12" PSY._monitored_component_uuids(refs, [1])
+end
+
+function _test_net_limit(name, areas)
+    return NetInterchangeLimit(;
+        name = name,
+        available = true,
+        active_power_flow_limits = (min = -110.4, max = 50.0),
+        areas = areas,
+        input_basis = u"CU",
+    )
+end
+
+@testset "NetInterchangeLimit" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    area1 = get_component(Area, sys, "1")
+    area2 = get_component(Area, sys, "2")
+    limit = _test_net_limit("group", [area1, area2])
+    add_component!(sys, limit)
+    @test NetInterchangeLimit <: OperationalPolicy
+    @test get_members(limit) == [area1, area2]
+    @test get_active_power_flow_limits(limit, u"MW") == (min = -11040.0, max = 5000.0)
+    @test PowerSystems.should_encode_as_id(Vector{Area})
+
+    @test_throws ArgumentError add_component!(sys, _test_net_limit("empty", Area[]))
+    @test_throws ArgumentError add_component!(sys, _test_net_limit("twice", [area1, area1]))
+    @test_throws ArgumentError add_component!(
+        sys, _test_net_limit("stranger", [Area(; name = "x", input_basis = u"CU")]))
+    @test length(get_components(NetInterchangeLimit, sys)) == 1
+
+    @test_throws ArgumentError remove_component!(sys, area1)
+    remove_component!(sys, limit)
+    @test isempty(get_components(NetInterchangeLimit, sys))
+end
+
+@testset "NetInterchangeLimit round trip" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    areas = [get_component(Area, sys, "1"), get_component(Area, sys, "3")]
+    limit = _test_net_limit("group", areas)
+    add_component!(sys, limit)
+    sys2 = roundtrip_system(sys; form = :document)
+    limit2 = get_component(NetInterchangeLimit, sys2, "group")
+    @test Set(get_name.(get_areas(limit2))) == Set(["1", "3"])
+    @test get_active_power_flow_limits(limit2, u"SU") == (min = -110.4, max = 50.0)
+
+    refs = PSY.OpenAPIRefs(100.0)
+    for (i, component) in enumerate([areas; limit])
+        refs[i] = component
+    end
+    for (units, scale) in ((CU, 1.0), (NU, 100.0))
+        po = PSY.to_openapi(limit, refs, units)
+        @test po.area_ids == [1, 2]
+        @test po.active_power_flow_limits.min ≈ -110.4 * scale
+        back = PSY.from_openapi(po, refs)
+        @test get_areas(back) == areas
+        @test get_active_power_flow_limits(back, u"CU").min ≈ -110.4
+        @test get_active_power_flow_limits(back, u"CU").max ≈ 50.0
+    end
+end
+
+@testset "NetInterchangeLimit with one side" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    areas = [get_component(Area, sys, "1")]
+    cases = Dict(
+        "import" => (min = -110.4, max = Inf),
+        "export" => (min = -Inf, max = 50.0),
+        "open" => (min = -Inf, max = Inf),
+    )
+    for (name, limits) in cases
+        limit = _test_net_limit(name, areas)
+        add_component!(sys, limit)
+        set_active_power_flow_limits!(limit, map(x -> x * u"SU", limits))
+    end
+    refs = PSY.OpenAPIRefs(100.0)
+    refs[1] = first(areas)
+    refs[2] = get_component(NetInterchangeLimit, sys, "import")
+    for units in (CU, NU)
+        po = PSY.to_openapi(refs[2], refs, units)
+        @test po.active_power_flow_limits.max === PSY.IC.ABSENT
+        restored = roundtrip_system(sys; form = :document, units = units)
+        for (name, limits) in cases
+            limit = get_component(NetInterchangeLimit, restored, name)
+            limits2 = get_active_power_flow_limits(limit, u"SU")
+            @test limits2.min ≈ limits.min
+            @test limits2.max ≈ limits.max
+        end
+    end
+end
+
+@testset "NetInterchangeLimit subsystems" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    area1 = get_component(Area, sys, "1")
+    limit = _test_net_limit("group", [area1, get_component(Area, sys, "2")])
+    add_component!(sys, limit)
+    add_subsystem!(sys, "s1")
+    add_subsystem!(sys, "s2")
+    for area in get_areas(limit)
+        add_component_to_subsystem!(sys, "s1", area)
+    end
+    add_component_to_subsystem!(sys, "s1", limit)
+    # An area can be in more subsystems than the limit, but not in fewer.
+    add_component_to_subsystem!(sys, "s2", area1)
+    @test isnothing(PowerSystems.check_subsystems(sys, limit))
+    add_component_to_subsystem!(sys, "s2", limit)
+    @test_throws IS.InvalidValue PowerSystems.check_subsystems(sys, limit)
 end
 
 @testset "A rejected item does not change the monitored set" begin
@@ -352,4 +456,28 @@ end
     @test_throws r"member of.*tx" PSY.filter_components_by_subsystem!(
         sys, "sub"; runchecks = false)
     @test length(collect(iterate_components(sys))) == count_before
+end
+
+@testset "The export rejects a NetInterchangeLimit that the import cannot read" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    area = get_component(Area, sys, "1")
+    limit = NetInterchangeLimit(;
+        name = "bad_limits",
+        available = true,
+        active_power_flow_limits = (min = Inf, max = Inf),
+        areas = [area],
+        input_basis = u"CU",
+    )
+    add_component!(sys, limit)
+    path = joinpath(mktempdir(), "case.json")
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = -1.0 * u"SU", max = -Inf * u"SU"))
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = NaN * u"SU", max = 1.0 * u"SU"))
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = -1.0 * u"SU", max = 1.0 * u"SU"))
+    set_areas!(limit, Area[])
+    @test_throws r"bad_limits has no areas" to_file(sys, path)
+    set_areas!(limit, [area, area])
+    @test_throws r"bad_limits lists an area more than once" to_file(sys, path)
 end

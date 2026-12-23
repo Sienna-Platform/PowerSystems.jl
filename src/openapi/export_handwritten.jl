@@ -142,6 +142,52 @@ function to_openapi(tx::TransmissionInterface, refs::OpenAPIRefs, ::NaturalUnit)
     )
 end
 
+# ── NetInterchangeLimit ─────────────────────────────────────────────────────────
+
+# JSON has no infinite number, so a side without a limit is absent from the document.
+function _bound_po(value, no_limit)
+    if value == no_limit
+        return IC.ABSENT
+    end
+    return value
+end
+_open_minmax_po_scaled(nt, base) = IC.MinMax(;
+    min = _bound_po(nt.min * base, -Inf),
+    max = _bound_po(nt.max * base, Inf),
+)
+
+function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    _check_exportable(limit)
+    return PO.NetInterchangeLimit(;
+        id = component_id(refs, limit),
+        name = get_name(limit),
+        available = get_available(limit),
+        active_power_flow_limits = _open_minmax_po_scaled(
+            get_active_power_flow_limits(limit, u"SU"),
+            1.0,
+        ),
+        area_ids = Int[component_id(refs, area) for area in get_areas(limit)],
+        base_power = get_base_power(refs),
+        power_units = _power_units_string(CU),
+    )
+end
+
+function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::NaturalUnit)
+    _check_exportable(limit)
+    return PO.NetInterchangeLimit(;
+        id = component_id(refs, limit),
+        name = get_name(limit),
+        available = get_available(limit),
+        active_power_flow_limits = _open_minmax_po_scaled(
+            get_active_power_flow_limits(limit, u"SU"),
+            get_base_power(refs),
+        ),
+        area_ids = Int[component_id(refs, area) for area in get_areas(limit)],
+        base_power = get_base_power(refs),
+        power_units = _power_units_string(NU),
+    )
+end
+
 # ── Line ────────────────────────────────────────────────────────────────────────
 # `r`/`x`/`b`/`g` are pu on system base already (identity in both methods). `rating`/
 # `rating_b`/`rating_c` are pu on system base in PSY;

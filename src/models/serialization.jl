@@ -14,6 +14,7 @@ const _ENCODE_AS_ID = (
     Vector{Device},
     Vector{ACBus},
     Vector{Branch},
+    Vector{Area},
     Vector{TradingHub},
     Vector{ElectricLoad},
 )

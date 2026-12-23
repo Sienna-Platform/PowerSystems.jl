@@ -1130,11 +1130,12 @@ Get the component by integer id.
 IS.get_component(sys::System, id::Int) = IS.get_component(sys.data, id)
 
 """
-Assign a new id to a component, updating every reference to its old one. A member of an
-[`OperationalPolicy`](@ref) keeps its id, because its policy refers to it by id.
+Assign a new id to a component, updating every reference to its old one. A member of a
+[`TransmissionInterface`](@ref) keeps its id, because the `direction_mapping` of the
+interface refers to it by id.
 """
 function IS.assign_new_id!(sys::System, component::Component)
-    for policy in get_components(OperationalPolicy, sys)
+    for policy in get_components(TransmissionInterface, sys)
         if has_member(policy, component)
             throw(
                 ArgumentError(
@@ -2396,6 +2397,7 @@ function check_component_removal(sys::System, area::Area)
             )
         end
     end
+    _check_policy_members(sys, Set{Int}(IS.get_id(area)))
     _check_vp_settlement_removal(sys, area)
     return
 end
@@ -2492,6 +2494,43 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
     arc = get_arc(branch)
     throw_if_not_attached(get_from(arc), sys)
     throw_if_not_attached(get_to(arc), sys)
+    return
+end
+
+function _check_limit_areas(limit::NetInterchangeLimit)
+    areas = get_areas(limit)
+    if isempty(areas)
+        throw(ArgumentError("NetInterchangeLimit $(get_name(limit)) has no areas."))
+    end
+    if !allunique(IS.get_id.(areas))
+        throw(
+            ArgumentError(
+                "NetInterchangeLimit $(get_name(limit)) lists an area more than once.",
+            ),
+        )
+    end
+    return
+end
+
+# The setters do not check the values. A file stores an infinite limit only as an open side.
+function _check_exportable(limit::NetInterchangeLimit)
+    _check_limit_areas(limit)
+    limits = get_active_power_flow_limits(limit, u"SU")
+    if !(limits.min < Inf && limits.max > -Inf)
+        throw(
+            ArgumentError(
+                "NetInterchangeLimit $(get_name(limit)) has the flow limits $limits. Use min = -Inf or max = Inf for no limit on that side.",
+            ),
+        )
+    end
+    return
+end
+
+function check_component_addition(sys::System, limit::NetInterchangeLimit; kwargs...)
+    _check_limit_areas(limit)
+    for area in get_areas(limit)
+        throw_if_not_attached(area, sys)
+    end
     return
 end
 

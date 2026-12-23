@@ -4,6 +4,7 @@
 #   Arc                          abstract `Bus` field type; PO names `from_id`/`to_id` differ
 #   Area, LoadZone               no `openapi_type` annotation in the descriptor
 #   TransmissionInterface        `direction_mapping` is name-keyed on the wire, id-keyed in memory
+#   NetInterchangeLimit          `area_ids` is a vector of `Area` references
 #   Line                         `r`/`x`/`b`/`g` need a `base_voltage` the struct does not carry
 #   TwoTerminalGenericHVDCLine   `loss` is a Union of two curve types, not `Union{Nothing, X}`
 #   TransformerCircuit           embedded in its owning transformer; no `id` of its own
@@ -29,7 +30,8 @@
 # always-natural-units contract even though the two branches are behaviorally identical.
 
 for T in (
-    :Area, :LoadZone, :TransmissionInterface, :Line, :GenericArcImpedance,
+    :Area, :LoadZone, :TransmissionInterface, :NetInterchangeLimit, :Line,
+    :GenericArcImpedance,
     :DiscreteControlledACBranch, :SeriesCompensator, :TransformerCircuit,
     :EnergyReservoirStorage,
     :TwoTerminalGenericHVDCLine, :TwoTerminalLCCLine, :TwoTerminalVSCLine, :Source,
@@ -273,6 +275,36 @@ function from_openapi(
         name = po.name,
         available = po.available,
         active_power_flow_limits = _or_default(po.active_power_flow_limits, nothing, /, bp),
+        base_power = bp,
+        input_basis = u"CU",
+    )
+end
+
+# ── NetInterchangeLimit ─────────────────────────────────────────────────────────
+
+# A side that is absent from the document has no limit.
+_open_minmax_from_wire(x::IC.MinMax) =
+    (min = _or_default(x.min, -Inf), max = _or_default(x.max, Inf))
+
+function from_openapi(po::PO.NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    return NetInterchangeLimit(;
+        name = po.name,
+        available = po.available,
+        active_power_flow_limits = _open_minmax_from_wire(po.active_power_flow_limits),
+        areas = Area[refs[id] for id in po.area_ids],
+        base_power = _require_base_power("NetInterchangeLimit", po.id, po.base_power),
+        input_basis = u"CU",
+    )
+end
+
+function from_openapi(po::PO.NetInterchangeLimit, refs::OpenAPIRefs, ::NaturalUnit)
+    bp = _require_base_power("NetInterchangeLimit", po.id, po.base_power)
+    return NetInterchangeLimit(;
+        name = po.name,
+        available = po.available,
+        active_power_flow_limits = _rescale(
+            /, _open_minmax_from_wire(po.active_power_flow_limits), bp),
+        areas = Area[refs[id] for id in po.area_ids],
         base_power = bp,
         input_basis = u"CU",
     )
