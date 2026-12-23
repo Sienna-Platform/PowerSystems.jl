@@ -2512,13 +2512,14 @@ function _check_limit_areas(limit::NetInterchangeLimit)
     return
 end
 
-# The setters do not check the values, and a file cannot store an infinite number.
+# The setters do not check the values. A file stores an infinite limit only as an open side.
 function _check_exportable(limit::NetInterchangeLimit)
     _check_limit_areas(limit)
-    if !all(isfinite, get_active_power_flow_limits(limit, u"SU"))
+    limits = get_active_power_flow_limits(limit, u"SU")
+    if !(limits.min < Inf && limits.max > -Inf)
         throw(
             ArgumentError(
-                "NetInterchangeLimit $(get_name(limit)) has an infinite flow limit. Set finite limits to write it to a file.",
+                "NetInterchangeLimit $(get_name(limit)) has the flow limits $limits. Use min = -Inf or max = Inf for no limit on that side.",
             ),
         )
     end

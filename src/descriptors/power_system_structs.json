@@ -308,7 +308,7 @@
                 },
                 {
                     "name": "active_power_flow_limits",
-                    "comment": "Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum",
+                    "comment": "Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum. Use `min = -Inf` or `max = Inf` for no limit on that side",
                     "null_value": "(min=0.0, max=0.0)",
                     "data_type": "MinMax",
                     "needs_conversion": true,

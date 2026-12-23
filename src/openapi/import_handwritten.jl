@@ -282,11 +282,15 @@ end
 
 # ── NetInterchangeLimit ─────────────────────────────────────────────────────────
 
+# A side that is absent from the document has no limit.
+_open_minmax_from_wire(x::IC.MinMax) =
+    (min = _or_default(x.min, -Inf), max = _or_default(x.max, Inf))
+
 function from_openapi(po::PO.NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBaseUnit)
     return NetInterchangeLimit(;
         name = po.name,
         available = po.available,
-        active_power_flow_limits = _from_wire(po.active_power_flow_limits),
+        active_power_flow_limits = _open_minmax_from_wire(po.active_power_flow_limits),
         areas = Area[refs[id] for id in po.area_ids],
         base_power = _require_base_power("NetInterchangeLimit", po.id, po.base_power),
         input_basis = u"CU",
@@ -298,7 +302,8 @@ function from_openapi(po::PO.NetInterchangeLimit, refs::OpenAPIRefs, ::NaturalUn
     return NetInterchangeLimit(;
         name = po.name,
         available = po.available,
-        active_power_flow_limits = _or_default(po.active_power_flow_limits, nothing, /, bp),
+        active_power_flow_limits = _rescale(
+            /, _open_minmax_from_wire(po.active_power_flow_limits), bp),
         areas = Area[refs[id] for id in po.area_ids],
         base_power = bp,
         input_basis = u"CU",

@@ -20,7 +20,7 @@ A limit on the net active power interchange of a group of [`Areas`](@ref Area): 
 # Arguments
 - `name::String`: Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name
 - `available::Bool`: Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations
-- `active_power_flow_limits::MinMax`: Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum
+- `active_power_flow_limits::MinMax`: Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum. Use `min = -Inf` or `max = Inf` for no limit on that side
 - `areas::Vector{Area}`: Areas in the group. The policy owns this list
 - `base_power::Float64`: (default: `100.0`) System base power for per-unitization of this component's per-unit fields, recorded per component in lieu of a system-level table (MVA), validation range: `(0.0001, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
@@ -32,7 +32,7 @@ mutable struct NetInterchangeLimit <: OperationalPolicy
     name::String
     "Indicator of whether the component is connected and online (`true`) or disconnected, offline, or down (`false`). Unavailable components are excluded during simulations"
     available::Bool
-    "Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum"
+    "Minimum and maximum net active power export of the group (MW). Positive means the group exports power, so an import limit is a negative minimum. Use `min = -Inf` or `max = Inf` for no limit on that side"
     active_power_flow_limits::MinMax
     "Areas in the group. The policy owns this list"
     areas::Vector{Area}

@@ -370,6 +370,35 @@ end
     end
 end
 
+@testset "NetInterchangeLimit with one side" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    areas = [get_component(Area, sys, "1")]
+    cases = Dict(
+        "import" => (min = -110.4, max = Inf),
+        "export" => (min = -Inf, max = 50.0),
+        "open" => (min = -Inf, max = Inf),
+    )
+    for (name, limits) in cases
+        limit = _test_net_limit(name, areas)
+        add_component!(sys, limit)
+        set_active_power_flow_limits!(limit, map(x -> x * u"SU", limits))
+    end
+    refs = PSY.OpenAPIRefs(100.0)
+    refs[1] = first(areas)
+    refs[2] = get_component(NetInterchangeLimit, sys, "import")
+    for units in (CU, NU)
+        po = PSY.to_openapi(refs[2], refs, units)
+        @test po.active_power_flow_limits.max === PSY.IC.ABSENT
+        restored = roundtrip_system(sys; form = :document, units = units)
+        for (name, limits) in cases
+            limit = get_component(NetInterchangeLimit, restored, name)
+            limits2 = get_active_power_flow_limits(limit, u"SU")
+            @test limits2.min ≈ limits.min
+            @test limits2.max ≈ limits.max
+        end
+    end
+end
+
 @testset "NetInterchangeLimit subsystems" begin
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     area1 = get_component(Area, sys, "1")
@@ -433,18 +462,22 @@ end
     sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
     area = get_component(Area, sys, "1")
     limit = NetInterchangeLimit(;
-        name = "one_sided",
+        name = "bad_limits",
         available = true,
-        active_power_flow_limits = (min = -Inf, max = 1.0),
+        active_power_flow_limits = (min = Inf, max = Inf),
         areas = [area],
         input_basis = u"CU",
     )
     add_component!(sys, limit)
     path = joinpath(mktempdir(), "case.json")
-    @test_throws r"one_sided.*finite" to_file(sys, path)
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = -1.0 * u"SU", max = -Inf * u"SU"))
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = NaN * u"SU", max = 1.0 * u"SU"))
+    @test_throws r"bad_limits has the flow limits" to_file(sys, path)
     set_active_power_flow_limits!(limit, (min = -1.0 * u"SU", max = 1.0 * u"SU"))
     set_areas!(limit, Area[])
-    @test_throws r"one_sided has no areas" to_file(sys, path)
+    @test_throws r"bad_limits has no areas" to_file(sys, path)
     set_areas!(limit, [area, area])
-    @test_throws r"one_sided lists an area more than once" to_file(sys, path)
+    @test_throws r"bad_limits lists an area more than once" to_file(sys, path)
 end
