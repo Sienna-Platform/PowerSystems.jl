@@ -145,6 +145,7 @@ end
 # ── NetInterchangeLimit ─────────────────────────────────────────────────────────
 
 function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    _check_exportable(limit)
     return PO.NetInterchangeLimit(;
         id = component_id(refs, limit),
         name = get_name(limit),
@@ -157,6 +158,7 @@ function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::ComponentBa
 end
 
 function to_openapi(limit::NetInterchangeLimit, refs::OpenAPIRefs, ::NaturalUnit)
+    _check_exportable(limit)
     return PO.NetInterchangeLimit(;
         id = component_id(refs, limit),
         name = get_name(limit),

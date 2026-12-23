@@ -428,3 +428,23 @@ end
         sys, "sub"; runchecks = false)
     @test length(collect(iterate_components(sys))) == count_before
 end
+
+@testset "The export rejects a NetInterchangeLimit that the import cannot read" begin
+    sys = PSB.build_system(PSITestSystems, "test_RTS_GMLC_sys")
+    area = get_component(Area, sys, "1")
+    limit = NetInterchangeLimit(;
+        name = "one_sided",
+        available = true,
+        active_power_flow_limits = (min = -Inf, max = 1.0),
+        areas = [area],
+        input_basis = u"CU",
+    )
+    add_component!(sys, limit)
+    path = joinpath(mktempdir(), "case.json")
+    @test_throws r"one_sided.*finite" to_file(sys, path)
+    set_active_power_flow_limits!(limit, (min = -1.0 * u"SU", max = 1.0 * u"SU"))
+    set_areas!(limit, Area[])
+    @test_throws r"one_sided has no areas" to_file(sys, path)
+    set_areas!(limit, [area, area])
+    @test_throws r"one_sided lists an area more than once" to_file(sys, path)
+end

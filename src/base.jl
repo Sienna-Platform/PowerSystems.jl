@@ -2497,13 +2497,10 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
     return
 end
 
-function check_component_addition(sys::System, limit::NetInterchangeLimit; kwargs...)
+function _check_limit_areas(limit::NetInterchangeLimit)
     areas = get_areas(limit)
     if isempty(areas)
         throw(ArgumentError("NetInterchangeLimit $(get_name(limit)) has no areas."))
-    end
-    for area in areas
-        throw_if_not_attached(area, sys)
     end
     if !allunique(IS.get_id.(areas))
         throw(
@@ -2511,6 +2508,27 @@ function check_component_addition(sys::System, limit::NetInterchangeLimit; kwarg
                 "NetInterchangeLimit $(get_name(limit)) lists an area more than once.",
             ),
         )
+    end
+    return
+end
+
+# The setters do not check the values, and a file cannot store an infinite number.
+function _check_exportable(limit::NetInterchangeLimit)
+    _check_limit_areas(limit)
+    if !all(isfinite, get_active_power_flow_limits(limit, u"SU"))
+        throw(
+            ArgumentError(
+                "NetInterchangeLimit $(get_name(limit)) has an infinite flow limit. Set finite limits to write it to a file.",
+            ),
+        )
+    end
+    return
+end
+
+function check_component_addition(sys::System, limit::NetInterchangeLimit; kwargs...)
+    _check_limit_areas(limit)
+    for area in get_areas(limit)
+        throw_if_not_attached(area, sys)
     end
     return
 end
