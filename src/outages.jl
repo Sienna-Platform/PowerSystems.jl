@@ -74,10 +74,10 @@ Pass an empty iterable (or call [`clear_monitored_components!`](@ref)) to
 clear the set.
 """
 function set_monitored_components!(value::UnplannedOutage, items)
+    # Convert first: a rejected item must not change the outage.
+    ids = Set{Int}(_as_id(x) for x in items)
     empty!(value.monitored_components)
-    for x in items
-        push!(value.monitored_components, _as_id(x))
-    end
+    union!(value.monitored_components, ids)
     return value.monitored_components
 end
 
@@ -105,9 +105,7 @@ the monitored-components set of an [`UnplannedOutage`](@ref). Accepts any iterab
 the iterator returned by [`get_components`](@ref). Adding an existing id is a no-op.
 """
 function add_monitored_components!(value::UnplannedOutage, items)
-    for x in items
-        add_monitored_component!(value, x)
-    end
+    union!(value.monitored_components, Set{Int}(_as_id(x) for x in items))
     return value.monitored_components
 end
 
@@ -119,6 +117,9 @@ function remove_monitored_component!(value::UnplannedOutage, x::Union{Int, Devic
     delete!(value.monitored_components, _as_id(x))
     return
 end
+
+remove_monitored_component!(value::UnplannedOutage, interchange::AreaInterchange) =
+    remove_monitored_component!(value, IS.get_id(interchange))
 
 """
 Remove every element of `items` (each an `Int` id or [`Device`](@ref)) from

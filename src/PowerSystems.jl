@@ -497,6 +497,7 @@ export get_services
 export has_service
 export add_trading_hub!
 export add_member!
+export remove_member!
 export has_trading_hub
 export remove_trading_hub!
 export clear_trading_hubs!

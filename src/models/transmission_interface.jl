@@ -65,3 +65,22 @@ function add_member!(sys::System, tx::TransmissionInterface, branch::Branch)
     push!(get_branches(tx), branch)
     return
 end
+
+"""
+Remove `branch` from the members of `tx`, together with its entry in the direction mapping.
+`tx` must be attached to `sys`. Throws `ArgumentError` if the branch is not a member.
+"""
+function remove_member!(sys::System, tx::TransmissionInterface, branch::Branch)
+    throw_if_not_attached(tx, sys)
+    if !has_member(tx, branch)
+        throw(
+            ArgumentError(
+                "branch $(get_name(branch)) is not a member of TransmissionInterface $(get_name(tx))",
+            ),
+        )
+    end
+    id = IS.get_id(branch)
+    filter!(member -> IS.get_id(member) != id, get_branches(tx))
+    delete!(get_direction_mapping(tx), id)
+    return
+end

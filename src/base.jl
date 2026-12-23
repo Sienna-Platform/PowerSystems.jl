@@ -316,17 +316,13 @@ function filter_components_by_subsystem!(
     runchecks = true,
 )
     component_ids = get_component_ids(sys, subsystem)
-    # A member cannot be removed while its policy holds it, so remove the policies first.
-    for policy in get_components(OperationalPolicy, sys)
-        if !in(IS.get_id(policy), component_ids)
-            remove_component!(sys, policy)
-        end
-    end
-    for component in get_components(Component, sys)
-        if !in(IS.get_id(component), component_ids)
-            remove_component!(sys, component)
-        end
-    end
+    _remove_components!(
+        sys,
+        [
+            c for c in get_components(Component, sys) if
+                  !in(IS.get_id(c), component_ids)
+        ],
+    )
 
     for component in IS.get_masked_components(Component, sys.data)
         if !in(IS.get_id(component), component_ids)
@@ -866,6 +862,18 @@ function clear_components!(sys::System)
     return IS.clear_components!(sys.data)
 end
 
+# A member cannot be removed while its policy holds it, so the policies go first.
+_removal_order(::OperationalPolicy) = 0
+_removal_order(::Component) = 1
+
+function _remove_components!(sys::System, components)
+    _check_policy_members(sys, Set{Int}(IS.get_id(c) for c in components))
+    for component in sort(components; by = _removal_order)
+        remove_component!(sys, component)
+    end
+    return
+end
+
 """
 Remove all components of type T from the system.
 
@@ -886,9 +894,7 @@ function remove_components!(sys::System, ::Type{T}) where {T <: Component}
     if isempty(components)
         throw(ArgumentError("component $T is not stored"))
     end
-    for component in components
-        remove_component!(sys, component)
-    end
+    _remove_components!(sys, components)
     return components
 end
 
@@ -901,9 +907,7 @@ function remove_components!(
     ::Type{T},
 ) where {T <: Component}
     components = collect(get_components(filter_func, T, sys))
-    for component in components
-        remove_component!(sys, component)
-    end
+    _remove_components!(sys, components)
     return components
 end
 
@@ -2393,7 +2397,7 @@ function check_component_removal(sys::System, area::Area)
             )
         end
     end
-    _check_policy_membership(sys, area)
+    _check_policy_members(sys, Set{Int}(IS.get_id(area)))
     _check_vp_settlement_removal(sys, area)
     return
 end
@@ -2449,21 +2453,27 @@ function check_component_removal(sys::System, hub::TradingHub)
     return
 end
 
-function _check_policy_membership(sys::System, component::Component)
+# The policies in `ids` leave the system together with their members.
+function _check_policy_members(sys::System, ids::Set{Int})
     for policy in get_components(OperationalPolicy, sys)
-        if has_member(policy, component)
-            throw(
-                ArgumentError(
-                    "$(summary(component)) cannot be removed while it is a member of $(summary(policy))",
-                ),
-            )
+        if IS.get_id(policy) in ids
+            continue
+        end
+        for member in get_members(policy)
+            if IS.get_id(member) in ids
+                throw(
+                    ArgumentError(
+                        "$(summary(member)) cannot be removed while it is a member of $(summary(policy))",
+                    ),
+                )
+            end
         end
     end
     return
 end
 
 function check_component_removal(sys::System, branch::Branch)
-    _check_policy_membership(sys, branch)
+    _check_policy_members(sys, Set{Int}(IS.get_id(branch)))
     return
 end
 
