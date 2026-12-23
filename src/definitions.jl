@@ -118,11 +118,11 @@ The operating state of a committable unit. Mutually exclusive.
 
 | Value      | Description                                    |
 |:---------- |:----------------------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed if its commitment mode allows it, and it can supply offline reserves |
+| `OFFLINE`  | Shut down and not synchronized; in service, and it can supply offline reserves |
 | `ONLINE`   | Synchronized and able to produce                |
 | `STARTUP`  | In its start-up sequence                        |
 | `SHUTDOWN` | In its shut-down sequence                       |
-| `OUT`      | Out of service: no power and no reserves, whatever its `CommitmentModes` value |
+| `OUT`      | Out of service: no power and no reserves |
 
 The `status` field of a unit is its state before the first time step, so `OUT` there means
 that the unit starts off; it does not keep the unit out. A `status` time series with `OUT`
@@ -148,8 +148,7 @@ IS.@scoped_enum(
     NOT_COMMITTABLE = 5,
 )
 @doc"
-What the scheduling process may do with a committable unit, orthogonal to
-`OperationalStates`. A unit that is `OperationalStates.OUT` is off in every mode.
+What the scheduling process may do with a committable unit.
 
 | Value            | Description                                                        |
 |:---------------- |:------------------------------------------------------------------- |

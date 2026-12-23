@@ -118,13 +118,13 @@ Each committable [`ThermalGen`](@ref) generator, as well as [`HydroDispatch`](@r
 for `status::OperationalStates`, the operating state of the unit.
 `OperationalStates` values are mutually exclusive:
 
-| Name       | Description                                                                                                                             |
-|:---------- |:--------------------------------------------------------------------------------------------------------------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized; in service, so it can be committed if its commitment mode allows it, and it can supply offline reserves |
-| `ONLINE`   | Synchronized and able to produce                                                                                                        |
-| `STARTUP`  | In its start-up sequence                                                                                                                |
-| `SHUTDOWN` | In its shut-down sequence                                                                                                               |
-| `OUT`      | Out of service: no power and no reserves, whatever its commitment mode                                                                  |
+| Name       | Description                                                                    |
+|:---------- |:------------------------------------------------------------------------------ |
+| `OFFLINE`  | Shut down and not synchronized; in service, and it can supply offline reserves |
+| `ONLINE`   | Synchronized and able to produce                                               |
+| `STARTUP`  | In its start-up sequence                                                       |
+| `SHUTDOWN` | In its shut-down sequence                                                      |
+| `OUT`      | Out of service: no power and no reserves                                       |
 
 The `status` field is the state before the first time step, so `OUT` there means that the unit
 starts off; it does not keep the unit out. A `status` time series with `OUT` steps does that.
@@ -150,8 +150,7 @@ mode the unit runs in. The sign of the value is the direction of net active powe
 
 Each committable [`ThermalGen`](@ref) generator, as well as [`HydroTurbine`](@ref) and
 [`HydroPumpTurbine`](@ref), has a field for `commitment_mode::CommitmentModes`, what the
-scheduling process may do with the unit, orthogonal to `OperationalStates`. A unit that is
-`OUT` is off in every mode. `CommitmentModes` has the options:
+scheduling process may do with the unit. `CommitmentModes` has the options:
 
 | Name              | Description                                                                                            |
 |:----------------- |:------------------------------------------------------------------------------------------------------ |
