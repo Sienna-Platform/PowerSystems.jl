@@ -115,18 +115,20 @@ An [`EnergyInputCurve`](@ref) states what the device takes in through its
 
 Each committable [`ThermalGen`](@ref) generator, as well as [`HydroDispatch`](@ref),
 [`HydroTurbine`](@ref), and [`HydroPumpTurbine`](@ref), has a field
-for `status::OperationalStates`, the running on/off lifecycle of an in-service unit.
+for `status::OperationalStates`, the operating state of the unit.
 `OperationalStates` values are mutually exclusive:
 
-| Name       | Description                      |
-|:---------- |:-------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized   |
-| `ONLINE`   | Synchronized and able to produce |
-| `STARTUP`  | In its start-up sequence         |
-| `SHUTDOWN` | In its shut-down sequence        |
+| Name       | Description                                                                    |
+|:---------- |:------------------------------------------------------------------------------ |
+| `OFFLINE`  | Shut down and not synchronized; in service, and it can supply offline reserves |
+| `ONLINE`   | Synchronized and able to produce                                               |
+| `STARTUP`  | In its start-up sequence                                                       |
+| `SHUTDOWN` | In its shut-down sequence                                                      |
+| `OUT`      | Out of service: no power and no reserves                                       |
 
-Availability is not one of these values: a unit on outage is `available = false`, and an
-`OFFLINE` unit that is `available = true` is in service and eligible for re-commitment.
+The `status` field is the state before the first time step, so `OUT` there means that the unit
+starts off; it does not keep the unit out. A `status` time series with `OUT` steps does that.
+`available = false` leaves the component out of the model.
 
 [`HydroPumpTurbine`](@ref) keeps its pumping/generating mode in a separate
 `operating_mode::HydroPumpTurbineStatus` field, listed [here](@ref pumpturbine_list); `status`
@@ -147,17 +149,17 @@ mode the unit runs in. The sign of the value is the direction of net active powe
 ## [Commitment Modes](@id commit_list)
 
 Each committable [`ThermalGen`](@ref) generator, as well as [`HydroTurbine`](@ref) and
-[`HydroPumpTurbine`](@ref), has a field for `commitment_mode::CommitmentModes`, why the unit
-is (or would be) committed, orthogonal to `OperationalStates`. `CommitmentModes` has the
-options:
+[`HydroPumpTurbine`](@ref), has a field for `commitment_mode::CommitmentModes`, what the
+scheduling process may do with the unit. `CommitmentModes` has the options:
 
-| Name             | Description                                                                                        |
-|:---------------- |:-------------------------------------------------------------------------------------------------- |
-| `UNCOMMITTED`    | Not committed; the unit is offline but available                                                   |
-| `COMMITTED`      | Committed by the scheduling process (a planning model's commitment decision or a cleared schedule) |
-| `SELF_SCHEDULED` | Scheduled by its owner rather than by the scheduling process                                       |
-| `RELIABILITY`    | Committed by the system operator for reliability rather than by the scheduling process             |
-| `MUST_RUN`       | Required to run by contract or operating constraint                                                |
+| Name              | Description                                                                                            |
+|:----------------- |:------------------------------------------------------------------------------------------------------ |
+| `UNCOMMITTED`     | Not committed yet; the scheduling process may commit it                                                |
+| `COMMITTED`       | On, committed by the scheduling process (a planning model's commitment decision or a cleared schedule) |
+| `SELF_SCHEDULED`  | On, scheduled by its owner rather than by the scheduling process                                       |
+| `RELIABILITY`     | On, committed by the system operator for reliability rather than by the scheduling process             |
+| `MUST_RUN`        | On, required to run by contract or operating constraint                                                |
+| `NOT_COMMITTABLE` | Off, and the scheduling process may not commit it; it can still supply offline reserves                |
 
 ## [Energy Storage](@id storagetech_list)
 

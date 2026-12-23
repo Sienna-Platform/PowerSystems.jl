@@ -754,6 +754,44 @@ end
     end
 end
 
+@testset "Thermal units round trip OUT and NOT_COMMITTABLE" begin
+    sys = System(100.0)
+    bus = ACBus(nothing)
+    bus.name = "bus1"
+    bus.number = 1
+    bus.bustype = ACBusTypes.REF
+    add_component!(sys, bus)
+    # Series store these integers, so they must not change.
+    @test Int(OperationalStates.OUT) == 4
+    @test Int(CommitmentModes.NOT_COMMITTABLE) == 5
+    expected = Dict(
+        "out" => (OperationalStates.OUT, CommitmentModes.UNCOMMITTED),
+        "blocked" => (OperationalStates.OFFLINE, CommitmentModes.NOT_COMMITTABLE),
+    )
+    types = (ThermalStandard, ThermalMultiStart, LogicalGenerationUnit)
+    for T in types, (name, (status, mode)) in expected
+        unit = T(nothing)
+        unit.name = name
+        unit.bus = bus
+        unit.base_power = 50.0
+        set_status!(unit, status)
+        set_commitment_mode!(unit, mode)
+        add_component!(sys, unit)
+    end
+    copies = [from_openapi(System, to_openapi(sys; units = units)) for units in (CU, NU)]
+    mktempdir() do dir
+        to_file(sys, dir; force = true)
+        push!(copies, from_file(dir))
+    end
+    for sys2 in copies
+        for T in types, (name, (status, mode)) in expected
+            unit = get_component(T, sys2, name)
+            @test get_status(unit) == status
+            @test get_commitment_mode(unit) == mode
+        end
+    end
+end
+
 @testset "LogicalGenerationUnit round trip" begin
     sys = System(100.0)
     bus = ACBus(nothing)

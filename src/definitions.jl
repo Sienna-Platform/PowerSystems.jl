@@ -111,19 +111,22 @@ IS.@scoped_enum(
     ONLINE = 1,
     STARTUP = 2,
     SHUTDOWN = 3,
+    OUT = 4,
 )
 @doc"
-The running on/off lifecycle of an in-service committable unit. Mutually exclusive.
+The operating state of a committable unit. Mutually exclusive.
 
 | Value      | Description                                    |
 |:---------- |:----------------------------------------------- |
-| `OFFLINE`  | Shut down and not synchronized                  |
+| `OFFLINE`  | Shut down and not synchronized; in service, and it can supply offline reserves |
 | `ONLINE`   | Synchronized and able to produce                |
 | `STARTUP`  | In its start-up sequence                        |
 | `SHUTDOWN` | In its shut-down sequence                       |
+| `OUT`      | Out of service: no power and no reserves |
 
-Availability is not one of these values: a unit on outage is `available = false`, and an
-`OFFLINE` unit that is `available = true` is in service and eligible for re-commitment.
+The `status` field of a unit is its state before the first time step, so `OUT` there means
+that the unit starts off; it does not keep the unit out. A `status` time series with `OUT`
+steps does that. `available = false` leaves the component out of the model.
 " OperationalStates
 
 function OperationalStates.Value(value::Bool)
@@ -142,17 +145,19 @@ IS.@scoped_enum(
     SELF_SCHEDULED = 2,
     RELIABILITY = 3,
     MUST_RUN = 4,
+    NOT_COMMITTABLE = 5,
 )
 @doc"
-Why a committable unit is (or would be) committed, orthogonal to `OperationalStates`.
+What the scheduling process may do with a committable unit.
 
 | Value            | Description                                                        |
 |:---------------- |:------------------------------------------------------------------- |
-| `UNCOMMITTED`    | Not committed; the unit is offline but available                   |
-| `COMMITTED`      | Committed by the scheduling process (a planning model's commitment decision or a cleared schedule) |
-| `SELF_SCHEDULED` | Scheduled by its owner rather than by the scheduling process        |
-| `RELIABILITY`    | Committed by the system operator for reliability rather than by the scheduling process |
-| `MUST_RUN`       | Required to run by contract or operating constraint                |
+| `UNCOMMITTED`     | Not committed yet; the scheduling process may commit it |
+| `COMMITTED`       | On, committed by the scheduling process (a planning model's commitment decision or a cleared schedule) |
+| `SELF_SCHEDULED`  | On, scheduled by its owner rather than by the scheduling process |
+| `RELIABILITY`     | On, committed by the system operator for reliability rather than by the scheduling process |
+| `MUST_RUN`        | On, required to run by contract or operating constraint |
+| `NOT_COMMITTABLE` | Off, and the scheduling process may not commit it; it can still supply offline reserves |
 " CommitmentModes
 
 function CommitmentModes.Value(value::Bool)
