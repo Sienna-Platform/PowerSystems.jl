@@ -2,6 +2,7 @@ include("Area.jl")
 include("AreaInterchange.jl")
 include("LoadZone.jl")
 include("TransmissionInterface.jl")
+include("MutuallyExclusiveUnits.jl")
 include("ACBus.jl")
 include("DCBus.jl")
 include("Arc.jl")
@@ -701,6 +702,7 @@ export get_max_reactive_power_unitful
 export get_max_shunt_current
 export get_max_shunt_current_unitful
 export get_max_supply
+export get_members
 export get_min_compounding_voltage
 export get_minimum_time
 export get_motor_technology
@@ -1421,6 +1423,7 @@ export set_max_impedance_reactive_power!
 export set_max_reactive_power!
 export set_max_shunt_current!
 export set_max_supply!
+export set_members!
 export set_min_compounding_voltage!
 export set_minimum_time!
 export set_motor_technology!

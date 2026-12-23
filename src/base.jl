@@ -2384,6 +2384,8 @@ function check_component_removal(sys::System, static_injector::StaticInjection)
         name = get_name(static_injector)
         throw(ArgumentError("$name cannot be removed with an attached dynamic injector"))
     end
+    _check_policy_members(sys, Set{Int}(IS.get_id(static_injector)))
+    return
 end
 
 function check_component_removal(sys::System, area::Area)
@@ -2492,6 +2494,25 @@ function check_component_addition(sys::System, branch::Branch; kwargs...)
     arc = get_arc(branch)
     throw_if_not_attached(get_from(arc), sys)
     throw_if_not_attached(get_to(arc), sys)
+    return
+end
+
+function check_component_addition(sys::System, set::MutuallyExclusiveUnits; kwargs...)
+    units = get_members(set)
+    if isempty(units)
+        throw(ArgumentError("MutuallyExclusiveUnits $(get_name(set)) has no units."))
+    end
+    for unit in units
+        _check_exclusive_unit(set, unit)
+        throw_if_not_attached(unit, sys)
+    end
+    if !allunique(IS.get_id.(units))
+        throw(
+            ArgumentError(
+                "MutuallyExclusiveUnits $(get_name(set)) lists a unit more than once.",
+            ),
+        )
+    end
     return
 end
 

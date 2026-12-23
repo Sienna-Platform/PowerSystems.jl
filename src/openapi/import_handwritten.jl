@@ -4,6 +4,7 @@
 #   Arc                          abstract `Bus` field type; PO names `from_id`/`to_id` differ
 #   Area, LoadZone               no `openapi_type` annotation in the descriptor
 #   TransmissionInterface        `direction_mapping` is name-keyed on the wire, id-keyed in memory
+#   MutuallyExclusiveUnits       `unit_ids` is a vector of `StaticInjection` references
 #   Line                         `r`/`x`/`b`/`g` need a `base_voltage` the struct does not carry
 #   TwoTerminalGenericHVDCLine   `loss` is a Union of two curve types, not `Union{Nothing, X}`
 #   TransformerCircuit           embedded in its owning transformer; no `id` of its own
@@ -47,7 +48,7 @@ end
 for T in (
     :Arc, :TwoWindingTransformer, :ThreeWindingTransformer, :FixedAdmittance,
     :SwitchedAdmittance, :HydroReservoir, :TModelHVDCLine, :OnlineReserve, :OfflineReserve,
-    :GroupReserve,
+    :GroupReserve, :MutuallyExclusiveUnits,
 )
     @eval from_openapi(po::PO.$T, refs::OpenAPIRefs) = from_openapi(po, refs, CU)
 end
@@ -276,6 +277,21 @@ function from_openapi(
         base_power = bp,
         input_basis = u"CU",
     )
+end
+
+# ── MutuallyExclusiveUnits ──────────────────────────────────────────────────────
+# No unit-converted fields; both unit-system methods identical.
+
+function from_openapi(po::PO.MutuallyExclusiveUnits, refs::OpenAPIRefs, ::ComponentBaseUnit)
+    return MutuallyExclusiveUnits(;
+        name = po.name,
+        available = po.available,
+        members = StaticInjection[refs[id] for id in po.unit_ids],
+    )
+end
+
+function from_openapi(po::PO.MutuallyExclusiveUnits, refs::OpenAPIRefs, ::NaturalUnit)
+    return from_openapi(po, refs, CU)
 end
 
 # ── Line ────────────────────────────────────────────────────────────────────────

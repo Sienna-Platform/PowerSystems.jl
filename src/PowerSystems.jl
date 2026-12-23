@@ -420,6 +420,7 @@ export set_deployed_fraction!
 export get_contributing_services
 export set_contributing_services!
 export TransmissionInterface
+export MutuallyExclusiveUnits
 
 export AngleUnits
 export ACBusTypes
@@ -1142,6 +1143,7 @@ include("emissions_data.jl")
 # Definitions of PowerSystem
 include("base.jl")
 include("models/transmission_interface.jl")
+include("models/mutually_exclusive_units.jl")
 include("time_series_units.jl")
 
 include("plant_attribute.jl")
