@@ -42,8 +42,8 @@ suite of the package you edited:
   branch with `git rev-parse --abbrev-ref HEAD` and diff against its real base. Never assume `psy6`.
 - **A function with no caller in its own package is not dead code.** Every repository here is a
   library for the ones above it. Before you remove, rename, or narrow a function, method, accessor,
-  or export — or add a required argument to it — grep for it in every sibling repository's `src/`
-  and `test/`. If the sweep is clean and you still want it gone, ask first.
+  or export — or add a required argument to it — grep for it in every sibling repository's `src/`,
+  `ext/`, and `test/`. PNM and PowerOpenAPIModels nest these one directory deeper. If the sweep is clean and you still want it gone, ask first.
 - Do exactly what the task asks. Do not restructure, delete, or "clean up" code the task does not name.
 
 ## Non-negotiables

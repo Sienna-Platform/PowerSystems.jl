@@ -22,7 +22,8 @@ These summarize `.claude/Sienna.md`; that file and the repository guide win wher
 - Never commit, stage, or push unless the user asks. Leave changes unstaged; use `git add -N` for
   new files. Never commit files in `.claude/plans/`.
 - A function with no caller in this repository is not dead code. Before you remove, rename, or
-  narrow anything, grep every sibling Sienna repository's `src/` and `test/`.
+  narrow anything, grep every sibling Sienna repository's `src/`, `ext/`, and `test/`. PNM and
+  PowerOpenAPIModels nest these one directory deeper.
 - No compat shims, deprecation aliases, or changelog entries. Fix the callers.
 - No version or compat bumps in any `Project.toml`.
 - Never hand-edit generated code. Edit the descriptor or schema and regenerate.

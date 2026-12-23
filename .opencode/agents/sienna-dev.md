@@ -42,7 +42,8 @@ Work like this:
 - Keep the change to what the task asks. If you find a problem outside the task, report it; do not
   fix it.
 - Before you remove, rename, or narrow anything, or add a required argument, grep every sibling
-  repository's `src/` and `test/` for it. Report the sweep result.
+  repository's `src/`, `ext/`, and `test/` for it (PNM and PowerOpenAPIModels nest them one directory
+  deeper). Report the sweep result.
 - Compile-check after each Julia file edit (`julia --project -e 'using PackageName'`) and fix a
   failure before the next edit.
 - Run the tests with `--project=test`: the relevant subset while you work, then the full suite.

@@ -42,8 +42,8 @@ that break this stack most often:
 - Units: every PSY getter on a convertible field passes a unit, setters get tagged values, and build
   code uses `u"SU"`.
 - Generated code edited by hand, compat shims or aliases, `Project.toml` version or compat bumps.
-- Removed, renamed, or narrowed functions: grep every sibling repository's `src/` and `test/` for
-  callers, because callers live in other packages.
+- Removed, renamed, or narrowed functions: grep every sibling repository's `src/`, `ext/`, and
+  `test/` (PNM and PowerOpenAPIModels nest them one directory deeper) for callers, because callers live in other packages.
 - Runtime `isa`/`<:` branching, large `Union` dispatch aliases, type instability in hot paths.
 - New silent failures: skip-on-missing, `nothing` sentinels, swallowed errors.
 - Tests that check language guarantees instead of the new logic; numerics without a reference value.
