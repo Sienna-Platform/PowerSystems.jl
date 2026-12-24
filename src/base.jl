@@ -1646,6 +1646,12 @@ select which forecast group to query when multiple exist.
 get_forecast_interval(sys::System; kwargs...) =
     IS.get_forecast_interval(sys.data; kwargs...)
 
+derive_forecast_parameters(sys::System; kwargs...) =
+    IS.derive_forecast_parameters(sys.data; kwargs...)
+
+build_joined_forecast_reader(sys::System; kwargs...) =
+    IS.build_joined_forecast_reader(sys.data; kwargs...)
+
 """
 Build a `ForecastReader` over every forecast in the system of `time_series_type`.
 `resolution` is required and pins the reader to one forecast resolution; `name`,
