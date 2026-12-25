@@ -125,7 +125,7 @@ end
     @test parameters.count == 2
     @test isnothing(IS.get_forecast_parameters(sys.data))
 
-    reader = IS.build_joined_forecast_reader(
+    reader = IS.build_forecast_window_reader(
         sys;
         parameters = parameters,
         name = "max_active_power",

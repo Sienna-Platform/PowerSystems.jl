@@ -884,7 +884,7 @@ import InfrastructureSystems:
     build_forecast_reader,
     build_static_time_series_reader,
     derive_forecast_parameters,
-    build_joined_forecast_reader,
+    build_forecast_window_reader,
     transform_single_time_series!,
     stores_time_series_in_memory,
     check_time_series_consistency,

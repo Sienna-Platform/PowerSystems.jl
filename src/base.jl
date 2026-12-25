@@ -1649,8 +1649,8 @@ get_forecast_interval(sys::System; kwargs...) =
 derive_forecast_parameters(sys::System; kwargs...) =
     IS.derive_forecast_parameters(sys.data; kwargs...)
 
-build_joined_forecast_reader(sys::System; kwargs...) =
-    IS.build_joined_forecast_reader(sys.data; kwargs...)
+build_forecast_window_reader(sys::System; kwargs...) =
+    IS.build_forecast_window_reader(sys.data; kwargs...)
 
 """
 Build a `ForecastReader` over every forecast in the system of `time_series_type`.
