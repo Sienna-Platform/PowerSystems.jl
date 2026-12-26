@@ -1653,6 +1653,13 @@ build_forecast_window_reader(sys::System; kwargs...) =
     IS.build_forecast_window_reader(sys.data; kwargs...)
 
 """
+Return a metadata row for each time series in the system that matches the keyword filters,
+from one catalog query.
+"""
+list_time_series_metadata(sys::System; kwargs...) =
+    IS.list_time_series_metadata(sys.data; kwargs...)
+
+"""
 Build a `ForecastReader` over every forecast in the system of `time_series_type`.
 `resolution` is required and pins the reader to one forecast resolution; `name`,
 `features`, and `interval` further narrow the match. Pass `interval` when the system holds
