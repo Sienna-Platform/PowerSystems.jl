@@ -55,8 +55,7 @@ function calculate_saturation_coefficients(
     E::Tuple{Float64, Float64},
     Se::Tuple{Float64, Float64},
 )
-    # One zero value of Se is valid data: A is then its E
-    if E[1] == 0.0 || E[2] == 0.0 || (Se[1] == 0.0 && Se[2] == 0.0)
+    if ((E[1] == 0.0) || (E[2] == 0.0)) || ((Se[1] == 0.0) || (Se[2] == 0.0))
         return (0.0, 0.0)
     end
     if (E[2] <= E[1]) || (Se[2] <= Se[1])
@@ -73,8 +72,7 @@ function calculate_saturation_coefficients(
         )
     B = Se[2] * E[2] / (E[2] - A)^2
 
-    # With Se[1] == 0, A is E[1] and this form is 0/0
-    @assert Se[1] == 0.0 || abs(B - Se[1] * E[1] / (E[1] - A)^2) <= 1e-2
+    @assert abs(B - Se[1] * E[1] / (E[1] - A)^2) <= 1e-2
     return (A, B)
 end
 
