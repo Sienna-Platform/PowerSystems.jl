@@ -994,10 +994,10 @@ end
 end
 
 @testset "Saturation, transformer angle and droop" begin
-    A, B = PSY.calculate_saturation_coefficients((1.0, 1.2), (0.0, 0.5))
-    @test A ≈ 1.0
-    @test B * (1.2 - A)^2 / 1.2 ≈ 0.5
-    @test PSY.calculate_saturation_coefficients((1.0, 1.2), (0.0, 0.0)) == (0.0, 0.0)
+    # As in PSS/E, a zero value of Se means no saturation
+    for Se in ((0.0, 0.0), (0.0, 0.5))
+        @test PSY.calculate_saturation_coefficients((1.0, 1.2), Se) == (0.0, 0.0)
+    end
 
     for T in (ESST3A, ESST4B)
         avr = T(nothing)
