@@ -1877,28 +1877,9 @@ function transform_single_time_series!(
     resolution::Union{Nothing, Dates.Period} = nothing,
     delete_existing::Bool = true,
 )
-    transform_single_time_series!(
-        sys,
-        DeterministicSingleTimeSeries,
-        horizon,
-        interval;
-        resolution = resolution,
-        delete_existing = delete_existing,
-    )
-    return
-end
-
-function transform_single_time_series!(
-    sys::System,
-    ::Type{T},
-    horizon::Dates.Period,
-    interval::Dates.Period;
-    resolution::Union{Nothing, Dates.Period} = nothing,
-    delete_existing::Bool = true,
-) where {T <: DeterministicSingleTimeSeries}
     IS.transform_single_time_series!(
         sys.data,
-        T,
+        IS.DeterministicSingleTimeSeries,
         horizon,
         interval;
         resolution = resolution,
