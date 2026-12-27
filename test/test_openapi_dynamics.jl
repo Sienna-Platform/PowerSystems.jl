@@ -67,7 +67,9 @@ end
 # converter that swaps or drops fields cannot pass on zeros. Derived fields are left to the
 # constructor.
 _perturb(x::Float64, k) = x + 0.001 * k
-_perturb(x::Union{Int, Bool, String, Dict}, k) = x
+_perturb(x::Union{Int, Dict}, k) = x
+_perturb(x::Bool, k) = !x
+_perturb(x::String, k) = "$x$k"
 _perturb(x::NamedTuple, k) = map(v -> _perturb(v, k), x)
 _perturb(x::NTuple{N, Float64}, k) where {N} = ntuple(i -> _perturb(x[i], k * i), Val(N))
 _perturb(x::Vector, k) = [_perturb(v, k) for v in x]
@@ -159,7 +161,7 @@ end
 
 @testset "OpenAPI dynamics: every injection leaf type round trips" begin
     leaves = IS.get_all_concrete_subtypes(PSY.DynamicInjection)
-    @test length(leaves) == 8
+    @test length(leaves) == 10
     injections = PSY.DynamicInjection[]
     for T in leaves
         dyn = _distinct(T)
@@ -292,4 +294,48 @@ end
     doc = PSY.to_openapi(sys)
     doc.components["DynamicGenerator"][1] = PSY._po_with(dyn_po; base_power = 50.0)
     @test_throws ErrorException PSY.from_openapi(System, doc)
+end
+
+# As `_distinct`, with the given values for some fields
+function _nondefault(::Type{T}; overrides...) where {T}
+    base = T(nothing)
+    values = (;
+        (
+            f => _perturb(getfield(base, f), k) for
+            (k, f) in enumerate(_constructor_fields(T))
+        )...
+    )
+    return T(; merge(values, (; overrides...))...)
+end
+
+const _TABLE = [(x = 0.5, y = 0.75), (x = 1.0, y = 1.1)]
+
+_plant_fields() = (
+    bus_control = 3, from_branch_control = 4, to_branch_control = 5,
+    branch_id_control = "A1",
+)
+
+# `_distinct` keeps the integers and the empty tables
+@testset "OpenAPI dynamics: integers and tables of the renewable controls round trip" begin
+    blocks = [
+        _nondefault(RECurrentControlD; VDL_q = _TABLE, VDL_p = _TABLE),
+        (
+            _nondefault(T; _plant_fields()...) for T in (
+                ActiveRenewableControllerAB, ReactiveRenewableControllerAB,
+                ActiveRenewableControllerAD, ReactiveRenewableControllerAD,
+            )
+        )...,
+    ]
+    sys = _dyn_system([_with_block("inj_$(nameof(typeof(b)))", b) for b in blocks])
+    _test_dynamics_round_trip(sys, _file_round_trip(sys))
+end
+
+@testset "Plant control fields are optional in a document" begin
+    po = PSY.PD.ActiveRenewableControllerAB(;
+        id = 1, dp_lim = PSY.IC.MinMax(; min = -1.0, max = 1.0),
+        p_lim_inner = PSY.IC.MinMax(; min = 0.0, max = 1.0), t_pord = 0.1,
+    )
+    ab = PSY.from_openapi(po, PSY.OpenAPIRefs())
+    @test get_Plant_Flag(ab) && get_branch_id_control(ab) == "0"
+    @test get_P_lim(ab) == (min = -99.0, max = 99.0)
 end

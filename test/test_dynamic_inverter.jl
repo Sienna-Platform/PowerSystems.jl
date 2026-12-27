@@ -191,7 +191,116 @@ end
             K_qp = 0.0,
             K_qi = 0.01,
         )
+        plant = R_flag ? [:V_cflt, :ξq_oc, :q_LL] : [:q_flt, :ξq_oc, :q_LL]
+        for plant_flag in (true, false)
+            set_Plant_Flag!(P_control_typeAB, plant_flag)
+            set_Plant_Flag!(Q_control_typeAB, plant_flag)
+            @test get_states(P_control_typeAB) ==
+                  (plant_flag && F_flag ? [:p_flt, :ξ_P, :p_ext, :p_ord] : [:p_ord])
+            @test get_states(Q_control_typeAB) == vcat(
+                PF_flag ? [:pr_flt] : plant_flag ? plant : Symbol[],
+                V_flag ? [:ξ_Q] : Symbol[],
+            )
+            @test get_n_states(Q_control_typeAB) == length(get_states(Q_control_typeAB))
+        end
         test_accessors(P_control_typeAB)
         test_accessors(Q_control_typeAB)
     end
+end
+
+const NO_RAMP_LIMIT = (min = -99.0, max = 99.0)
+
+@testset "A flag of an inverter model sets its states" begin
+    inner = RECurrentControlB(nothing)
+    PSY.set_Q_Flag!(inner, true)
+    @test get_states(inner) == [:Vt_filt, :ξ_icv]
+
+    inner = RECurrentControlD(nothing)
+    PSY.set_Q_Flag!(inner, false)
+    @test get_states(inner) == [:Vt_filt, :I_icv]
+    PSY.set_Q_Flag!(inner, true)
+    @test get_states(inner) == [:Vt_filt, :V_cmp, :ξ_icv]
+
+    converter = RenewableEnergyConverterTypeC(nothing)
+    PSY.set_Rrpwr!(converter, 99.0)
+    PSY.set_Iqr_lims!(converter, NO_RAMP_LIMIT)
+    @test get_n_states(converter) == 9
+    PSY.set_Rrpwr!(converter, 10.0)
+    PSY.set_Iqr_lims!(converter, (min = -99.0, max = 5.0))
+    @test get_states(converter)[10:end] == [:Ip_rl, :Iq_rl]
+
+    active = ActiveRenewableControllerAD(nothing)
+    for plant_flag in (true, false), freq_flag in (true, false), ramp in (true, false)
+        set_Plant_Flag!(active, plant_flag)
+        PSY.set_Freq_Flag!(active, freq_flag)
+        PSY.set_dP_lim!(active, ramp ? (min = -1.0, max = 1.0) : NO_RAMP_LIMIT)
+        @test get_states(active) == vcat(
+            plant_flag && freq_flag ? [:p_flt, :ξ_P, :p_ext] : Symbol[],
+            [:P_ord],
+            ramp ? [:P_rl] : Symbol[],
+        )
+        @test get_n_states(active) == length(get_states(active))
+    end
+
+    reactive = ReactiveRenewableControllerAD(nothing)
+    for (plant_flag, ref_flag, pf_flag, v_flag) in
+        Iterators.product(fill((false, true), 4)...)
+        set_Plant_Flag!(reactive, plant_flag)
+        PSY.set_Ref_Flag!(reactive, ref_flag)
+        PSY.set_PF_Flag!(reactive, pf_flag)
+        PSY.set_V_Flag!(reactive, v_flag)
+        plant = [ref_flag ? :V_cflt : :q_flt, :ξq_oc, :q_LL]
+        @test get_states(reactive) == vcat(
+            plant_flag && !pf_flag ? plant : Symbol[],
+            v_flag ? [:ξ_Q] : Symbol[],
+            pf_flag ? [:P_filt] : Symbol[],
+        )
+        @test get_n_states(reactive) == length(get_states(reactive))
+    end
+end
+
+@testset "A flag of a battery control sets its states" begin
+    active = ActiveOuterBESSController(nothing)
+    PSY.set_K_d!(active, 0.0)
+    PSY.set_dP_lim!(active, NO_RAMP_LIMIT)
+    for (flag, count) in ((0, 0), (1, 4), (2, 2), (3, 5))
+        PSY.set_FL_P!(active, flag)
+        @test get_n_states(active) == length(get_states(active)) == count
+    end
+    PSY.set_K_d!(active, 500.0)
+    PSY.set_dP_lim!(active, (min = -1.0, max = 1.0))
+    @test get_states(active) == [:P_rl, :Δf_m, :x_w, :x_l, :x_lg]
+    @test_throws ErrorException PSY.set_FL_P!(active, 4)
+
+    reactive = ReactiveOuterBESSController(nothing)
+    for (flag, states) in ((0, [:V_m]), (1, [:V_m, :P_m]), (2, [:V_m, :x_vr]))
+        PSY.set_FL_Q!(reactive, flag)
+        @test get_states(reactive) == states
+    end
+end
+
+@testset "An inverter follows a change of its components" begin
+    active = ActiveRenewableControllerAB(nothing)
+    PSY.set_Freq_Flag!(active, false)
+    set_Plant_Flag!(active, true)
+    inverter = DynamicInverter(;
+        name = "inverter",
+        frequency_ref = 60.0,
+        converter = AverageConverter(nothing),
+        active_power_control = active,
+        reactive_power_control = ReactiveRenewableControllerAB(nothing),
+        inner_control = RECurrentControlB(nothing),
+        dc_source = FixedDCSource(nothing),
+        reference_frame_rotation = KauraPLL(nothing),
+        filter = LCLFilter(nothing),
+        current_limitation = MagnitudeOutputCurrentLimiter(nothing),
+    )
+    before = get_n_states(inverter)
+    PSY.set_Freq_Flag!(active, true)
+    @test get_n_states(inverter) == length(get_states(inverter)) == before + 3
+    set_frequency_ref!(inverter, 50.0)
+    @test get_frequency_ref(inverter) == 50.0
+    limiter = MagnitudeOutputCurrentLimiter(nothing)
+    set_current_limitation!(inverter, limiter)
+    @test get_current_limitation(inverter) === limiter
 end

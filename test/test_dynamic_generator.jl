@@ -936,3 +936,82 @@ end
     @test abs(get_saturation_coeffs(GENSAE)[1] - 8.827469119589406) <= 1e-6
     @test abs(get_saturation_coeffs(GENSAE)[2] - 0.1) <= 1e-6
 end
+
+@testset "A flag of a generator or injection model sets its states" begin
+    governor = DEGOV1(nothing)
+    PSY.set_droop_flag!(governor, 0)
+    generator = DynamicGenerator(;
+        name = "generator",
+        frequency_ref = 60.0,
+        synchronous_machine_dynamics = BaseMachine(nothing),
+        shaft = SingleMass(nothing),
+        excitation_system_dynamics = AVRFixed(nothing),
+        turbine_governor_dynamics = governor,
+        power_system_stabilizer_dynamics = PSSFixed(nothing),
+    )
+    before = get_n_states(generator)
+    PSY.set_droop_flag!(governor, 1)
+    @test get_n_states(governor) == 6
+    @test get_n_states(generator) == length(get_states(generator)) == before + 1
+    set_frequency_ref!(generator, 50.0)
+    @test get_frequency_ref(generator) == 50.0
+
+    dera = AggregateDistributedGenerationA(nothing)
+    PSY.set_Freq_Flag!(dera, true)
+    @test get_n_states(dera) == 10
+
+    der = GenericDER(nothing)
+    PSY.set_Qref_Flag!(der, 2)
+    @test get_n_states(der) == 8
+
+    droop = REGFMA1(nothing)
+    PSY.set_VFlag!(droop, false)
+    @test get_n_states(droop) == 8
+    PSY.set_VFlag!(droop, true)
+    @test get_n_states(droop) == 9 && :x_E in get_states(droop)
+end
+
+@testset "Positional constructors without ext" begin
+    computed =
+        (
+            :ext,
+            :saturation_coeffs,
+            :thetap_rad,
+            :states,
+            :n_states,
+            :states_types,
+            :internal,
+        )
+    for T in (
+        ESDC1A, ESDC2A, IEEET1, ESAC1A, EXAC1A, EXAC1, EXAC2, ESAC6A, ESAC8B, EXPIC1,
+        ESST4B, ESST3A, PeriodicVariableSource,
+    )
+        base = T(nothing)
+        value = T((getfield(base, f) for f in fieldnames(T) if !(f in computed))...)
+        @test value.ext == Dict{String, Any}()
+        @test value.states == base.states
+    end
+end
+
+@testset "Saturation, transformer angle and droop" begin
+    A, B = PSY.calculate_saturation_coefficients((1.0, 1.2), (0.0, 0.5))
+    @test A ≈ 1.0
+    @test B * (1.2 - A)^2 / 1.2 ≈ 0.5
+    @test PSY.calculate_saturation_coefficients((1.0, 1.2), (0.0, 0.0)) == (0.0, 0.0)
+
+    for T in (ESST3A, ESST4B)
+        avr = T(nothing)
+        PSY.set_thetap!(avr, 30.0)
+        @test get_thetap_rad(avr) ≈ π / 6
+    end
+
+    for (T, set_value!, value, droop) in (
+        (PIDGOV, PSY.set_Rperm!, 0.04, 0.04),
+        (WPIDHY, PSY.set_reg!, 0.05, 0.05),
+        (TGSimple, PSY.set_d_t!, 20.0, 0.05),
+    )
+        governor = T(nothing)
+        set_value!(governor, value)
+        @test get_frequency_droop(governor) ≈ droop
+    end
+end
