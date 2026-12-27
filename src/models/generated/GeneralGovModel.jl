@@ -69,9 +69,9 @@ GE General Governor/Turbine Model. The GeneralGovModel (GGOV1) model is a genera
 - `Kp_load::Float64`: Load limiter proportional gain for PI controller, validation range: `(0, nothing)`
 - `Ki_load::Float64`: Load integral gain for PI controller, validation range: `(0, nothing)`
 - `Ld_ref::Float64`: Load limiter integral gain for PI controller, validation range: `(0, nothing)`
-- `Dm::Float64`: Mechanical damping coefficient, pu, validation range: `(0, nothing)`
+- `Dm::Float64`: Mechanical damping coefficient, pu
 - `R_open::Float64`: Maximum valve opening rate, pu/sec, validation range: `(0, nothing)`
-- `R_close::Float64`: Maximum valve closing rate, pu/sec, validation range: `(0, nothing)`
+- `R_close::Float64`: Maximum valve closing rate, pu/sec, validation range: `(nothing, 0)`
 - `Ki_mw::Float64`: Power controller (reset) gain, validation range: `(0, nothing)`
 - `A_set::Float64`: Acceleration limiter setpoint, pu/sec, validation range: `(0, nothing)`
 - `Ka::Float64`: Acceleration limiter gain, validation range: `(0, nothing)`

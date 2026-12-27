@@ -113,6 +113,9 @@ _wire_to_psy(::Type{Vector{Float64}}, v::AbstractVector) = Float64[x for x in v]
 _wire_to_psy(::Type{Vector{Tuple{Float64, Float64}}}, v::AbstractVector) =
     Tuple{Float64, Float64}[_wire_tuple(p, Val(2)) for p in v]
 
+_wire_to_psy(::Type{Vector{IS.XY_COORDS}}, v::AbstractVector) =
+    IS.XY_COORDS[(x = Float64(p.x), y = Float64(p.y)) for p in v]
+
 _wire_to_psy(::Type{Tuple{Float64, Float64}}, x::PC.DbdPnts) = (
     Float64(_wire_required(x.dbd1, "DbdPnts", "dbd1")),
     Float64(_wire_required(x.dbd2, "DbdPnts", "dbd2")),

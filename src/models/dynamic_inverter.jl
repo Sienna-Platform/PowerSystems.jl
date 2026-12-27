@@ -215,8 +215,32 @@ get_name(device::DynamicInverter) = device.name
 """Get the frequency reference of a [`DynamicInverter`](@ref) in Hz."""
 get_frequency_ref(device::DynamicInverter) = device.frequency_ref
 get_ext(device::DynamicInverter) = device.ext
-get_states(device::DynamicInverter) = device.states
-get_n_states(device::DynamicInverter) = device.n_states
+# Computed from the components, so a change of one of their flags is seen
+get_states(device::DynamicInverter) = _calc_states(
+    get_converter(device),
+    get_active_power_control(device),
+    get_reactive_power_control(device),
+    get_inner_control(device),
+    get_dc_source(device),
+    get_reference_frame_rotation(device),
+    get_filter(device),
+)
+get_n_states(device::DynamicInverter) = _calc_n_states(
+    get_converter(device),
+    get_active_power_control(device),
+    get_reactive_power_control(device),
+    get_inner_control(device),
+    get_dc_source(device),
+    get_reference_frame_rotation(device),
+    get_filter(device),
+)
+"""Set the frequency reference of a [`DynamicInverter`](@ref) in Hz."""
+set_frequency_ref!(device::DynamicInverter, val) = device.frequency_ref = val
+"""
+Set the [`CurrentLimitation`](@ref) component of a [`DynamicInverter`](@ref). The new value must
+have the type of the present one, which is a type parameter of the inverter.
+"""
+set_current_limitation!(device::DynamicInverter, val) = device.current_limitation = val
 """Get the [`Converter`](@ref) component of a [`DynamicInverter`](@ref)."""
 get_converter(device::DynamicInverter) = device.converter
 """Get the [`ActivePowerControl`](@ref) component of a [`DynamicInverter`](@ref)."""
@@ -284,42 +308,78 @@ function get_REControlB_states(Q_Flag::Bool)
     end
 end
 
-function get_activeRETypeAB_states(Freq_Flag::Bool)
-    if Freq_Flag
+function get_activeRETypeAB_states(Freq_Flag::Bool, Plant_Flag::Bool = true)
+    if Plant_Flag && Freq_Flag
         return [:p_flt, :ξ_P, :p_ext, :p_ord], 4
     else
         return [:p_ord], 1
     end
 end
 
-function get_reactiveRETypeAB_states(Ref_Flag::Bool, PF_Flag::Bool, V_Flag::Bool)
-    if !Ref_Flag
-        if PF_Flag
-            if V_Flag
-                return [:pr_flt, :ξ_Q], 2
-            else
-                return [:pr_flt], 1
-            end
-        else
-            if V_Flag
-                return [:q_flt, :ξq_oc, :q_LL, :ξ_Q], 4
-            else
-                return [:q_flt, :ξq_oc, :q_LL], 3
-            end
-        end
-    else
-        if PF_Flag
-            if V_Flag
-                return [:pr_flt, :ξ_Q], 2
-            else
-                return [:pr_flt], 1
-            end
-        else
-            if V_Flag
-                return [:V_cflt, :ξq_oc, :q_LL, :ξ_Q], 4
-            else
-                return [:V_cflt, :ξq_oc, :q_LL], 3
-            end
-        end
+function get_reactiveRETypeAB_states(
+    Ref_Flag::Bool,
+    PF_Flag::Bool,
+    V_Flag::Bool,
+    Plant_Flag::Bool = true,
+)
+    states = Symbol[]
+    if PF_Flag
+        push!(states, :pr_flt)
+    elseif Plant_Flag
+        append!(states, [Ref_Flag ? :V_cflt : :q_flt, :ξq_oc, :q_LL])
     end
+    V_Flag && push!(states, :ξ_Q)
+    return states, length(states)
+end
+
+_has_ramp_limit(limits) = limits.max < 99.0 || limits.min > -99.0
+
+function get_RenewableEnergyConverterTypeC_states(Rrpwr, Iqr_lims)
+    states = [:Vmeas, :ξ_Ip, :ξ_Iq, :Ed, :Eq, :ξ_pll, :δ_pll, :Ip, :Iq]
+    Rrpwr < 99.0 && push!(states, :Ip_rl)
+    _has_ramp_limit(Iqr_lims) && push!(states, :Iq_rl)
+    return states, length(states)
+end
+
+function get_activeRETypeAD_states(dP_lim, Plant_Flag::Bool, Freq_Flag::Bool)
+    states = Plant_Flag && Freq_Flag ? [:p_flt, :ξ_P, :p_ext] : Symbol[]
+    push!(states, :P_ord)
+    _has_ramp_limit(dP_lim) && push!(states, :P_rl)
+    return states, length(states)
+end
+
+function get_reactiveRETypeAD_states(
+    PF_Flag::Bool,
+    V_Flag::Bool,
+    Plant_Flag::Bool,
+    Ref_Flag::Bool,
+)
+    states = Symbol[]
+    if Plant_Flag && !PF_Flag
+        append!(states, [Ref_Flag ? :V_cflt : :q_flt, :ξq_oc, :q_LL])
+    end
+    V_Flag && push!(states, :ξ_Q)
+    PF_Flag && push!(states, :P_filt)
+    return states, length(states)
+end
+
+function get_RECurrentControlD_states(Q_Flag::Bool)
+    states = Q_Flag ? [:Vt_filt, :V_cmp, :ξ_icv] : [:Vt_filt, :I_icv]
+    return states, length(states)
+end
+
+function get_activeBESS_states(FL_P::Int, K_d, dP_lim)
+    FL_P in 0:3 || error("Unsupported value of FL_P: $FL_P. Use 0, 1, 2 or 3.")
+    states = Symbol[]
+    _has_ramp_limit(dP_lim) && push!(states, :P_rl)
+    FL_P > 0 && push!(states, :Δf_m)
+    FL_P in (1, 3) && append!(states, [:x_w, :x_l, :x_lg])
+    FL_P in (2, 3) && iszero(K_d) && push!(states, :x_i)
+    return states, length(states)
+end
+
+function get_reactiveBESS_states(FL_Q::Int)
+    FL_Q in 0:2 || error("Unsupported value of FL_Q: $FL_Q. Use 0, 1 or 2.")
+    states = [[:V_m], [:V_m, :P_m], [:V_m, :x_vr]][FL_Q + 1]
+    return states, length(states)
 end

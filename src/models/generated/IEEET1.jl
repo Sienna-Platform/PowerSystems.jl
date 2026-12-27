@@ -45,9 +45,9 @@ This file is auto-generated. Do not edit.
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
 	Vt: Terminal Voltage,
-	Vr: Regulator Output,
-	Vf: Exciter Output, 
-	Vr3: Rate feedback integrator
+	Vr1: Regulator Output,
+	Vf: Exciter Output,
+	Vr2: Rate feedback integrator
 - `n_states::Int`: (**Do not modify.**) The IEEET1 has 4 states
 - `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) IEEET1 I has 4 [differential](@ref states_list) [states](@ref S)
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
@@ -83,9 +83,9 @@ mutable struct IEEET1 <: ExcitationSystemDynamics
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
 	Vt: Terminal Voltage,
-	Vr: Regulator Output,
-	Vf: Exciter Output, 
-	Vr3: Rate feedback integrator"
+	Vr1: Regulator Output,
+	Vf: Exciter Output,
+	Vr2: Rate feedback integrator"
     states::Vector{Symbol}
     "(**Do not modify.**) The IEEET1 has 4 states"
     n_states::Int
@@ -96,7 +96,7 @@ mutable struct IEEET1 <: ExcitationSystemDynamics
 end
 
 function IEEET1(Tr, Ka, Ta, Vr_lim, Ke, Te, Kf, Tf, switch, E_sat, Se, V_ref=1.0, ext=Dict{String, Any}(), )
-    IEEET1(Tr, Ka, Ta, Vr_lim, Ke, Te, Kf, Tf, switch, E_sat, Se, V_ref, ext, PowerSystems.get_avr_saturation(E_sat, Se), [:Vt, :Vr1, :Vf, :Vr2], 4, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
+    IEEET1(Tr, Ka, Ta, Vr_lim, Ke, Te, Kf, Tf, switch, E_sat, Se, V_ref, PowerSystems.get_avr_saturation(E_sat, Se), ext, [:Vt, :Vr1, :Vf, :Vr2], 4, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
 end
 
 function IEEET1(; Tr, Ka, Ta, Vr_lim, Ke, Te, Kf, Tf, switch, E_sat, Se, V_ref=1.0, saturation_coeffs=PowerSystems.get_avr_saturation(E_sat, Se), ext=Dict{String, Any}(), states=[:Vt, :Vr1, :Vf, :Vr2], n_states=4, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )

@@ -24,6 +24,7 @@ This file is auto-generated. Do not edit.
         Ls_lim::Tuple{Float64, Float64}
         Vcu::Float64
         Vcl::Float64
+        T_freq::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -52,6 +53,7 @@ IEEE Stabilizing Model PSS.
 - `Ls_lim::Tuple{Float64, Float64}`: PSS output limits for regulator output `(Ls_min, Ls_max)`
 - `Vcu::Float64`: Cutoff limiter upper bound, validation range: `(0, 1.25)`
 - `Vcl::Float64`: Cutoff limiter lower bound, validation range: `(0, 1.0)`
+- `T_freq::Float64`: (default: `0.02`) Time constant of the measurement of the bus frequency (s), validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
 	x_p1: 1st filter integration,
@@ -102,6 +104,8 @@ mutable struct IEEEST <: PowerSystemStabilizerDynamics
     Vcu::Float64
     "Cutoff limiter lower bound"
     Vcl::Float64
+    "Time constant of the measurement of the bus frequency (s)"
+    T_freq::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
@@ -121,12 +125,12 @@ mutable struct IEEEST <: PowerSystemStabilizerDynamics
     internal::InfrastructureSystemsInternal
 end
 
-function IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, ext=Dict{String, Any}(), )
-    IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7], 7, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential], InfrastructureSystemsInternal(), )
+function IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, T_freq=0.02, ext=Dict{String, Any}(), )
+    IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, T_freq, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7], 7, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential], InfrastructureSystemsInternal(), )
 end
 
-function IEEEST(; input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7], n_states=7, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
-    IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, ext, states, n_states, states_types, internal, )
+function IEEEST(; input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, T_freq=0.02, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7], n_states=7, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
+    IEEEST(input_code, remote_bus_control, A1, A2, A3, A4, A5, A6, T1, T2, T3, T4, T5, T6, Ks, Ls_lim, Vcu, Vcl, T_freq, ext, states, n_states, states_types, internal, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -150,6 +154,7 @@ function IEEEST(::Nothing)
         Ls_lim=(0.0, 0.0),
         Vcu=0,
         Vcl=0,
+        T_freq=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -190,6 +195,8 @@ get_Ls_lim(value::IEEEST) = value.Ls_lim
 get_Vcu(value::IEEEST) = value.Vcu
 """Get [`IEEEST`](@ref) `Vcl`."""
 get_Vcl(value::IEEEST) = value.Vcl
+"""Get [`IEEEST`](@ref) `T_freq`."""
+get_T_freq(value::IEEEST) = value.T_freq
 """Get [`IEEEST`](@ref) `ext`."""
 get_ext(value::IEEEST) = value.ext
 """Get [`IEEEST`](@ref) `states`."""
@@ -237,6 +244,8 @@ set_Ls_lim!(value::IEEEST, val) = value.Ls_lim = val
 set_Vcu!(value::IEEEST, val) = value.Vcu = val
 """Set [`IEEEST`](@ref) `Vcl`."""
 set_Vcl!(value::IEEEST, val) = value.Vcl = val
+"""Set [`IEEEST`](@ref) `T_freq`."""
+set_T_freq!(value::IEEEST, val) = value.T_freq = val
 """Set [`IEEEST`](@ref) `ext`."""
 set_ext!(value::IEEEST, val) = value.ext = val
 """Set [`IEEEST`](@ref) `states_types`."""
@@ -264,6 +273,7 @@ function from_openapi(po::PD.IEEEST, refs::OpenAPIRefs)
         Ls_lim = _wire_to_psy(Tuple{Float64, Float64}, po.ls_lim),
         Vcu = _wire_required(po.vcu, "IEEEST", "Vcu"),
         Vcl = _wire_required(po.vcl, "IEEEST", "Vcl"),
+        T_freq = _or_default(po.t_freq, 0.02),
     )
 end
 
@@ -288,5 +298,6 @@ function to_openapi(value::IEEEST, refs::OpenAPIRefs)
         ls_lim = _psy_to_wire(get_Ls_lim(value)),
         vcu = get_Vcu(value),
         vcl = get_Vcl(value),
+        t_freq = get_T_freq(value),
     )
 end

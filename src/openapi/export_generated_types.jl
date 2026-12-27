@@ -79,6 +79,8 @@ _updown_po(nt) = IC.UpDown(; up = nt.up, down = nt.down)
 
 _psy_to_wire(x::NTuple{N, Float64}) where {N} = Float64[x...]
 _psy_to_wire(x::Vector{Float64}) = copy(x)
+_psy_to_wire(x::Vector{IS.XY_COORDS}) =
+    [IC.TwoDimensionalFunctionPoint(; x = p.x, y = p.y) for p in x]
 _psy_to_wire(x::Vector{Tuple{Float64, Float64}}) = [Float64[p...] for p in x]
 _psy_to_wire(::Type{PC.DbdPnts}, x::Tuple{Float64, Float64}) =
     PC.DbdPnts(; dbd1 = x[1], dbd2 = x[2])

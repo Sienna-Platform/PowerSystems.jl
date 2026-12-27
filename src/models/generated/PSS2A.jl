@@ -28,6 +28,7 @@ This file is auto-generated. Do not edit.
         T3::Float64
         T4::Float64
         Vst_lim::Tuple{Float64, Float64}
+        T_freq::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -60,6 +61,7 @@ IEEE Dual-Input Stabilizer Model
 - `T3::Float64`: Time constant for second lead-lag block, validation range: `(0, nothing)`
 - `T4::Float64`: Time constant for second lead-lag block, validation range: `(0, nothing)`
 - `Vst_lim::Tuple{Float64, Float64}`: PSS output limits `(Vst_min, Vst_max)`
+- `T_freq::Float64`: (default: `0.02`) Time constant of the measurement of the bus frequency (s), validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
 	x_p1: 1st washout 1st input, 
@@ -127,6 +129,8 @@ mutable struct PSS2A <: PowerSystemStabilizerDynamics
     T4::Float64
     "PSS output limits `(Vst_min, Vst_max)`"
     Vst_lim::Tuple{Float64, Float64}
+    "Time constant of the measurement of the bus frequency (s)"
+    T_freq::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
@@ -155,12 +159,12 @@ mutable struct PSS2A <: PowerSystemStabilizerDynamics
     internal::InfrastructureSystemsInternal
 end
 
-function PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, ext=Dict{String, Any}(), )
-    PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16], 16, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
+function PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, T_freq=0.02, ext=Dict{String, Any}(), )
+    PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, T_freq, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16], 16, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
 end
 
-function PSS2A(; input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16], n_states=16, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
-    PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, ext, states, n_states, states_types, internal, )
+function PSS2A(; input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, T_freq=0.02, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16], n_states=16, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
+    PSS2A(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, Vst_lim, T_freq, ext, states, n_states, states_types, internal, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -188,6 +192,7 @@ function PSS2A(::Nothing)
         T3=0,
         T4=0,
         Vst_lim=(0.0, 0.0),
+        T_freq=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -236,6 +241,8 @@ get_T3(value::PSS2A) = value.T3
 get_T4(value::PSS2A) = value.T4
 """Get [`PSS2A`](@ref) `Vst_lim`."""
 get_Vst_lim(value::PSS2A) = value.Vst_lim
+"""Get [`PSS2A`](@ref) `T_freq`."""
+get_T_freq(value::PSS2A) = value.T_freq
 """Get [`PSS2A`](@ref) `ext`."""
 get_ext(value::PSS2A) = value.ext
 """Get [`PSS2A`](@ref) `states`."""
@@ -291,6 +298,8 @@ set_T3!(value::PSS2A, val) = value.T3 = val
 set_T4!(value::PSS2A, val) = value.T4 = val
 """Set [`PSS2A`](@ref) `Vst_lim`."""
 set_Vst_lim!(value::PSS2A, val) = value.Vst_lim = val
+"""Set [`PSS2A`](@ref) `T_freq`."""
+set_T_freq!(value::PSS2A, val) = value.T_freq = val
 """Set [`PSS2A`](@ref) `ext`."""
 set_ext!(value::PSS2A, val) = value.ext = val
 """Set [`PSS2A`](@ref) `states_types`."""
@@ -322,6 +331,7 @@ function from_openapi(po::PD.PSS2A, refs::OpenAPIRefs)
         T3 = _wire_required(po.t3, "PSS2A", "T3"),
         T4 = _wire_required(po.t4, "PSS2A", "T4"),
         Vst_lim = _wire_to_psy(Tuple{Float64, Float64}, po.vst_lim),
+        T_freq = _or_default(po.t_freq, 0.02),
     )
 end
 
@@ -350,5 +360,6 @@ function to_openapi(value::PSS2A, refs::OpenAPIRefs)
         t3 = get_T3(value),
         t4 = get_T4(value),
         vst_lim = _psy_to_wire(get_Vst_lim(value)),
+        t_freq = get_T_freq(value),
     )
 end

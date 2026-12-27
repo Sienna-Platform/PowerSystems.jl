@@ -42,7 +42,7 @@ IEEE Type 1 Speed-Governing Model
 - `T3::Float64`: Valve position Time Constant, validation range: `(0.0001, 1)`
 - `U0::Float64`: Maximum Valve Opening Rate, validation range: `(0.01, 0.03)`
 - `U_c::Float64`: Maximum Valve closing rate, validation range: `(-0.3, 0)`
-- `valve_position_limits::MinMax`: Valve position limits in MW
+- `valve_position_limits::MinMax`: Valve position limits (pu)
 - `T4::Float64`: Time Constant inlet steam, validation range: `(0, 1)`
 - `K1::Float64`: Fraction of high presure shaft power, validation range: `(-2, 1)`
 - `K2::Float64`: Fraction of low presure shaft power, validation range: `(0, nothing)`
@@ -65,7 +65,7 @@ IEEE Type 1 Speed-Governing Model
 	x_g5: Third Turbine Integrator, 
 	x_g6: Fourth Turbine Integrator, 
 - `n_states::Int`: (**Do not modify.**) IEEEG1 has 6 states
-- `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) IEEEG1 has 6 [differential](@ref states_list) [states](@ref S)
+- `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) IEEEG1 has 1 [differential](@ref states_list) and 5 hybrid [states](@ref S)
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
 """
 mutable struct IEEETurbineGov1 <: TurbineGovernorDynamics
@@ -81,7 +81,7 @@ mutable struct IEEETurbineGov1 <: TurbineGovernorDynamics
     U0::Float64
     "Maximum Valve closing rate"
     U_c::Float64
-    "Valve position limits in MW"
+    "Valve position limits (pu)"
     valve_position_limits::MinMax
     "Time Constant inlet steam"
     T4::Float64
@@ -121,7 +121,7 @@ mutable struct IEEETurbineGov1 <: TurbineGovernorDynamics
     states::Vector{Symbol}
     "(**Do not modify.**) IEEEG1 has 6 states"
     n_states::Int
-    "(**Do not modify.**) IEEEG1 has 6 [differential](@ref states_list) [states](@ref S)"
+    "(**Do not modify.**) IEEEG1 has 1 [differential](@ref states_list) and 5 hybrid [states](@ref S)"
     states_types::Vector{StateTypes.Value}
     "(**Do not modify.**) PowerSystems.jl internal reference"
     internal::InfrastructureSystemsInternal

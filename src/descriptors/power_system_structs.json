@@ -7622,7 +7622,7 @@
                 {
                     "name": "states",
                     "exclude_setter": true,
-                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Terminal Voltage,\n\tVr: Regulator Output,\n\tVf: Exciter Output, \n\tVr3: Rate feedback integrator",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Terminal Voltage,\n\tVr1: Regulator Output,\n\tVf: Exciter Output,\n\tVr2: Rate feedback integrator",
                     "internal_default": "[:Vt, :Vr1, :Vf, :Vr2]",
                     "data_type": "Vector{Symbol}"
                 },
@@ -9678,7 +9678,7 @@
                         "min": 0.0001,
                         "max": 15
                     },
-                    "validation_actions": "error"
+                    "validation_action": "error"
                 },
                 {
                     "name": "Tf_2",
@@ -9790,7 +9790,7 @@
                 {
                     "name": "states",
                     "exclude_setter": true,
-                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVm: Sensed terminal voltage,\n\tVr1: First Lead-lag state,\n\tVr2: Second regulator lead-lag state,\n\tVr2: Third regulator lead-lag state \n\tVf: Exciter output \n\tVr3: First feedback integrator,\n\tVr4: second feedback integrator",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVm: Sensed terminal voltage,\n\tVr1: First lead-lag state,\n\tVr2: State of the second and third regulator lead-lags,\n\tVf: Exciter output,\n\tVr3: First feedback integrator,\n\tVr4: Second feedback integrator",
                     "internal_default": "[:Vm, :Vr1, :Vr2, :Vf, :Vr3, :Vr4]",
                     "data_type": "Vector{Symbol}"
                 },
@@ -9976,7 +9976,8 @@
                         "min": -90,
                         "max": 90
                     },
-                    "validation_action": "error"
+                    "validation_action": "error",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -10005,7 +10006,7 @@
                 {
                     "name": "states",
                     "exclude_setter": true,
-                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVm: Sensed terminal voltage,\n\tVt: Sensed Terminal Voltage,\n\tVr1: Regulator Integrator,\n\tVr2: Regulator Output,\n\tVm: Output integrator",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Sensed terminal voltage,\n\tVr1: Regulator integrator,\n\tVr2: Regulator output,\n\tVm: Output integrator",
                     "internal_default": "[:Vt, :Vr1, :Vr2, :Vm]",
                     "data_type": "Vector{Symbol}"
                 },
@@ -10278,7 +10279,7 @@
                 },
                 {
                     "name": "SW1_Flag",
-                    "comment": "SW1 Flag for Power Source Selector for ST8C: <2: Source from generator terminal voltage, 2: Independent power source",
+                    "comment": "SW1 Flag for Power Source Selector for ST8C: 0 or 1: Source from generator terminal voltage, 2: Independent power source",
                     "null_value": 0,
                     "data_type": "Int",
                     "valid_range": {
@@ -10731,8 +10732,8 @@
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
-                        "min": 0,
-                        "max": null
+                        "min": null,
+                        "max": 0
                     },
                     "validation_action": "warn"
                 },
@@ -10760,7 +10761,7 @@
                 },
                 {
                     "name": "K1",
-                    "comment": "OEL delay time constant",
+                    "comment": "Parameter K1 of the overexcitation limiter",
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
@@ -10775,8 +10776,8 @@
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
-                        "min": 0,
-                        "max": null
+                        "min": null,
+                        "max": 0
                     },
                     "validation_action": "warn"
                 },
@@ -12791,7 +12792,7 @@
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0.0001,
-                        "max": "2.0"
+                        "max": 2.0
                     },
                     "validation_action": "error"
                 },
@@ -12819,7 +12820,7 @@
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
-                        "max": "1.25"
+                        "max": 1.25
                     },
                     "validation_action": "warn"
                 },
@@ -12830,9 +12831,20 @@
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
-                        "max": "1.0"
+                        "max": 1.0
                     },
                     "validation_action": "warn"
+                },
+                {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
                 },
                 {
                     "name": "ext",
@@ -13224,6 +13236,17 @@
                     "data_type": "Tuple{Float64, Float64}"
                 },
                 {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
                     "name": "ext",
                     "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
                     "data_type": "Dict{String, Any}",
@@ -13436,12 +13459,7 @@
                     "name": "Ks1",
                     "comment": "Gain before lead-lag blocks",
                     "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    },
-                    "validation_action": "warn"
+                    "data_type": "Float64"
                 },
                 {
                     "name": "T1",
@@ -13526,6 +13544,17 @@
                     "comment": "PSS output limits `(Vst_min, Vst_max)`",
                     "null_value": "(0.0, 0.0)",
                     "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
                 },
                 {
                     "name": "ext",
@@ -13886,6 +13915,17 @@
                     "null_value": 0,
                     "default": "1",
                     "data_type": "Int"
+                },
+                {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
                 },
                 {
                     "name": "ext",
@@ -14535,7 +14575,8 @@
                         "min": 0,
                         "max": 1
                     },
-                    "validation_action": "error"
+                    "validation_action": "error",
+                    "exclude_setter": true
                 },
                 {
                     "name": "T1",
@@ -14905,12 +14946,7 @@
                     "name": "Dm",
                     "comment": "Mechanical damping coefficient, pu",
                     "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    },
-                    "validation_action": "warn"
+                    "data_type": "Float64"
                 },
                 {
                     "name": "R_open",
@@ -14929,8 +14965,8 @@
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
-                        "min": 0,
-                        "max": null
+                        "min": null,
+                        "max": 0
                     },
                     "validation_action": "warn"
                 },
@@ -15294,7 +15330,7 @@
                 },
                 {
                     "name": "reg",
-                    "comment": "Input governor gain",
+                    "comment": "Permanent droop, the gain of the electrical power in the speed error",
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
@@ -15654,7 +15690,7 @@
                         "min": 0.0001,
                         "max": 0.1
                     },
-                    "valiation_action": "error"
+                    "validation_action": "error"
                 },
                 {
                     "name": "Tg",
@@ -15850,7 +15886,7 @@
                 },
                 {
                     "name": "valve_position_limits",
-                    "comment": "Valve position limits in MW",
+                    "comment": "Valve position limits (pu)",
                     "null_value": "(min=0.0, max=0.0)",
                     "data_type": "MinMax"
                 },
@@ -16020,7 +16056,7 @@
                 },
                 {
                     "name": "states_types",
-                    "comment": "(**Do not modify.**) IEEEG1 has 6 [differential](@ref states_list) [states](@ref S)",
+                    "comment": "(**Do not modify.**) IEEEG1 has 1 [differential](@ref states_list) and 5 hybrid [states](@ref S)",
                     "internal_default": "[StateTypes.Differential, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
                     "data_type": "Vector{StateTypes.Value}"
                 },
@@ -16483,11 +16519,7 @@
                     "comment": "Initial condition of reactive power from power flow",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "R_source",
@@ -16506,6 +16538,17 @@
                     "null_value": 0,
                     "default": "1.0e5",
                     "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_vlag",
+                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.001",
                     "valid_range": {
                         "min": 0,
                         "max": null
@@ -16668,11 +16711,7 @@
                     "comment": "Initial condition of reactive power from power flow",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -16980,7 +17019,7 @@
             "struct_name": "LCFilter",
             "openapi_type": "LCFilter",
             "openapi_dynamic": true,
-            "docstring": "Parameters of a LCL filter outside the converter",
+            "docstring": "Parameters of a LC filter outside the converter",
             "fields": [
                 {
                     "name": "lf",
@@ -17284,11 +17323,7 @@
                     "comment": "Reference Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -17345,11 +17380,7 @@
                     "comment": "Reference Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -17416,11 +17447,7 @@
                     "comment": "Reference Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -17477,11 +17504,7 @@
                     "comment": "Reference Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -17514,127 +17537,6 @@
             "docstring": "Parameters of Active Power Controller including REPCA1 and REECB1",
             "fields": [
                 {
-                    "name": "bus_control",
-                    "comment": "ACBus identification [`number`](@ref ACBus) for voltage control. `0` identifies the local bus connected to this component",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "from_branch_control",
-                    "comment": "Monitored branch FROM bus number for line drop compensation (if 0 generator power will be used)",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "to_branch_control",
-                    "comment": "Monitored branch TO bus number for line drop compensation (if 0 generator power will be used)",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "branch_id_control",
-                    "comment": "Branch circuit id for line drop compensation. If 0, the generator power is used.",
-                    "null_value": 0,
-                    "data_type": "Int"
-                },
-                {
-                    "name": "Freq_Flag",
-                    "comment": "Frequency Flag for REPCA1: `false`: disable, `true`: enable",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "K_pg",
-                    "comment": "Active power PI control proportional gain",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "K_ig",
-                    "comment": "Active power PI control integral gain",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "T_p",
-                    "comment": "Real power measurement filter time constant (s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "fdbd_pnts",
-                    "comment": "Frequency error dead band thresholds `(fdbd1, fdbd2)`",
-                    "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}",
-                    "openapi_wire": "PC.FdbdPnts"
-                },
-                {
-                    "name": "fe_lim",
-                    "comment": "Upper/Lower limit on frequency error `(fe_min, fe_max)`",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
-                },
-                {
-                    "name": "P_lim",
-                    "comment": "Upper/Lower limit on power reference `(P_min, P_max)`",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
-                },
-                {
-                    "name": "T_g",
-                    "comment": "Power Controller lag time constant",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "D_dn",
-                    "comment": "Droop for over-frequency conditions",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": null,
-                        "max": 0
-                    }
-                },
-                {
-                    "name": "D_up",
-                    "comment": "Droop for under-frequency conditions",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
                     "name": "dP_lim",
                     "comment": "Upper/Lower limit on power reference ramp rates`(dP_min, dP_max)`",
                     "null_value": "(min=0.0, max=0.0)",
@@ -17657,15 +17559,166 @@
                     }
                 },
                 {
-                    "name": "P_ref",
-                    "comment": "Reference Power Set-point (pu)",
+                    "name": "Plant_Flag",
+                    "comment": "`true`: use the plant control REPC_A. `false`: the reference goes straight to the electrical control. Both outer controls need the same value",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "true",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "bus_control",
+                    "comment": "ACBus identification [`number`](@ref ACBus) for voltage control. `0` identifies the local bus connected to this component",
                     "null_value": 0,
-                    "default": "1.0",
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "from_branch_control",
+                    "comment": "Monitored branch FROM bus number for line drop compensation (if 0 generator power will be used)",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "to_branch_control",
+                    "comment": "Monitored branch TO bus number for line drop compensation (if 0 generator power will be used)",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "branch_id_control",
+                    "comment": "Circuit of the branch that the plant control measures",
+                    "null_value": "0",
+                    "data_type": "String",
+                    "default": "\"0\""
+                },
+                {
+                    "name": "Freq_Flag",
+                    "comment": "Frequency Flag for REPCA1: `false`: disable, `true`: enable",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "K_pg",
+                    "comment": "Active power PI control proportional gain",
+                    "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
                         "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_ig",
+                    "comment": "Active power PI control integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_p",
+                    "comment": "Real power measurement filter time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.02"
+                },
+                {
+                    "name": "fdbd_pnts",
+                    "comment": "Frequency error dead band thresholds `(fdbd1, fdbd2)`",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "openapi_wire": "PC.FdbdPnts",
+                    "default": "(0.0, 0.0)"
+                },
+                {
+                    "name": "fe_lim",
+                    "comment": "Upper/Lower limit on frequency error `(fe_min, fe_max)`",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "P_lim",
+                    "comment": "Upper/Lower limit on power reference `(P_min, P_max)`",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "T_g",
+                    "comment": "Power Controller lag time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.1"
+                },
+                {
+                    "name": "D_dn",
+                    "comment": "Droop for over-frequency conditions",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "D_up",
+                    "comment": "Droop for under-frequency conditions",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
                     }
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference Power Set-point (pu)",
+                    "null_value": 0,
+                    "default": "1.0",
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -17677,15 +17730,15 @@
                 {
                     "name": "states",
                     "exclude_setter": true,
-                    "comment": "(**Do not modify.**) The [states](@ref S) of the ActiveRenewableControllerAB model depends on the Flag",
-                    "internal_default": "PowerSystems.get_activeRETypeAB_states(Freq_Flag)[1]",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ActiveRenewableControllerAB depend on `Freq_Flag` and `Plant_Flag`",
+                    "internal_default": "PowerSystems.get_activeRETypeAB_states(Freq_Flag, Plant_Flag)[1]",
                     "data_type": "Vector{Symbol}"
                 },
                 {
                     "name": "n_states",
                     "exclude_setter": true,
                     "comment": "(**Do not modify.**) The states of the ActiveRenewableControllerAB model depends on the Flag",
-                    "internal_default": "PowerSystems.get_activeRETypeAB_states(Freq_Flag)[2]",
+                    "internal_default": "PowerSystems.get_activeRETypeAB_states(Freq_Flag, Plant_Flag)[2]",
                     "data_type": "Int"
                 }
             ],
@@ -17698,173 +17751,18 @@
             "docstring": "Parameters of Reactive Power Controller including REPCA1 and REECB1",
             "fields": [
                 {
-                    "name": "bus_control",
-                    "comment": "ACBus identification [`number`](@ref ACBus) for voltage control. `0` identifies the local bus connected to this component",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "from_branch_control",
-                    "comment": "Monitored branch FROM bus identification number for line drop compensation (if 0 generator power will be used)",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "to_branch_control",
-                    "comment": "Monitored branch TO bus identification number for line drop compensation (if 0 generator power will be used)",
-                    "null_value": 0,
-                    "data_type": "Int",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "branch_id_control",
-                    "comment": "Branch circuit id for line drop compensation (as a string). If 0 generator power will be used",
-                    "null_value": 0,
-                    "data_type": "String"
-                },
-                {
-                    "name": "VC_Flag",
-                    "comment": "Voltage Compensator Flag for REPCA1",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "Ref_Flag",
-                    "comment": "Flag for Reactive Power Control for REPCA1. `false`: Q-control, `true`: V-control",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
                     "name": "PF_Flag",
                     "comment": "Flag for Power Factor Control for Outer Control of REECB1. `false`: Q-control, `true`: Power Factor Control",
                     "null_value": "false",
-                    "data_type": "Bool"
+                    "data_type": "Bool",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_Flag",
                     "comment": "Flag for Voltage Control for Outer Control of REECB1. `false`: Voltage Control, `true`: Q-Control",
                     "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "T_fltr",
-                    "comment": "Voltage or Q-power of REPCA Filter Time Constant",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "K_p",
-                    "comment": "Reactive power PI control proportional gain",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "K_i",
-                    "comment": "Reactive power PI control integral gain",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "T_ft",
-                    "comment": "Reactive power lead time constant (s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "T_fv",
-                    "comment": "Reactive power lag time constant (s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "V_frz",
-                    "comment": "Voltage below which state ξq_oc (integrator state) is freeze",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "R_c",
-                    "comment": "Line drop compensation resistance (used when VC_Flag = 1)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "X_c",
-                    "comment": "Line drop compensation reactance (used when VC_Flag = 1)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "K_c",
-                    "comment": "Reactive current compensation gain (pu) (used when VC_Flag = 0)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "e_lim",
-                    "comment": "Upper/Lower limit on Voltage or Q-power deadband output `(e_min, e_max)`",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
-                },
-                {
-                    "name": "dbd_pnts",
-                    "comment": "Voltage or Q-power error dead band thresholds `(dbd1, dbd2)`",
-                    "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}",
-                    "openapi_wire": "PC.DbdPnts"
-                },
-                {
-                    "name": "Q_lim",
-                    "comment": "Upper/Lower limit on reactive power V/Q control in REPCA `(Q_min, Q_max)`",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
+                    "data_type": "Bool",
+                    "exclude_setter": true
                 },
                 {
                     "name": "T_p",
@@ -17909,15 +17807,195 @@
                     }
                 },
                 {
-                    "name": "Q_ref",
-                    "comment": "Reference Reactive Power Set-point (pu)",
+                    "name": "Plant_Flag",
+                    "comment": "`true`: use the plant control REPC_A. `false`: the reference goes straight to the electrical control. Both outer controls need the same value",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "true",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "bus_control",
+                    "comment": "ACBus identification [`number`](@ref ACBus) for voltage control. `0` identifies the local bus connected to this component",
                     "null_value": 0,
-                    "default": "1.0",
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "from_branch_control",
+                    "comment": "Monitored branch FROM bus identification number for line drop compensation (if 0 generator power will be used)",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "to_branch_control",
+                    "comment": "Monitored branch TO bus identification number for line drop compensation (if 0 generator power will be used)",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "branch_id_control",
+                    "comment": "Circuit of the branch that the plant control measures",
+                    "null_value": "0",
+                    "data_type": "String",
+                    "default": "\"0\""
+                },
+                {
+                    "name": "VC_Flag",
+                    "comment": "Voltage Compensator Flag for REPCA1",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false"
+                },
+                {
+                    "name": "Ref_Flag",
+                    "comment": "Flag for Reactive Power Control for REPCA1. `false`: Q-control, `true`: V-control",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "T_fltr",
+                    "comment": "Voltage or Q-power of REPCA Filter Time Constant",
+                    "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
                         "max": null
-                    }
+                    },
+                    "default": "0.02"
+                },
+                {
+                    "name": "K_p",
+                    "comment": "Reactive power PI control proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_i",
+                    "comment": "Reactive power PI control integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_ft",
+                    "comment": "Reactive power lead time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_fv",
+                    "comment": "Reactive power lag time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.05"
+                },
+                {
+                    "name": "V_frz",
+                    "comment": "Voltage below which state ξq_oc (integrator state) is freeze",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "R_c",
+                    "comment": "Line drop compensation resistance (used when VC_Flag = 1)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "X_c",
+                    "comment": "Line drop compensation reactance (used when VC_Flag = 1)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_c",
+                    "comment": "Reactive current compensation gain (pu) (used when VC_Flag = 0)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "e_lim",
+                    "comment": "Upper/Lower limit on Voltage or Q-power deadband output `(e_min, e_max)`",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "dbd_pnts",
+                    "comment": "Voltage or Q-power error dead band thresholds `(dbd1, dbd2)`",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "openapi_wire": "PC.DbdPnts",
+                    "default": "(0.0, 0.0)"
+                },
+                {
+                    "name": "Q_lim",
+                    "comment": "Upper/Lower limit on reactive power V/Q control in REPCA `(Q_min, Q_max)`",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reference Reactive Power Set-point (pu)",
+                    "null_value": 0,
+                    "default": "1.0",
+                    "data_type": "Float64"
                 },
                 {
                     "name": "V_ref",
@@ -17941,14 +18019,14 @@
                     "name": "states",
                     "exclude_setter": true,
                     "comment": "(**Do not modify.**) The [states](@ref S) of the ReactiveRenewableControllerAB model depends on the Flag",
-                    "internal_default": "PowerSystems.get_reactiveRETypeAB_states(Ref_Flag, PF_Flag, V_Flag)[1]",
+                    "internal_default": "PowerSystems.get_reactiveRETypeAB_states(Ref_Flag, PF_Flag, V_Flag, Plant_Flag)[1]",
                     "data_type": "Vector{Symbol}"
                 },
                 {
                     "name": "n_states",
                     "exclude_setter": true,
                     "comment": "(**Do not modify.**) The states of the ReactiveRenewableControllerAB model depends on the Flag",
-                    "internal_default": "PowerSystems.get_reactiveRETypeAB_states(Ref_Flag, PF_Flag, V_Flag)[2]",
+                    "internal_default": "PowerSystems.get_reactiveRETypeAB_states(Ref_Flag, PF_Flag, V_Flag, Plant_Flag)[2]",
                     "data_type": "Int"
                 }
             ],
@@ -18067,11 +18145,7 @@
                     "comment": "Reactive Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -18129,11 +18203,7 @@
                     "comment": "Reference Reactive Power Set-point (pu)",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "ext",
@@ -18359,7 +18429,8 @@
                     "name": "Q_Flag",
                     "comment": "Q Flag used for I_qinj",
                     "null_value": "false",
-                    "data_type": "Bool"
+                    "data_type": "Bool",
+                    "exclude_setter": true
                 },
                 {
                     "name": "PQ_Flag",
@@ -18454,6 +18525,17 @@
                     "valid_range": {
                         "min": 0,
                         "max": null
+                    }
+                },
+                {
+                    "name": "Ke",
+                    "comment": "Lower limit of the active current, `Ip_min = -Ke Ip_max`. 0 for a generator, 1 for a battery that can charge at its full current",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
                     }
                 },
                 {
@@ -18681,7 +18763,8 @@
                     "name": "Freq_Flag",
                     "comment": "Flag to enable/disable frequency control",
                     "null_value": "false",
-                    "data_type": "Bool"
+                    "data_type": "Bool",
+                    "exclude_setter": true
                 },
                 {
                     "name": "PQ_Flag",
@@ -18973,11 +19056,7 @@
                     "comment": "Reference power factor",
                     "null_value": 0,
                     "default": "0.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "frequency_ref",
@@ -18995,22 +19074,14 @@
                     "comment": "Reference reactive power, in pu",
                     "null_value": 0,
                     "default": "0.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "P_ref",
                     "comment": "Reference active power, in pu",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "base_power",
@@ -19020,6 +19091,17 @@
                     "null_value": 0,
                     "data_type": "Float64",
                     "default": "100.0"
+                },
+                {
+                    "name": "T_vlag",
+                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.001",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
                 },
                 {
                     "name": "ext",
@@ -19367,7 +19449,8 @@
                     "valid_range": {
                         "min": 1,
                         "max": 3
-                    }
+                    },
+                    "exclude_setter": true
                 },
                 {
                     "name": "PQ_Flag",
@@ -19658,33 +19741,21 @@
                     "comment": "Reference power factor",
                     "null_value": 0,
                     "default": "0.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "Q_ref",
                     "comment": "Reference reactive power, in pu",
                     "null_value": 0,
                     "default": "0.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "P_ref",
                     "comment": "Reference active power, in pu",
                     "null_value": 0,
                     "default": "1.0",
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
+                    "data_type": "Float64"
                 },
                 {
                     "name": "base_power",
@@ -19920,6 +19991,2063 @@
                     "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
                     "data_type": "InfrastructureSystemsInternal",
                     "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "REGFMA1",
+            "openapi_type": "REGFMA1",
+            "openapi_dynamic": true,
+            "docstring": "WECC generic model of a grid-forming inverter with droop control (REGFM_A1), PNNL-35110: a voltage source behind a reactance, with P-f and Q-V droop, power limits and a transient current limit. Positive sequence only. <https://www.osti.gov/servlets/purl/2229442>",
+            "supertype": "DynamicInjection",
+            "fields": [
+                {
+                    "name": "name",
+                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
+                    "null_value": "init",
+                    "exclude_setter": true,
+                    "data_type": "String"
+                },
+                {
+                    "name": "TPf",
+                    "comment": "Time constant of the active power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TQf",
+                    "comment": "Time constant of the reactive power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TVf",
+                    "comment": "Time constant of the voltage measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "XL",
+                    "comment": "Coupling reactance, above zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ImaxF",
+                    "comment": "Maximum transient output current. Zero means no limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "E_lim",
+                    "comment": "Limits of the internal voltage `(Emin, Emax)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "P_lim",
+                    "comment": "Active power limits `(Pmin, Pmax)`. `Pmin` is negative for storage (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Q_lim",
+                    "comment": "Reactive power limits `(Qmin, Qmax)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "mp",
+                    "comment": "P-f droop gain (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "mq",
+                    "comment": "Q-V droop gain (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kpv",
+                    "comment": "Proportional gain of the voltage controller (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kiv",
+                    "comment": "Integral gain of the voltage controller, above zero (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kppmax",
+                    "comment": "Proportional gain of the active power limit controllers (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kipmax",
+                    "comment": "Integral gain of the active power limit controllers (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kpqmax",
+                    "comment": "Proportional gain of the reactive power limit controllers. Its usual value depends on `VFlag` (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kiqmax",
+                    "comment": "Integral gain of the reactive power limit controllers. Its usual value depends on `VFlag` (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "VFlag",
+                    "comment": "`true`: control the terminal voltage. `false`: the droop sets the internal voltage",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "QVFlag",
+                    "comment": "`true`: the plant control moves `V_ref`, and `Q_ref` starts at zero. `false`: it moves `Q_ref`, which starts at the reactive power",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "Re",
+                    "comment": "Coupling resistance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Active power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Voltage reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reactive power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "frequency_ref",
+                    "comment": "Rated frequency (Hz). Must equal the system frequency",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "DEFAULT_SYSTEM_FREQUENCY",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "base_power",
+                    "comment": "Base power (MVA) of all per unit values. It is that of the static injection device after they are attached",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "100.0",
+                    "exclude_getter": true,
+                    "exclude_setter": true
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of REGFMA1 depend on `VFlag`",
+                    "internal_default": "PowerSystems.get_REGFMA1_states(VFlag)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of REGFMA1 depends on `VFlag`",
+                    "internal_default": "PowerSystems.get_REGFMA1_states(VFlag)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "REGFMB1",
+            "openapi_type": "REGFMB1",
+            "openapi_dynamic": true,
+            "docstring": "WECC generic model of a grid-forming inverter with virtual synchronous machine control (REGFM_B1), UNIFI-2024-6-1: a voltage source behind an impedance, with a swing equation, a PLL as the reference of its angle, limits of the active and reactive current in steady state, and a transient current limit. Positive sequence only. <https://www.osti.gov/servlets/purl/2376832>",
+            "supertype": "DynamicInjection",
+            "fields": [
+                {
+                    "name": "name",
+                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
+                    "null_value": "init",
+                    "exclude_setter": true,
+                    "data_type": "String"
+                },
+                {
+                    "name": "wFlag",
+                    "comment": "Input of the P-f droop. `true`: frequency of the PLL. `false`: virtual speed",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "VdrpFlag",
+                    "comment": "Input of the Q-V droop. `true`: reactive current. `false`: reactive power",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "QVFlag",
+                    "comment": "`true`: the plant control moves `V_ref`, and `Q_ref` starts at zero. `false`: it moves `Q_ref`, which starts at the reactive power. No effect with `VdrpFlag = true`",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "PQFlag",
+                    "comment": "Priority in the steady-state current limit. `true`: active current. `false`: reactive current",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "FFlag",
+                    "comment": "`true`: the P-f droop is on",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "ESFlag",
+                    "comment": "`true`: energy storage, which can take active power from the network",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "Re",
+                    "comment": "Coupling resistance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "XL",
+                    "comment": "Coupling reactance, above zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "mq",
+                    "comment": "Q-V droop gain. With `VdrpFlag = true` it is a virtual impedance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "kpv",
+                    "comment": "Proportional gain of the voltage controller (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kiv",
+                    "comment": "Integral gain of the voltage controller, above zero (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "mp",
+                    "comment": "P-f droop gain, above zero with `FFlag = true` (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "dw_lim",
+                    "comment": "Limits of the deviation of the virtual speed, below and above zero (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "kpPLL",
+                    "comment": "Proportional gain of the PLL, above zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kiPLL",
+                    "comment": "Integral gain of the PLL (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "dwPLL_lim",
+                    "comment": "Limits of the frequency deviation of the PLL, below and above zero (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Tp",
+                    "comment": "Time constant of the P-f droop (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "H",
+                    "comment": "Inertia constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "D1",
+                    "comment": "Damping (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "D2",
+                    "comment": "Transient damping (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "wD",
+                    "comment": "Corner of the transient damping. At zero, `D2` is a permanent damping (1/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ImaxSS",
+                    "comment": "Current limit in steady state. Zero or less means `1/XL` (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "kf",
+                    "comment": "Part of `ImaxSS` for the current with priority. Zero means 1",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
+                    }
+                },
+                {
+                    "name": "kI",
+                    "comment": "Integral gain of the active current limit, above zero (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ImaxF",
+                    "comment": "Transient current limit. Zero means no limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TPf",
+                    "comment": "Time constant of the active power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TQf",
+                    "comment": "Time constant of the reactive power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TVf",
+                    "comment": "Time constant of the voltage measurement filter. The simulation uses at least 0.001 s (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "TIf",
+                    "comment": "Time constant of the current measurement filter. The simulation uses at least 0.001 s (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Ke",
+                    "comment": "Factor of the limit of negative active current",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
+                    }
+                },
+                {
+                    "name": "VPLLfrz",
+                    "comment": "Voltage below which the PLL holds its states. Zero or less means never (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Active power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Voltage reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reactive power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "frequency_ref",
+                    "comment": "Rated frequency (Hz). Must equal the system frequency",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "DEFAULT_SYSTEM_FREQUENCY",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "base_power",
+                    "comment": "Base power (MVA) of all per unit values. It is that of the static injection device after they are attached",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "100.0",
+                    "exclude_getter": true,
+                    "exclude_setter": true
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of REGFMB1 are:\n\tPinv,\n\tIdinv,\n\tIqinv,\n\tQinv,\n\tVinv,\n\tΔP,\n\tω_m,\n\tx_D2,\n\tδ_IT,\n\tx_E,\n\tx_PLL,\n\tδ_PLL,\n\tδ_ITmax,\n\tδ_ITmin",
+                    "internal_default": "[:Pinv, :Idinv, :Iqinv, :Qinv, :Vinv, :ΔP, :ω_m, :x_D2, :δ_IT, :x_E, :x_PLL, :δ_PLL, :δ_ITmax, :δ_ITmin]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) REGFMB1 has 14 states",
+                    "internal_default": "14",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "RenewableEnergyConverterTypeC",
+            "openapi_type": "RenewableEnergyConverterTypeC",
+            "openapi_dynamic": true,
+            "docstring": "Generic converter of a grid-following inverter in a weak grid (REGC_C): a voltage source behind an impedance, with a phase-locked loop and inner current loops. WECC memo RES Modeling Updates, Rev27b, February 2023, Figure 2. <https://www.wecc.org/sites/default/files/documents/meeting/2024/Memo_RES_Modeling_Updates_021623_Rev27b.pdf>",
+            "supertype": "Converter",
+            "fields": [
+                {
+                    "name": "T_fltr",
+                    "comment": "Time constant of the voltage measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Rrpwr",
+                    "comment": "Rate limit of the recovery of the active current or power. 99 or more means no limit (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "exclude_setter": true
+                },
+                {
+                    "name": "Rate_Flag",
+                    "comment": "`true`: `Rrpwr` limits the active power. `false`: it limits the active current",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "Iqr_lims",
+                    "comment": "Rate limits `(Iqr_min, Iqr_max)` of the reactive current. The upper one acts if the reactive power at the start is above zero, the lower one if it is below zero, and none at zero. `(-99, 99)` or wider means no limit (pu/s)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "K_ip",
+                    "comment": "Proportional gain of the current loops (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_ii",
+                    "comment": "Integral gain of the current loops (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "I_max",
+                    "comment": "Current limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "PQ_Flag",
+                    "comment": "Priority in the current limit at the network. `true`: active current, `false`: reactive current",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "T_e",
+                    "comment": "Time constant of the converter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_ppll",
+                    "comment": "Proportional gain of the phase-locked loop (rad/s/pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_ipll",
+                    "comment": "Integral gain of the phase-locked loop (rad/s^2/pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "w_lim",
+                    "comment": "Limits `(w_min, w_max)` of the speed deviation of the phase-locked loop (rad/s)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_frz",
+                    "comment": "Voltage below which the integrator of the phase-locked loop stops (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reactive power at the start, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the RenewableEnergyConverterTypeC depend on `Rrpwr` and `Iqr_lims`",
+                    "internal_default": "PowerSystems.get_RenewableEnergyConverterTypeC_states(Rrpwr, Iqr_lims)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the RenewableEnergyConverterTypeC depends on `Rrpwr` and `Iqr_lims`",
+                    "internal_default": "PowerSystems.get_RenewableEnergyConverterTypeC_states(Rrpwr, Iqr_lims)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ActiveRenewableControllerAD",
+            "openapi_type": "ActiveRenewableControllerAD",
+            "openapi_dynamic": true,
+            "docstring": "Active power part of the WECC generic electrical control REEC_D, with the plant control REPC_A. WECC memo RES Modeling Updates, Rev27b, February 2023, Figure 3. <https://www.wecc.org/sites/default/files/documents/meeting/2024/Memo_RES_Modeling_Updates_021623_Rev27b.pdf>",
+            "supertype": "ActivePowerControl",
+            "fields": [
+                {
+                    "name": "P_Flag",
+                    "comment": "`true`: multiply the active power by the turbine speed",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "dP_lim",
+                    "comment": "Rate limits of the active power reference. `(-99, 99)` or wider means no limit (pu/s)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "P_lim_inner",
+                    "comment": "Limits of the power order. A battery has a negative minimum (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "T_pord",
+                    "comment": "Time constant of the power order (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Plant_Flag",
+                    "comment": "`true`: use the plant control REPC_A. `false`: the reference goes straight to the electrical control. Both outer controls need the same value",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "true",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "bus_control",
+                    "comment": "Bus that the plant control measures. `0` is the bus of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "from_branch_control",
+                    "comment": "From bus of the branch that the plant control measures. `0` is the output of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "to_branch_control",
+                    "comment": "To bus of the branch that the plant control measures. `0` is the output of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "branch_id_control",
+                    "comment": "Circuit of the branch that the plant control measures",
+                    "null_value": "0",
+                    "data_type": "String",
+                    "default": "\"0\""
+                },
+                {
+                    "name": "Freq_Flag",
+                    "comment": "`true`: the plant control sets the active power. `false`: `P_ref` goes straight to the electrical control",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "K_pg",
+                    "comment": "Proportional gain of the active power control of the plant (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_ig",
+                    "comment": "Integral gain of the active power control of the plant (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_p",
+                    "comment": "Time constant of the active power that the plant control measures (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02"
+                },
+                {
+                    "name": "fdbd_pnts",
+                    "comment": "Dead band `(fdbd1, fdbd2)` of the frequency error (pu)",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "openapi_wire": "PC.FdbdPnts",
+                    "default": "(0.0, 0.0)"
+                },
+                {
+                    "name": "fe_lim",
+                    "comment": "Limits of the active power error (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "P_lim",
+                    "comment": "Limits of the active power output of the plant control (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "T_g",
+                    "comment": "Time constant of the active power output of the plant control (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.1"
+                },
+                {
+                    "name": "D_dn",
+                    "comment": "Droop above the nominal frequency (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "D_up",
+                    "comment": "Droop below the nominal frequency (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference of the active power, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ActiveRenewableControllerAD depend on `dP_lim`, `Plant_Flag` and `Freq_Flag`",
+                    "internal_default": "PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the ActiveRenewableControllerAD depends on `dP_lim`, `Plant_Flag` and `Freq_Flag`",
+                    "internal_default": "PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ReactiveRenewableControllerAD",
+            "openapi_type": "ReactiveRenewableControllerAD",
+            "openapi_dynamic": true,
+            "docstring": "Reactive power part of the WECC generic electrical control REEC_D, with the plant control REPC_A. WECC memo RES Modeling Updates, Rev27b, February 2023, Figure 3. <https://www.wecc.org/sites/default/files/documents/meeting/2024/Memo_RES_Modeling_Updates_021623_Rev27b.pdf>",
+            "supertype": "ReactivePowerControl",
+            "fields": [
+                {
+                    "name": "PF_Flag",
+                    "comment": "`true`: constant power factor. `false`: the reference of the outer control",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "V_Flag",
+                    "comment": "`true`: PI control of the reactive power. `false`: the reference is a voltage",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "T_p",
+                    "comment": "Time constant of the active power measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_lim_inner",
+                    "comment": "Limits `(qvmin, qvmax)` of the reactive power or voltage reference (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_lim",
+                    "comment": "Limits of the voltage reference (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_ref1",
+                    "comment": "Bias of the voltage reference, used only with `V_Flag = false` (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_qp",
+                    "comment": "Proportional gain of the reactive power control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_qi",
+                    "comment": "Integral gain of the reactive power control (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Plant_Flag",
+                    "comment": "`true`: use the plant control REPC_A. `false`: the reference goes straight to the electrical control. Both outer controls need the same value",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "true",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "bus_control",
+                    "comment": "Bus that the plant control measures. `0` is the bus of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "from_branch_control",
+                    "comment": "From bus of the branch that the plant control measures. `0` is the output of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "to_branch_control",
+                    "comment": "To bus of the branch that the plant control measures. `0` is the output of the device",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0"
+                },
+                {
+                    "name": "branch_id_control",
+                    "comment": "Circuit of the branch that the plant control measures",
+                    "null_value": "0",
+                    "data_type": "String",
+                    "default": "\"0\""
+                },
+                {
+                    "name": "VC_Flag",
+                    "comment": "Voltage of the plant control. `true`: line drop compensation. `false`: reactive droop",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false"
+                },
+                {
+                    "name": "Ref_Flag",
+                    "comment": "`true`: the plant control holds the voltage. `false`: it holds the reactive power",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "T_fltr",
+                    "comment": "Time constant of the measured voltage or reactive power (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02"
+                },
+                {
+                    "name": "K_p",
+                    "comment": "Proportional gain of the reactive power or voltage control of the plant (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_i",
+                    "comment": "Integral gain of the reactive power or voltage control of the plant (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_ft",
+                    "comment": "Lead time constant of the reactive output of the plant control (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_fv",
+                    "comment": "Lag time constant of the reactive output of the plant control (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.05"
+                },
+                {
+                    "name": "V_frz",
+                    "comment": "Voltage below which the integrator of the plant control stops (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "R_c",
+                    "comment": "Resistance of the line drop compensation of the plant control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "X_c",
+                    "comment": "Reactance of the line drop compensation of the plant control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "K_c",
+                    "comment": "Gain of the reactive droop of the plant control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "e_lim",
+                    "comment": "Limits of the voltage or reactive power error (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "dbd_pnts",
+                    "comment": "Dead band `(dbd1, dbd2)` of the voltage or reactive power error (pu)",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "openapi_wire": "PC.DbdPnts",
+                    "default": "(0.0, 0.0)"
+                },
+                {
+                    "name": "Q_lim",
+                    "comment": "Limits of the reactive output of the plant control (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-99.0, max=99.0)"
+                },
+                {
+                    "name": "QP_ratio",
+                    "comment": "Reactive power for each pu of active power with `PF_Flag = true`, set by the initialization of PowerSimulationsDynamics.jl",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reference of the reactive power, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Reference of the voltage, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ReactiveRenewableControllerAD depend on its flags",
+                    "internal_default": "PowerSystems.get_reactiveRETypeAD_states(PF_Flag, V_Flag, Plant_Flag, Ref_Flag)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the ReactiveRenewableControllerAD depends on its flags",
+                    "internal_default": "PowerSystems.get_reactiveRETypeAD_states(PF_Flag, V_Flag, Plant_Flag, Ref_Flag)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "RECurrentControlD",
+            "openapi_type": "RECurrentControlD",
+            "openapi_dynamic": true,
+            "docstring": "Current control of the WECC generic electrical control REEC_D for wind, solar and battery units: the voltage dip logic, the control of the voltage and the current limits. WECC memo RES Modeling Updates, Rev27b, February 2023, Figure 3. <https://www.wecc.org/sites/default/files/documents/meeting/2024/Memo_RES_Modeling_Updates_021623_Rev27b.pdf>",
+            "supertype": "InnerControl",
+            "fields": [
+                {
+                    "name": "Q_Flag",
+                    "comment": "`true`: PI control of the voltage. `false`: reactive power divided by voltage",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "PQ_Flag",
+                    "comment": "Priority in the current limit. `true`: active current, `false`: reactive current",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "VC_Flag",
+                    "comment": "`true`: line drop compensation. `false`: reactive droop",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "Vdip_lim",
+                    "comment": "Voltages `(Vdip, Vup)` that start the voltage dip logic. `(-1, 2)` disables it (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "T_rv",
+                    "comment": "Time constant of the voltage measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "dbd_pnts",
+                    "comment": "Dead band `(dbd1, dbd2)` of the reactive injection (pu)",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "openapi_wire": "PC.DbdPnts"
+                },
+                {
+                    "name": "K_qv",
+                    "comment": "Gain of the reactive injection (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Iqinj_lim",
+                    "comment": "Limits `(Iql1, Iqh1)` of the reactive injection (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_ref0",
+                    "comment": "Voltage reference of the injection. Zero means the voltage at the start (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_vp",
+                    "comment": "Proportional gain of the voltage control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_vi",
+                    "comment": "Integral gain of the voltage control (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_r1",
+                    "comment": "Time constant of the compensated voltage (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_iq",
+                    "comment": "Time constant of the reactive current with `Q_Flag = false` (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "I_max",
+                    "comment": "Current limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Ke",
+                    "comment": "Lowest active current as a part of the highest one: 0 for a generator, up to 1 for a battery",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
+                    }
+                },
+                {
+                    "name": "R_c",
+                    "comment": "Resistance of the line drop compensation (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "X_c",
+                    "comment": "Reactance of the line drop compensation (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_c",
+                    "comment": "Gain of the reactive droop (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "VDL_q",
+                    "comment": "Limit of the reactive current by voltage, as points `(x = V, y = I)`. Empty means no limit (pu)",
+                    "null_value": "Vector{IS.XY_COORDS}()",
+                    "data_type": "Vector{IS.XY_COORDS}"
+                },
+                {
+                    "name": "VDL_p",
+                    "comment": "Limit of the active current by voltage, as points `(x = V, y = I)`. Empty means no limit (pu)",
+                    "null_value": "Vector{IS.XY_COORDS}()",
+                    "data_type": "Vector{IS.XY_COORDS}"
+                },
+                {
+                    "name": "Iq_frz",
+                    "comment": "Reactive current of the hold with a negative `T_hld` (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_hld",
+                    "comment": "Time of the hold of the reactive current after a voltage dip. Positive: its last value, negative: `Iq_frz`, zero: no hold (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "T_hld2",
+                    "comment": "Time of the hold of the active current and its limit after a voltage dip (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "V_blk_lim",
+                    "comment": "Voltages `(vblkl, vblkh)` that block the converter. `(-1, 2)` disables it (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=-1.0, max=2.0)"
+                },
+                {
+                    "name": "T_blk",
+                    "comment": "Delay from the return of the voltage to the end of the block (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "default": "0.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the RECurrentControlD depend on `Q_Flag`",
+                    "internal_default": "PowerSystems.get_RECurrentControlD_states(Q_Flag)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the RECurrentControlD depends on `Q_Flag`",
+                    "internal_default": "PowerSystems.get_RECurrentControlD_states(Q_Flag)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ESST3A",
+            "openapi_type": "ESST3A",
+            "openapi_dynamic": true,
+            "docstring": "IEEE Type ST3A static exciter: a voltage regulator, an inner field voltage regulator, and a controlled rectifier with a compound source, which uses the voltage and the current of the terminal. ESST3A in PSS/E. Block diagram: <https://www.powerworld.com/WebHelp/Content/TransientModels_HTML/Exciter%20ESST3A.htm>",
+            "supertype": "ExcitationSystemDynamics",
+            "fields": [
+                {
+                    "name": "Tr",
+                    "comment": "Voltage measurement time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vi_lim",
+                    "comment": "Limits of the voltage error `(Vi_min, Vi_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Km",
+                    "comment": "Gain of the inner regulator, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tc",
+                    "comment": "Lead time constant of the regulator (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tb",
+                    "comment": "Lag time constant of the regulator (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ka",
+                    "comment": "Gain of the regulator, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ta",
+                    "comment": "Time constant of the regulator (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vr_lim",
+                    "comment": "Limits of the regulator output `(Vr_min, Vr_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kg",
+                    "comment": "Feedback gain of the inner regulator",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kp",
+                    "comment": "Gain of the voltage in the source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki",
+                    "comment": "Gain of the current in the source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VB_max",
+                    "comment": "Maximum source voltage (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kc",
+                    "comment": "Rectifier loading factor proportional to the commutating reactance",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xl",
+                    "comment": "Reactance of the source (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VG_max",
+                    "comment": "Maximum feedback voltage of the inner regulator (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "thetap",
+                    "comment": "Phase angle of the voltage gain `Kp` (degrees)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": -90,
+                        "max": 90
+                    },
+                    "validation_action": "error",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "Tm",
+                    "comment": "Time constant of the inner regulator, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vm_lim",
+                    "comment": "Limits of the inner regulator output `(Vm_min, Vm_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Reference Voltage Set-point (pu)",
+                    "null_value": 0,
+                    "default": "1.0",
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "thetap_rad",
+                    "comment": "(**Do not modify.**) Phase angle of the voltage gain (radians)",
+                    "data_type": "Float64",
+                    "internal_default": "thetap*π*inv(180)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "exclude_setter": true,
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Measured terminal voltage,\n\tVr1: Lead-lag block,\n\tVr2: Regulator output,\n\tVm: Inner regulator output",
+                    "internal_default": "[:Vt, :Vr1, :Vr2, :Vm]",
+                    "data_type": "Vector{Symbol}"
+                },
+                {
+                    "name": "n_states",
+                    "exclude_setter": true,
+                    "comment": "(**Do not modify.**) ESST3A has 4 states",
+                    "internal_default": 4,
+                    "data_type": "Int"
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) ESST3A has 4 states",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ActiveOuterBESSController",
+            "openapi_type": "ActiveOuterBESSController",
+            "openapi_dynamic": true,
+            "docstring": "Active power control of a battery plant: constant power, damping of oscillations, frequency regulation, or the last two together. Calero et al., DOI 10.1109/TSG.2020.3016298, Figure 3. <https://doi.org/10.1109/TSG.2020.3016298>",
+            "supertype": "ActivePowerControl",
+            "fields": [
+                {
+                    "name": "FL_P",
+                    "comment": "0: constant power, 1: damping of oscillations, 2: frequency regulation, 3: both",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 3
+                    },
+                    "exclude_setter": true
+                },
+                {
+                    "name": "T_rf",
+                    "comment": "Time constant of the frequency measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_osc",
+                    "comment": "Gain of the damping branch (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_w",
+                    "comment": "Gain of the washout",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_w",
+                    "comment": "Time constant of the washout (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_l1",
+                    "comment": "Lead time constant of the first lead-lag, not used if `T_l2` is zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_l2",
+                    "comment": "Lag time constant of the first lead-lag (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_lg1",
+                    "comment": "Lead time constant of the second lead-lag, not used if `T_lg2` is zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_lg2",
+                    "comment": "Lag time constant of the second lead-lag (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_d",
+                    "comment": "Droop gain, power for each pu of frequency. Zero selects the PI control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "exclude_setter": true
+                },
+                {
+                    "name": "db_p",
+                    "comment": "Dead band of the droop, on each side of zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_pf",
+                    "comment": "Proportional gain of the PI control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_if",
+                    "comment": "Integral gain of the PI control (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "K_wd",
+                    "comment": "Anti-windup gain of the PI control (1/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "P_lim",
+                    "comment": "Limits `(P_min, P_max)` of each branch and of the reference. They must contain zero (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "dP_lim",
+                    "comment": "Ramp limits `(dP_min, dP_max)` of the reference, without effect on the damping branch. They must contain zero. `(-99, 99)` means no limit (pu/s)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Active power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ActiveOuterBESSController depend on `FL_P`, `K_d` and `dP_lim`",
+                    "internal_default": "PowerSystems.get_activeBESS_states(FL_P, K_d, dP_lim)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the ActiveOuterBESSController depends on `FL_P`, `K_d` and `dP_lim`",
+                    "internal_default": "PowerSystems.get_activeBESS_states(FL_P, K_d, dP_lim)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ReactiveOuterBESSController",
+            "openapi_type": "ReactiveOuterBESSController",
+            "openapi_dynamic": true,
+            "docstring": "Reactive power control of a battery plant: constant reactive power, constant power factor or voltage regulation. Calero et al., DOI 10.1109/TSG.2020.3016298, Figure 4. <https://doi.org/10.1109/TSG.2020.3016298>",
+            "supertype": "ReactivePowerControl",
+            "fields": [
+                {
+                    "name": "FL_Q",
+                    "comment": "0: constant reactive power, 1: constant power factor, 2: voltage regulation",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "exclude_setter": true
+                },
+                {
+                    "name": "T_p",
+                    "comment": "Time constant of the active power measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "T_rv",
+                    "comment": "Time constant of the voltage measurement (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "db_q",
+                    "comment": "Dead band of the voltage error, on each side of zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Kp_vr",
+                    "comment": "Proportional gain of the voltage control (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Ki_vr",
+                    "comment": "Integral gain of the voltage control (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_lim",
+                    "comment": "Limits `(Q_min, Q_max)` of the reference (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "QP_ratio",
+                    "comment": "Reactive power for each pu of active power with `FL_Q` = 1, set by the initialization of PowerSimulationsDynamics.jl",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reactive power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Voltage reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ReactiveOuterBESSController depend on `FL_Q`",
+                    "internal_default": "PowerSystems.get_reactiveBESS_states(FL_Q)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the ReactiveOuterBESSController depends on `FL_Q`",
+                    "internal_default": "PowerSystems.get_reactiveBESS_states(FL_Q)[2]",
+                    "data_type": "Int",
                     "exclude_setter": true
                 }
             ]

@@ -23,7 +23,7 @@ Parameters of a Proportional-Integral Reactive Power controller for a specified 
 - `Ki_q::Float64`: Integral Gain, validation range: `(0, nothing)`
 - `reactive_power_filter_frequency::Float64`: Filter cutoff frequency, in natural units in Hz, validation range: `(0, nothing)`
 - `V_ref::Float64`: (default: `1.0`) Voltage Set-point (pu), validation range: `(0, nothing)`
-- `Q_ref::Float64`: (default: `1.0`) Reactive Power Set-point (pu), validation range: `(0, nothing)`
+- `Q_ref::Float64`: (default: `1.0`) Reactive Power Set-point (pu)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the ReactivePowerPI model are:
 	σq_oc: Integrator state of the PI Controller,

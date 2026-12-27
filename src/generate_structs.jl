@@ -64,8 +64,8 @@ mutable struct {{struct_name}}{{#parametric}}{T <: {{parametric}}}{{/parametric}
 end
 
 {{#needs_positional_constructor}}
-function {{constructor_func}}({{#parameters}}{{^internal_default}}{{name}}{{#default}}={{default}}{{/default}}, {{/internal_default}}{{/parameters}}){{{closing_constructor_text}}}
-    {{constructor_func}}({{#parameters}}{{^internal_default}}{{name}}, {{/internal_default}}{{/parameters}}{{#parameters}}{{#internal_default}}{{{internal_default}}}, {{/internal_default}}{{/parameters}})
+function {{constructor_func}}({{#parameters}}{{^internal_default}}{{name}}{{#default}}={{{default}}}{{/default}}, {{/internal_default}}{{/parameters}}){{{closing_constructor_text}}}
+    {{constructor_func}}({{#parameters}}{{#internal_default}}{{{internal_default}}}{{/internal_default}}{{^internal_default}}{{name}}{{/internal_default}}, {{/parameters}})
 end
 {{/needs_positional_constructor}}
 
@@ -769,6 +769,11 @@ function compute_openapi_converter!(item, struct_names)
             members = OPENAPI_COMPOUND_MEMBERS[bare]
             device, natural =
                 openapi_compound_exprs(po_name, bare, members, conversion, nullable, bases)
+            # A dynamic block is in one unit system, so its default needs no rescale
+            if get(item, "openapi_dynamic", false) && haskey(field, "default")
+                device = openapi_default_wrap(po_name, field["default"])
+                natural = device
+            end
         end
         push!(kwargs_device, Dict("name" => name, "expr" => device))
         push!(kwargs_natural, Dict("name" => name, "expr" => natural))

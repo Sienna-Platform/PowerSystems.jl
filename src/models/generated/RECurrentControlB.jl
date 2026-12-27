@@ -18,6 +18,7 @@ This file is auto-generated. Do not edit.
         K_vi::Float64
         T_iq::Float64
         I_max::Float64
+        Ke::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -38,6 +39,7 @@ Parameters of the Inner Control part of the REECB model in PSS/E
 - `K_vi::Float64`: Voltage regulator integral gain (used when QFlag = 1), validation range: `(0, nothing)`
 - `T_iq::Float64`: Time constant for low-pass filter for state q_V when QFlag = 0, validation range: `(0, nothing)`
 - `I_max::Float64`: Maximum limit on total converter current, validation range: `(0, nothing)`
+- `Ke::Float64`: (default: `0.0`) Lower limit of the active current, `Ip_min = -Ke Ip_max`. 0 for a generator, 1 for a battery that can charge at its full current, validation range: `(0, 1)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the RECurrentControlB depends on the Flags
 - `n_states::Int`: (**Do not modify.**) The states of the RECurrentControlB depends on the Flags
@@ -67,6 +69,8 @@ mutable struct RECurrentControlB <: InnerControl
     T_iq::Float64
     "Maximum limit on total converter current"
     I_max::Float64
+    "Lower limit of the active current, `Ip_min = -Ke Ip_max`. 0 for a generator, 1 for a battery that can charge at its full current"
+    Ke::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) of the RECurrentControlB depends on the Flags"
@@ -75,12 +79,12 @@ mutable struct RECurrentControlB <: InnerControl
     n_states::Int
 end
 
-function RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, ext=Dict{String, Any}(), )
-    RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, ext, PowerSystems.get_REControlB_states(Q_Flag), 2, )
+function RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, Ke=0.0, ext=Dict{String, Any}(), )
+    RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, Ke, ext, PowerSystems.get_REControlB_states(Q_Flag), 2, )
 end
 
-function RECurrentControlB(; Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, ext=Dict{String, Any}(), states=PowerSystems.get_REControlB_states(Q_Flag), n_states=2, )
-    RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, ext, states, n_states, )
+function RECurrentControlB(; Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, Ke=0.0, ext=Dict{String, Any}(), states=PowerSystems.get_REControlB_states(Q_Flag), n_states=2, )
+    RECurrentControlB(Q_Flag, PQ_Flag, Vdip_lim, T_rv, dbd_pnts, K_qv, Iqinj_lim, V_ref0, K_vp, K_vi, T_iq, I_max, Ke, ext, states, n_states, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -98,6 +102,7 @@ function RECurrentControlB(::Nothing)
         K_vi=0,
         T_iq=0,
         I_max=0,
+        Ke=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -126,6 +131,8 @@ get_K_vi(value::RECurrentControlB) = value.K_vi
 get_T_iq(value::RECurrentControlB) = value.T_iq
 """Get [`RECurrentControlB`](@ref) `I_max`."""
 get_I_max(value::RECurrentControlB) = value.I_max
+"""Get [`RECurrentControlB`](@ref) `Ke`."""
+get_Ke(value::RECurrentControlB) = value.Ke
 """Get [`RECurrentControlB`](@ref) `ext`."""
 get_ext(value::RECurrentControlB) = value.ext
 """Get [`RECurrentControlB`](@ref) `states`."""
@@ -133,8 +140,6 @@ get_states(value::RECurrentControlB) = value.states
 """Get [`RECurrentControlB`](@ref) `n_states`."""
 get_n_states(value::RECurrentControlB) = value.n_states
 
-"""Set [`RECurrentControlB`](@ref) `Q_Flag`."""
-set_Q_Flag!(value::RECurrentControlB, val) = value.Q_Flag = val
 """Set [`RECurrentControlB`](@ref) `PQ_Flag`."""
 set_PQ_Flag!(value::RECurrentControlB, val) = value.PQ_Flag = val
 """Set [`RECurrentControlB`](@ref) `Vdip_lim`."""
@@ -157,6 +162,8 @@ set_K_vi!(value::RECurrentControlB, val) = value.K_vi = val
 set_T_iq!(value::RECurrentControlB, val) = value.T_iq = val
 """Set [`RECurrentControlB`](@ref) `I_max`."""
 set_I_max!(value::RECurrentControlB, val) = value.I_max = val
+"""Set [`RECurrentControlB`](@ref) `Ke`."""
+set_Ke!(value::RECurrentControlB, val) = value.Ke = val
 """Set [`RECurrentControlB`](@ref) `ext`."""
 set_ext!(value::RECurrentControlB, val) = value.ext = val
 
@@ -176,6 +183,7 @@ function from_openapi(po::PD.RECurrentControlB, refs::OpenAPIRefs)
         K_vi = _wire_required(po.k_vi, "RECurrentControlB", "K_vi"),
         T_iq = _wire_required(po.t_iq, "RECurrentControlB", "T_iq"),
         I_max = _wire_required(po.i_max, "RECurrentControlB", "I_max"),
+        Ke = _or_default(po.ke, 0.0),
     )
 end
 
@@ -194,5 +202,6 @@ function to_openapi(value::RECurrentControlB, refs::OpenAPIRefs)
         k_vi = get_K_vi(value),
         t_iq = get_T_iq(value),
         i_max = get_I_max(value),
+        ke = get_Ke(value),
     )
 end

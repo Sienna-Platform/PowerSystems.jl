@@ -29,11 +29,11 @@ IEEE Excitation System for Voltage Security Assesment
 
 # Arguments
 - `Iflim::Float64`: OEL Field current limit, validation range: `(0, nothing)`
-- `d::Float64`: OEL parameter d, validation range: `(0, nothing)`
+- `d::Float64`: OEL parameter d, validation range: `(nothing, 0)`
 - `f::Float64`: OEL parameter f, validation range: `(0, nothing)`
 - `Spar::Float64`: OEL parameter Spar, validation range: `(0, nothing)`
-- `K1::Float64`: OEL delay time constant, validation range: `(0, nothing)`
-- `K2::Float64`: OEL parameter K2, validation range: `(0, nothing)`
+- `K1::Float64`: Parameter K1 of the overexcitation limiter, validation range: `(0, nothing)`
+- `K2::Float64`: OEL parameter K2, validation range: `(nothing, 0)`
 - `Oel_lim::MinMax`: Oel integrator limits (Oel_min, Oel_max)
 - `G::Float64`: AVR Exciter Gain, validation range: `(0, nothing)`
 - `Ta::Float64`: Numerator lead-lag (lag) time constant in s, validation range: `(0, nothing)`
@@ -58,7 +58,7 @@ mutable struct EX4VSA <: ExcitationSystemDynamics
     f::Float64
     "OEL parameter Spar"
     Spar::Float64
-    "OEL delay time constant"
+    "Parameter K1 of the overexcitation limiter"
     K1::Float64
     "OEL parameter K2"
     K2::Float64

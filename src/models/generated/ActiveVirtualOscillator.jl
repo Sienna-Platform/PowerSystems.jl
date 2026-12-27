@@ -19,7 +19,7 @@ Parameters of an Active Virtual Oscillator controller. Model is based on ["Model
 # Arguments
 - `k1::Float64`: VOC Synchronization Gain, validation range: `(0, nothing)`
 - `psi::Float64`: Rotation angle of the controller, validation range: `(0, nothing)`
-- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu), validation range: `(0, nothing)`
+- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the ActiveVirtualOscillator model are:
 	θ_oc: Phase angle displacement of the inverter model

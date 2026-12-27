@@ -21,7 +21,7 @@ Parameters of a Proportional-Integral Active Power controller for a specified po
 - `Kp_p::Float64`: Proportional Gain, validation range: `(0, nothing)`
 - `Ki_p::Float64`: Integral Gain, validation range: `(0, nothing)`
 - `active_power_filter_frequency::Float64`: Filter cutoff frequency, in natural units in Hz, validation range: `(0, nothing)`
-- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu), validation range: `(0, nothing)`
+- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the ActivePowerPI model are:
 	σp_oc: Integrator state of the PI Controller,

@@ -14,7 +14,7 @@ This file is auto-generated. Do not edit.
         n_states::Int
     end
 
-Parameters of a LCL filter outside the converter
+Parameters of a LC filter outside the converter
 
 # Arguments
 - `lf::Float64`: filter inductance, validation range: `(0, nothing)`

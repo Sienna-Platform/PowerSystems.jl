@@ -146,8 +146,6 @@ get_n_states(value::DEGOV1) = value.n_states
 """Get [`DEGOV1`](@ref) `internal`."""
 get_internal(value::DEGOV1) = value.internal
 
-"""Set [`DEGOV1`](@ref) `droop_flag`."""
-set_droop_flag!(value::DEGOV1, val) = value.droop_flag = val
 """Set [`DEGOV1`](@ref) `T1`."""
 set_T1!(value::DEGOV1, val) = value.T1 = val
 """Set [`DEGOV1`](@ref) `T2`."""

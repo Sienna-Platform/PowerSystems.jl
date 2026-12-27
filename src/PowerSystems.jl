@@ -200,6 +200,8 @@ export HybridPowerPlant
 
 export GenericDER
 export AggregateDistributedGenerationA
+export REGFMA1
+export REGFMB1
 export SingleCageInductionMachine
 export SimplifiedSingleCageInductionMachine
 export ActiveConstantPowerLoad
@@ -223,6 +225,7 @@ export EXAC2
 export EXPIC1
 export ESST1A
 export ESST4B
+export ESST3A
 export ST6B
 export SCRX
 export SEXS
@@ -281,6 +284,7 @@ export TGSimple
 # Converter Exports
 export Converter
 export AverageConverter
+export RenewableEnergyConverterTypeC
 export RenewableEnergyConverterTypeA
 export RenewableEnergyVoltageConverterTypeA
 
@@ -313,12 +317,17 @@ export ActiveVirtualOscillator
 export ReactiveVirtualOscillator
 export ActiveRenewableControllerAB
 export ReactiveRenewableControllerAB
+export ActiveRenewableControllerAD
+export ReactiveRenewableControllerAD
+export ActiveOuterBESSController
+export ReactiveOuterBESSController
 
 # InnerControl Export
 export InnerControl
 export VoltageModeControl
 export CurrentModeControl
 export RECurrentControlB
+export RECurrentControlD
 
 # CurrentLimitation Export
 export CurrentLimitation
@@ -657,6 +666,8 @@ export get_inner_control
 export get_dc_source
 export get_reference_frame_rotation
 export get_current_limitation
+export set_current_limitation!
+export set_frequency_ref!
 export get_filter
 export get_V_ref
 export get_P_ref
@@ -1119,6 +1130,7 @@ include("models/dynamic_generator.jl")
 include("models/dynamic_inverter.jl")
 include("models/dynamic_loads.jl")
 include("models/dynamic_machines.jl")
+include("models/dynamic_flag_setters.jl")
 include("models/RoundRotorExponential.jl")
 include("models/RoundRotorQuadratic.jl")
 include("models/SalientPoleExponential.jl")

@@ -166,8 +166,23 @@ function DynamicGenerator(;
 end
 
 get_name(device::DynamicGenerator) = device.name
-get_states(device::DynamicGenerator) = device.states
-get_n_states(device::DynamicGenerator) = device.n_states
+# Computed from the components, so a change of one of their flags is seen
+get_states(device::DynamicGenerator) = _calc_states(
+    get_synchronous_machine_dynamics(device),
+    get_shaft(device),
+    get_excitation_system_dynamics(device),
+    get_turbine_governor_dynamics(device),
+    get_power_system_stabilizer_dynamics(device),
+)
+get_n_states(device::DynamicGenerator) = _calc_n_states(
+    get_synchronous_machine_dynamics(device),
+    get_shaft(device),
+    get_excitation_system_dynamics(device),
+    get_turbine_governor_dynamics(device),
+    get_power_system_stabilizer_dynamics(device),
+)
+"""Set the frequency reference of a [`DynamicGenerator`](@ref) in Hz."""
+set_frequency_ref!(device::DynamicGenerator, val) = device.frequency_ref = val
 """Get the frequency reference of a [`DynamicGenerator`](@ref) in Hz."""
 get_frequency_ref(device::DynamicGenerator) = device.frequency_ref
 """Get the [`SynchronousMachineDynamics`](@ref) component of a [`DynamicGenerator`](@ref)."""
@@ -249,9 +264,9 @@ get_frequency_droop(pm::GasTG) = get_R(pm)
 get_frequency_droop(pm::GeneralGovModel) = get_R(pm)
 get_frequency_droop(pm::HydroTurbineGov) = get_R_BIG(pm)
 get_frequency_droop(pm::IEEETurbineGov1) = 1 / get_K(pm)
-get_frequency_droop(pm::PIDGOV) = 1 / get_Rperm(pm)
+get_frequency_droop(pm::PIDGOV) = get_Rperm(pm)
 get_frequency_droop(pm::SteamTurbineGov1) = get_R(pm)
-get_frequency_droop(pm::TGSimple) = 1 / d_t(pm)
+get_frequency_droop(pm::TGSimple) = 1 / get_d_t(pm)
 get_frequency_droop(pm::TGTypeI) = get_R(pm)
 get_frequency_droop(pm::TGTypeII) = get_R(pm)
-get_frequency_droop(pm::WPIDHY) = 1 / get_reg(pm)
+get_frequency_droop(pm::WPIDHY) = get_reg(pm)

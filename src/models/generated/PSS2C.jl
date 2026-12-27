@@ -38,6 +38,7 @@ This file is auto-generated. Do not edit.
         Xcomp::Float64
         Tcomp::Float64
         hysteresis_binary_logic::Int
+        T_freq::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -80,6 +81,7 @@ IEEE 421.5 2016 PSS2C IEEE Dual-Input Stabilizer Model
 - `Xcomp::Float64`: Stator Leakage Reactance, validation range: `(0, nothing)`
 - `Tcomp::Float64`: Time measured with compensated frequency, validation range: `(0.0001, nothing)`
 - `hysteresis_binary_logic::Int`: (default: `1`) Hysteresis memory variable
+- `T_freq::Float64`: (default: `0.02`) Time constant of the measurement of the bus frequency (s), validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
 	x_p1: 1st washout 1st input, 
@@ -170,6 +172,8 @@ mutable struct PSS2C <: PowerSystemStabilizerDynamics
     Tcomp::Float64
     "Hysteresis memory variable"
     hysteresis_binary_logic::Int
+    "Time constant of the measurement of the bus frequency (s)"
+    T_freq::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
@@ -201,12 +205,12 @@ mutable struct PSS2C <: PowerSystemStabilizerDynamics
     internal::InfrastructureSystemsInternal
 end
 
-function PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic=1, ext=Dict{String, Any}(), )
-    PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16, :x_p17, :x_p18, :x_p19], 19, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
+function PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic=1, T_freq=0.02, ext=Dict{String, Any}(), )
+    PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic, T_freq, ext, [:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16, :x_p17, :x_p18, :x_p19], 19, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
 end
 
-function PSS2C(; input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic=1, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16, :x_p17, :x_p18, :x_p19], n_states=19, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
-    PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic, ext, states, n_states, states_types, internal, )
+function PSS2C(; input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic=1, T_freq=0.02, ext=Dict{String, Any}(), states=[:x_p1, :x_p2, :x_p3, :x_p4, :x_p5, :x_p6, :x_p7, :x_p8, :x_p9, :x_p10, :x_p11, :x_p12, :x_p13, :x_p14, :x_p15, :x_p16, :x_p17, :x_p18, :x_p19], n_states=19, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
+    PSS2C(input_code_1, remote_bus_control_1, input_code_2, remote_bus_control_2, M_rtf, N_rtf, Tw1, Tw2, T6, Tw3, Tw4, T7, Ks2, Ks3, T8, T9, Ks1, T1, T2, T3, T4, T10, T11, Vs1_lim, Vs2_lim, Vst_lim, T12, T13, PSS_Hysteresis_param, Xcomp, Tcomp, hysteresis_binary_logic, T_freq, ext, states, n_states, states_types, internal, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -244,6 +248,7 @@ function PSS2C(::Nothing)
         Xcomp=0,
         Tcomp=0,
         hysteresis_binary_logic=0,
+        T_freq=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -312,6 +317,8 @@ get_Xcomp(value::PSS2C) = value.Xcomp
 get_Tcomp(value::PSS2C) = value.Tcomp
 """Get [`PSS2C`](@ref) `hysteresis_binary_logic`."""
 get_hysteresis_binary_logic(value::PSS2C) = value.hysteresis_binary_logic
+"""Get [`PSS2C`](@ref) `T_freq`."""
+get_T_freq(value::PSS2C) = value.T_freq
 """Get [`PSS2C`](@ref) `ext`."""
 get_ext(value::PSS2C) = value.ext
 """Get [`PSS2C`](@ref) `states`."""
@@ -387,6 +394,8 @@ set_Xcomp!(value::PSS2C, val) = value.Xcomp = val
 set_Tcomp!(value::PSS2C, val) = value.Tcomp = val
 """Set [`PSS2C`](@ref) `hysteresis_binary_logic`."""
 set_hysteresis_binary_logic!(value::PSS2C, val) = value.hysteresis_binary_logic = val
+"""Set [`PSS2C`](@ref) `T_freq`."""
+set_T_freq!(value::PSS2C, val) = value.T_freq = val
 """Set [`PSS2C`](@ref) `ext`."""
 set_ext!(value::PSS2C, val) = value.ext = val
 """Set [`PSS2C`](@ref) `states_types`."""
@@ -428,6 +437,7 @@ function from_openapi(po::PD.PSS2C, refs::OpenAPIRefs)
         Xcomp = _wire_required(po.xcomp, "PSS2C", "Xcomp"),
         Tcomp = _wire_required(po.tcomp, "PSS2C", "Tcomp"),
         hysteresis_binary_logic = _or_default(po.hysteresis_binary_logic, 1),
+        T_freq = _or_default(po.t_freq, 0.02),
     )
 end
 
@@ -466,5 +476,6 @@ function to_openapi(value::PSS2C, refs::OpenAPIRefs)
         xcomp = get_Xcomp(value),
         tcomp = get_Tcomp(value),
         hysteresis_binary_logic = get_hysteresis_binary_logic(value),
+        t_freq = get_T_freq(value),
     )
 end

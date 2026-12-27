@@ -32,7 +32,7 @@ Woodward PID Hydro Governor
 
 # Arguments
 - `T_reg::Float64`: Input time constant of the governor in s, validation range: `(0, nothing)`
-- `reg::Float64`: Input governor gain, validation range: `(0, nothing)`
+- `reg::Float64`: Permanent droop, the gain of the electrical power in the speed error, validation range: `(0, nothing)`
 - `Kp::Float64`: Governor proportional gain, validation range: `(0, nothing)`
 - `Ki::Float64`: Governor integral gain, validation range: `(0, nothing)`
 - `Kd::Float64`: Governor derivative gain, validation range: `(0, nothing)`
@@ -62,7 +62,7 @@ Woodward PID Hydro Governor
 mutable struct WPIDHY <: TurbineGovernorDynamics
     "Input time constant of the governor in s"
     T_reg::Float64
-    "Input governor gain"
+    "Permanent droop, the gain of the electrical power in the speed error"
     reg::Float64
     "Governor proportional gain"
     Kp::Float64

@@ -19,7 +19,7 @@ Parameters of an Active Power droop controller
 # Arguments
 - `Rp::Float64`: Droop Gain, validation range: `(0, nothing)`
 - `active_power_filter_frequency::Float64`: Filter cutoff frequency, in natural units in Hz, validation range: `(0, nothing)`
-- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu), validation range: `(0, nothing)`
+- `P_ref::Float64`: (default: `1.0`) Reference Power Set-point (pu)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the ActivePowerDroop model are:
 	θ_oc: Phase angle displacement of the inverter model,

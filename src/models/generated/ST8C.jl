@@ -47,7 +47,7 @@ Parameters of IEEE Std 421.5 Type ST8C Excitacion System. ST8C in PSSE and PSLF
 - `OEL_Flag::Int`: OEL Flag for ST8C: <2: Summation at Voltage Error, 2: OEL takeover at gate, validation range: `(0, 2)`
 - `UEL_Flag::Int`: UEL Flag for ST8C: <2: Summation at Voltage Error, 2: UEL takeover at gate, validation range: `(0, 2)`
 - `SCL_Flag::Int`: SCL Flag for ST8C: <2: Summation at Voltage Error, 2: SCL Takeover at UEL and OEL gates, validation range: `(0, 2)`
-- `SW1_Flag::Int`: SW1 Flag for Power Source Selector for ST8C: <2: Source from generator terminal voltage, 2: Independent power source, validation range: `(0, 2)`
+- `SW1_Flag::Int`: SW1 Flag for Power Source Selector for ST8C: 0 or 1: Source from generator terminal voltage, 2: Independent power source, validation range: `(0, 2)`
 - `Tr::Float64`: Regulator input filter time constant in seconds, validation range: `(0, nothing)`
 - `K_pr::Float64`: Regulator proportional gain (pu), validation range: `(0, nothing)`
 - `K_ir::Float64`: Regulator integral gain (pu), validation range: `(0, nothing)`
@@ -89,7 +89,7 @@ mutable struct ST8C <: ExcitationSystemDynamics
     UEL_Flag::Int
     "SCL Flag for ST8C: <2: Summation at Voltage Error, 2: SCL Takeover at UEL and OEL gates"
     SCL_Flag::Int
-    "SW1 Flag for Power Source Selector for ST8C: <2: Source from generator terminal voltage, 2: Independent power source"
+    "SW1 Flag for Power Source Selector for ST8C: 0 or 1: Source from generator terminal voltage, 2: Independent power source"
     SW1_Flag::Int
     "Regulator input filter time constant in seconds"
     Tr::Float64

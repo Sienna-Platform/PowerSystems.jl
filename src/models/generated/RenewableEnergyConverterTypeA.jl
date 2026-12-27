@@ -22,6 +22,7 @@ This file is auto-generated. Do not edit.
         Q_ref::Float64
         R_source::Float64
         X_source::Float64
+        T_vlag::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -43,9 +44,10 @@ Parameters of a renewable energy generator/converter model, this model correspon
 - `Iqr_lims::MinMax`: Limit on rate of change for reactive current (pu/s) (Iqr_min, Iqr_max)
 - `Accel::Float64`: Acceleration factor, validation range: `(0, 1)`
 - `Lvpl_sw::Int`: Low voltage power logic (LVPL) switch. (0: LVPL not present, 1: LVPL present), validation range: `(0, 1)`
-- `Q_ref::Float64`: (default: `1.0`) Initial condition of reactive power from power flow, validation range: `(0, nothing)`
+- `Q_ref::Float64`: (default: `1.0`) Initial condition of reactive power from power flow
 - `R_source::Float64`: (default: `0.0`) Output resistor used for the Thevenin Equivalent, validation range: `(0, nothing)`
 - `X_source::Float64`: (default: `1.0e5`) Output reactance used for the Thevenin Equivalent, validation range: `(0, nothing)`
+- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:	Ip: Converter lag for Ipcmd,	Iq: Converter lag for Iqcmd,	Vmeas: Voltage filter for low voltage active current management
 - `n_states::Int`: (**Do not modify.**) RenewableEnergyConverterTypeA has 3 states
@@ -83,6 +85,8 @@ mutable struct RenewableEnergyConverterTypeA <: Converter
     R_source::Float64
     "Output reactance used for the Thevenin Equivalent"
     X_source::Float64
+    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model"
+    T_vlag::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:	Ip: Converter lag for Ipcmd,	Iq: Converter lag for Iqcmd,	Vmeas: Voltage filter for low voltage active current management"
@@ -91,12 +95,12 @@ mutable struct RenewableEnergyConverterTypeA <: Converter
     n_states::Int
 end
 
-function RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref=1.0, R_source=0.0, X_source=1.0e5, ext=Dict{String, Any}(), )
-    RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref, R_source, X_source, ext, [:Ip, :Iq, :Vmeas], 3, )
+function RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref=1.0, R_source=0.0, X_source=1.0e5, T_vlag=0.001, ext=Dict{String, Any}(), )
+    RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref, R_source, X_source, T_vlag, ext, [:Ip, :Iq, :Vmeas], 3, )
 end
 
-function RenewableEnergyConverterTypeA(; T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref=1.0, R_source=0.0, X_source=1.0e5, ext=Dict{String, Any}(), states=[:Ip, :Iq, :Vmeas], n_states=3, )
-    RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref, R_source, X_source, ext, states, n_states, )
+function RenewableEnergyConverterTypeA(; T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref=1.0, R_source=0.0, X_source=1.0e5, T_vlag=0.001, ext=Dict{String, Any}(), states=[:Ip, :Iq, :Vmeas], n_states=3, )
+    RenewableEnergyConverterTypeA(T_g, Rrpwr, Brkpt, Zerox, Lvpl1, Vo_lim, Lv_pnts, Io_lim, T_fltr, K_hv, Iqr_lims, Accel, Lvpl_sw, Q_ref, R_source, X_source, T_vlag, ext, states, n_states, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -118,6 +122,7 @@ function RenewableEnergyConverterTypeA(::Nothing)
         Q_ref=0,
         R_source=0,
         X_source=0,
+        T_vlag=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -154,6 +159,8 @@ get_Q_ref(value::RenewableEnergyConverterTypeA) = value.Q_ref
 get_R_source(value::RenewableEnergyConverterTypeA) = value.R_source
 """Get [`RenewableEnergyConverterTypeA`](@ref) `X_source`."""
 get_X_source(value::RenewableEnergyConverterTypeA) = value.X_source
+"""Get [`RenewableEnergyConverterTypeA`](@ref) `T_vlag`."""
+get_T_vlag(value::RenewableEnergyConverterTypeA) = value.T_vlag
 """Get [`RenewableEnergyConverterTypeA`](@ref) `ext`."""
 get_ext(value::RenewableEnergyConverterTypeA) = value.ext
 """Get [`RenewableEnergyConverterTypeA`](@ref) `states`."""
@@ -193,6 +200,8 @@ set_Q_ref!(value::RenewableEnergyConverterTypeA, val) = value.Q_ref = val
 set_R_source!(value::RenewableEnergyConverterTypeA, val) = value.R_source = val
 """Set [`RenewableEnergyConverterTypeA`](@ref) `X_source`."""
 set_X_source!(value::RenewableEnergyConverterTypeA, val) = value.X_source = val
+"""Set [`RenewableEnergyConverterTypeA`](@ref) `T_vlag`."""
+set_T_vlag!(value::RenewableEnergyConverterTypeA, val) = value.T_vlag = val
 """Set [`RenewableEnergyConverterTypeA`](@ref) `ext`."""
 set_ext!(value::RenewableEnergyConverterTypeA, val) = value.ext = val
 
@@ -216,6 +225,7 @@ function from_openapi(po::PD.RenewableEnergyConverterTypeA, refs::OpenAPIRefs)
         Q_ref = _or_default(po.q_ref, 1.0),
         R_source = _or_default(po.r_source, 0.0),
         X_source = _or_default(po.x_source, 1.0e5),
+        T_vlag = _or_default(po.t_vlag, 0.001),
     )
 end
 
@@ -238,5 +248,6 @@ function to_openapi(value::RenewableEnergyConverterTypeA, refs::OpenAPIRefs)
         q_ref = get_Q_ref(value),
         r_source = get_R_source(value),
         x_source = get_X_source(value),
+        t_vlag = get_T_vlag(value),
     )
 end

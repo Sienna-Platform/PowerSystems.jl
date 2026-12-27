@@ -53,10 +53,9 @@ Parameters of IEEE Std 421.5 Type ST4B Excitacion System. ESST4B in PSSE and PSL
 - `thetap_rad::Float64`: (**Do not modify.**) Potential circuit phase angle (radians)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
-	Vm: Sensed terminal voltage,
-	Vt: Sensed Terminal Voltage,
-	Vr1: Regulator Integrator,
-	Vr2: Regulator Output,
+	Vt: Sensed terminal voltage,
+	Vr1: Regulator integrator,
+	Vr2: Regulator output,
 	Vm: Output integrator
 - `n_states::Int`: (**Do not modify.**) ST4B has 4 states
 - `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) ST4B has 4 states
@@ -100,10 +99,9 @@ mutable struct ESST4B <: ExcitationSystemDynamics
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
-	Vm: Sensed terminal voltage,
-	Vt: Sensed Terminal Voltage,
-	Vr1: Regulator Integrator,
-	Vr2: Regulator Output,
+	Vt: Sensed terminal voltage,
+	Vr1: Regulator integrator,
+	Vr2: Regulator output,
 	Vm: Output integrator"
     states::Vector{Symbol}
     "(**Do not modify.**) ST4B has 4 states"
@@ -115,7 +113,7 @@ mutable struct ESST4B <: ExcitationSystemDynamics
 end
 
 function ESST4B(Tr, K_pr, K_ir, Vr_lim, Ta, K_pm, K_im, Vm_lim, Kg, Kp, Ki, VB_max, Kc, Xl, thetap, V_ref=1.0, ext=Dict{String, Any}(), )
-    ESST4B(Tr, K_pr, K_ir, Vr_lim, Ta, K_pm, K_im, Vm_lim, Kg, Kp, Ki, VB_max, Kc, Xl, thetap, V_ref, ext, thetap*π*inv(180), [:Vt, :Vr1, :Vr2, :Vm], 4, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
+    ESST4B(Tr, K_pr, K_ir, Vr_lim, Ta, K_pm, K_im, Vm_lim, Kg, Kp, Ki, VB_max, Kc, Xl, thetap, V_ref, thetap*π*inv(180), ext, [:Vt, :Vr1, :Vr2, :Vm], 4, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
 end
 
 function ESST4B(; Tr, K_pr, K_ir, Vr_lim, Ta, K_pm, K_im, Vm_lim, Kg, Kp, Ki, VB_max, Kc, Xl, thetap, V_ref=1.0, thetap_rad=thetap*π*inv(180), ext=Dict{String, Any}(), states=[:Vt, :Vr1, :Vr2, :Vm], n_states=4, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], internal=InfrastructureSystemsInternal(), )
@@ -218,8 +216,6 @@ set_VB_max!(value::ESST4B, val) = value.VB_max = val
 set_Kc!(value::ESST4B, val) = value.Kc = val
 """Set [`ESST4B`](@ref) `Xl`."""
 set_Xl!(value::ESST4B, val) = value.Xl = val
-"""Set [`ESST4B`](@ref) `thetap`."""
-set_thetap!(value::ESST4B, val) = value.thetap = val
 """Set [`ESST4B`](@ref) `V_ref`."""
 set_V_ref!(value::ESST4B, val) = value.V_ref = val
 """Set [`ESST4B`](@ref) `thetap_rad`."""

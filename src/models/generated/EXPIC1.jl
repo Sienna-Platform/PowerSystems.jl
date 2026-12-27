@@ -61,12 +61,11 @@ Generic Proportional/Integral Excitation System
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:
 	Vm: Sensed terminal voltage,
-	Vr1: First Lead-lag state,
-	Vr2: Second regulator lead-lag state,
-	Vr2: Third regulator lead-lag state 
-	Vf: Exciter output 
+	Vr1: First lead-lag state,
+	Vr2: State of the second and third regulator lead-lags,
+	Vf: Exciter output,
 	Vr3: First feedback integrator,
-	Vr4: second feedback integrator
+	Vr4: Second feedback integrator
 - `n_states::Int`: (**Do not modify.**) EXPIC1 has 6 states
 - `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) EXPIC has 6 states
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
@@ -118,12 +117,11 @@ mutable struct EXPIC1 <: ExcitationSystemDynamics
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) are:
 	Vm: Sensed terminal voltage,
-	Vr1: First Lead-lag state,
-	Vr2: Second regulator lead-lag state,
-	Vr2: Third regulator lead-lag state 
-	Vf: Exciter output 
+	Vr1: First lead-lag state,
+	Vr2: State of the second and third regulator lead-lags,
+	Vf: Exciter output,
 	Vr3: First feedback integrator,
-	Vr4: second feedback integrator"
+	Vr4: Second feedback integrator"
     states::Vector{Symbol}
     "(**Do not modify.**) EXPIC1 has 6 states"
     n_states::Int
@@ -134,7 +132,7 @@ mutable struct EXPIC1 <: ExcitationSystemDynamics
 end
 
 function EXPIC1(Tr, Ka, Ta, Va_lim, Ta_2, Ta_3, Ta_4, Vr_lim, Kf, Tf_1, Tf_2, Efd_lim, Ke, Te, E_sat, Se, Kp, Ki, Kc, V_ref=1.0, ext=Dict{String, Any}(), )
-    EXPIC1(Tr, Ka, Ta, Va_lim, Ta_2, Ta_3, Ta_4, Vr_lim, Kf, Tf_1, Tf_2, Efd_lim, Ke, Te, E_sat, Se, Kp, Ki, Kc, V_ref, ext, PowerSystems.get_avr_saturation(E_sat, Se), [:Vm, :Vr1, :Vr2, :Vf, :Vr3, :Vr4], 6, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
+    EXPIC1(Tr, Ka, Ta, Va_lim, Ta_2, Ta_3, Ta_4, Vr_lim, Kf, Tf_1, Tf_2, Efd_lim, Ke, Te, E_sat, Se, Kp, Ki, Kc, V_ref, PowerSystems.get_avr_saturation(E_sat, Se), ext, [:Vm, :Vr1, :Vr2, :Vf, :Vr3, :Vr4], 6, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
 end
 
 function EXPIC1(; Tr, Ka, Ta, Va_lim, Ta_2, Ta_3, Ta_4, Vr_lim, Kf, Tf_1, Tf_2, Efd_lim, Ke, Te, E_sat, Se, Kp, Ki, Kc, V_ref=1.0, saturation_coeffs=PowerSystems.get_avr_saturation(E_sat, Se), ext=Dict{String, Any}(), states=[:Vm, :Vr1, :Vr2, :Vf, :Vr3, :Vr4], n_states=6, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Differential, StateTypes.Hybrid], internal=InfrastructureSystemsInternal(), )

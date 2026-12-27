@@ -47,6 +47,7 @@ This file is auto-generated. Do not edit.
         Q_ref::Float64
         P_ref::Float64
         base_power::Float64
+        T_vlag::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
         n_states::Int
@@ -92,11 +93,12 @@ Parameters of the DERA1 model in PSS/E
 - `Vpr::Float64`: Voltage below which frequency tripping is disabled (pu), validation range: `(0, nothing)`
 - `Iq_lim::MinMax`: Reactive current injection limits (Iqll, Iqhl)
 - `V_ref::Float64`: (default: `1.0`) User defined voltage reference. If 0, [`PowerSimulationsDynamics.jl`](https://sienna-platform.github.io/PowerSimulationsDynamics.jl/stable/) initializes to initial terminal voltage, validation range: `(0, nothing)`
-- `Pfa_ref::Float64`: (default: `0.0`) Reference power factor, validation range: `(0, nothing)`
+- `Pfa_ref::Float64`: (default: `0.0`) Reference power factor
 - `frequency_ref::Float64`: (default: `DEFAULT_SYSTEM_FREQUENCY`) Reference frequency, in natural units. Usually equal to the system frequency in Hz, validation range: `(0, nothing)`
-- `Q_ref::Float64`: (default: `0.0`) Reference reactive power, in pu, validation range: `(0, nothing)`
-- `P_ref::Float64`: (default: `1.0`) Reference active power, in pu, validation range: `(0, nothing)`
+- `Q_ref::Float64`: (default: `0.0`) Reference reactive power, in pu
+- `P_ref::Float64`: (default: `1.0`) Reference active power, in pu
 - `base_power::Float64`: (default: `100.0`) Base power (MVA) for [per unitization](@ref per_unit)
+- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of AggregateDistributedGenerationA depends on the Flags
 - `n_states::Int`: (**Do not modify.**) The states of AggregateDistributedGenerationA depends on the Flags
@@ -185,6 +187,8 @@ mutable struct AggregateDistributedGenerationA <: DynamicInjection
     P_ref::Float64
     "Base power (MVA) for [per unitization](@ref per_unit)"
     base_power::Float64
+    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model"
+    T_vlag::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
     "(**Do not modify.**) The [states](@ref S) of AggregateDistributedGenerationA depends on the Flags"
@@ -195,12 +199,12 @@ mutable struct AggregateDistributedGenerationA <: DynamicInjection
     internal::InfrastructureSystemsInternal
 end
 
-function AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref=1.0, Pfa_ref=0.0, frequency_ref=DEFAULT_SYSTEM_FREQUENCY, Q_ref=0.0, P_ref=1.0, base_power=100.0, ext=Dict{String, Any}(), )
-    AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref, Pfa_ref, frequency_ref, Q_ref, P_ref, base_power, ext, PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[1], PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[2], InfrastructureSystemsInternal(), )
+function AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref=1.0, Pfa_ref=0.0, frequency_ref=DEFAULT_SYSTEM_FREQUENCY, Q_ref=0.0, P_ref=1.0, base_power=100.0, T_vlag=0.001, ext=Dict{String, Any}(), )
+    AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref, Pfa_ref, frequency_ref, Q_ref, P_ref, base_power, T_vlag, ext, PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[1], PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[2], InfrastructureSystemsInternal(), )
 end
 
-function AggregateDistributedGenerationA(; name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref=1.0, Pfa_ref=0.0, frequency_ref=DEFAULT_SYSTEM_FREQUENCY, Q_ref=0.0, P_ref=1.0, base_power=100.0, ext=Dict{String, Any}(), states=PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[1], n_states=PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[2], internal=InfrastructureSystemsInternal(), )
-    AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref, Pfa_ref, frequency_ref, Q_ref, P_ref, base_power, ext, states, n_states, internal, )
+function AggregateDistributedGenerationA(; name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref=1.0, Pfa_ref=0.0, frequency_ref=DEFAULT_SYSTEM_FREQUENCY, Q_ref=0.0, P_ref=1.0, base_power=100.0, T_vlag=0.001, ext=Dict{String, Any}(), states=PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[1], n_states=PowerSystems.get_AggregateDistributedGenerationA_states(Freq_Flag)[2], internal=InfrastructureSystemsInternal(), )
+    AggregateDistributedGenerationA(name, Pf_Flag, Freq_Flag, PQ_Flag, Gen_Flag, Vtrip_Flag, Ftrip_Flag, T_rv, Trf, dbd_pnts, K_qv, Tp, T_iq, D_dn, D_up, fdbd_pnts, fe_lim, P_lim, dP_lim, Tpord, Kpg, Kig, I_max, vl_pnts, vh_pnts, Vrfrac, fl, fh, tfl, tfh, Tg, rrpwr, Tv, Vpr, Iq_lim, V_ref, Pfa_ref, frequency_ref, Q_ref, P_ref, base_power, T_vlag, ext, states, n_states, internal, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -247,6 +251,7 @@ function AggregateDistributedGenerationA(::Nothing)
         Q_ref=0,
         P_ref=0,
         base_power=0,
+        T_vlag=0,
         ext=Dict{String, Any}(),
     )
 end
@@ -333,6 +338,8 @@ get_Q_ref(value::AggregateDistributedGenerationA) = value.Q_ref
 get_P_ref(value::AggregateDistributedGenerationA) = value.P_ref
 
 _get_base_power(value::AggregateDistributedGenerationA) = value.base_power
+"""Get [`AggregateDistributedGenerationA`](@ref) `T_vlag`."""
+get_T_vlag(value::AggregateDistributedGenerationA) = value.T_vlag
 """Get [`AggregateDistributedGenerationA`](@ref) `ext`."""
 get_ext(value::AggregateDistributedGenerationA) = value.ext
 """Get [`AggregateDistributedGenerationA`](@ref) `states`."""
@@ -344,8 +351,6 @@ get_internal(value::AggregateDistributedGenerationA) = value.internal
 
 """Set [`AggregateDistributedGenerationA`](@ref) `Pf_Flag`."""
 set_Pf_Flag!(value::AggregateDistributedGenerationA, val) = value.Pf_Flag = val
-"""Set [`AggregateDistributedGenerationA`](@ref) `Freq_Flag`."""
-set_Freq_Flag!(value::AggregateDistributedGenerationA, val) = value.Freq_Flag = val
 """Set [`AggregateDistributedGenerationA`](@ref) `PQ_Flag`."""
 set_PQ_Flag!(value::AggregateDistributedGenerationA, val) = value.PQ_Flag = val
 """Set [`AggregateDistributedGenerationA`](@ref) `Gen_Flag`."""
@@ -420,6 +425,8 @@ set_frequency_ref!(value::AggregateDistributedGenerationA, val) = value.frequenc
 set_Q_ref!(value::AggregateDistributedGenerationA, val) = value.Q_ref = val
 """Set [`AggregateDistributedGenerationA`](@ref) `P_ref`."""
 set_P_ref!(value::AggregateDistributedGenerationA, val) = value.P_ref = val
+"""Set [`AggregateDistributedGenerationA`](@ref) `T_vlag`."""
+set_T_vlag!(value::AggregateDistributedGenerationA, val) = value.T_vlag = val
 """Set [`AggregateDistributedGenerationA`](@ref) `ext`."""
 set_ext!(value::AggregateDistributedGenerationA, val) = value.ext = val
 
@@ -468,6 +475,7 @@ function from_openapi(po::PD.AggregateDistributedGenerationA, refs::OpenAPIRefs)
         Q_ref = _or_default(po.q_ref, 0.0),
         P_ref = _or_default(po.p_ref, 1.0),
         base_power = _or_default(po.base_power, 100.0),
+        T_vlag = _or_default(po.t_vlag, 0.001),
     )
 end
 
@@ -515,5 +523,6 @@ function to_openapi(value::AggregateDistributedGenerationA, refs::OpenAPIRefs)
         q_ref = get_Q_ref(value),
         p_ref = get_P_ref(value),
         base_power = _get_base_power(value),
+        t_vlag = get_T_vlag(value),
     )
 end

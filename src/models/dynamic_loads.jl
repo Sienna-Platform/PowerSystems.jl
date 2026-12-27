@@ -16,6 +16,12 @@ function get_AggregateDistributedGenerationA_states(Freq_Flag::Bool)
     end
 end
 
+function get_REGFMA1_states(VFlag::Bool)
+    states = [:Pinv, :Qinv, :Vinv, :δ_droop, :x_Pmax, :x_Pmin, :x_Qmax, :x_Qmin]
+    VFlag && push!(states, :x_E)
+    return states, length(states)
+end
+
 function calculate_IM_torque_params(A::Float64, B::Float64)
     C = 1.0 - A - B
     if A < 0.0 || B < 0.0 || C < 0.0
