@@ -149,7 +149,7 @@ end
             bus_control = 0,
             from_branch_control = 0,
             to_branch_control = 0,
-            branch_id_control = 0,
+            branch_id_control = "0",
             Freq_Flag = F_flag,
             K_pg = 1.0,
             K_ig = 0.05,

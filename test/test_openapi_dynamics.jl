@@ -339,3 +339,17 @@ end
     @test get_Plant_Flag(ab) && get_branch_id_control(ab) == "0"
     @test get_P_lim(ab) == (min = -99.0, max = 99.0)
 end
+
+@testset "A distributed generator that absorbs power can be saved and read" begin
+    sys = _dyn_system(PSY.DynamicInjection[])
+    bus = only(get_components(ACBus, sys))
+    static = _dyn_static(bus, "der")
+    add_component!(sys, static)
+    dera = _nondefault(
+        AggregateDistributedGenerationA;
+        name = "der", Freq_Flag = true, Pfa_ref = -0.2, Q_ref = -0.1, P_ref = -0.3,
+    )
+    add_component!(sys, dera, static)
+    sys2 = _file_round_trip(sys)
+    @test get_P_ref(get_dynamic_injector(get_component(ThermalStandard, sys2, "der"))) < 0
+end
