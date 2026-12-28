@@ -359,10 +359,6 @@ set_Kd!(value::REXS, val) = value.Kd = val
 set_Ke!(value::REXS, val) = value.Ke = val
 """Set [`REXS`](@ref) `Te`."""
 set_Te!(value::REXS, val) = value.Te = val
-"""Set [`REXS`](@ref) `E_sat`."""
-set_E_sat!(value::REXS, val) = value.E_sat = val
-"""Set [`REXS`](@ref) `Se`."""
-set_Se!(value::REXS, val) = value.Se = val
 """Set [`REXS`](@ref) `F_1imf`."""
 set_F_1imf!(value::REXS, val) = value.F_1imf = val
 """Set [`REXS`](@ref) `limit_flag`."""

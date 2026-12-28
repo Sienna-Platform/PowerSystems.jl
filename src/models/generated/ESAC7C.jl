@@ -351,10 +351,6 @@ set_Te!(value::ESAC7C, val) = value.Te = val
 set_VFE_max!(value::ESAC7C, val) = value.VFE_max = val
 """Set [`ESAC7C`](@ref) `VE_min`."""
 set_VE_min!(value::ESAC7C, val) = value.VE_min = val
-"""Set [`ESAC7C`](@ref) `E_sat`."""
-set_E_sat!(value::ESAC7C, val) = value.E_sat = val
-"""Set [`ESAC7C`](@ref) `Se`."""
-set_Se!(value::ESAC7C, val) = value.Se = val
 """Set [`ESAC7C`](@ref) `SW1_Flag`."""
 set_SW1_Flag!(value::ESAC7C, val) = value.SW1_Flag = val
 """Set [`ESAC7C`](@ref) `SW2_Flag`."""

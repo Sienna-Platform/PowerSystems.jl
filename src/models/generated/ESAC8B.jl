@@ -188,10 +188,6 @@ set_Vr_lim!(value::ESAC8B, val) = value.Vr_lim = val
 set_Te!(value::ESAC8B, val) = value.Te = val
 """Set [`ESAC8B`](@ref) `Ke`."""
 set_Ke!(value::ESAC8B, val) = value.Ke = val
-"""Set [`ESAC8B`](@ref) `E_sat`."""
-set_E_sat!(value::ESAC8B, val) = value.E_sat = val
-"""Set [`ESAC8B`](@ref) `Se`."""
-set_Se!(value::ESAC8B, val) = value.Se = val
 """Set [`ESAC8B`](@ref) `V_ref`."""
 set_V_ref!(value::ESAC8B, val) = value.V_ref = val
 """Set [`ESAC8B`](@ref) `saturation_coeffs`."""

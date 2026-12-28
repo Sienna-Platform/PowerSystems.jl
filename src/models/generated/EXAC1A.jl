@@ -215,10 +215,6 @@ set_Kc!(value::EXAC1A, val) = value.Kc = val
 set_Kd!(value::EXAC1A, val) = value.Kd = val
 """Set [`EXAC1A`](@ref) `Ke`."""
 set_Ke!(value::EXAC1A, val) = value.Ke = val
-"""Set [`EXAC1A`](@ref) `E_sat`."""
-set_E_sat!(value::EXAC1A, val) = value.E_sat = val
-"""Set [`EXAC1A`](@ref) `Se`."""
-set_Se!(value::EXAC1A, val) = value.Se = val
 """Set [`EXAC1A`](@ref) `Vr_lim`."""
 set_Vr_lim!(value::EXAC1A, val) = value.Vr_lim = val
 """Set [`EXAC1A`](@ref) `V_ref`."""

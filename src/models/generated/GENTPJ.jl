@@ -199,8 +199,6 @@ set_Xd_pp!(value::GENTPJ, val) = value.Xd_pp = val
 set_Xq_pp!(value::GENTPJ, val) = value.Xq_pp = val
 """Set [`GENTPJ`](@ref) `Xl`."""
 set_Xl!(value::GENTPJ, val) = value.Xl = val
-"""Set [`GENTPJ`](@ref) `Se`."""
-set_Se!(value::GENTPJ, val) = value.Se = val
 """Set [`GENTPJ`](@ref) `Kis`."""
 set_Kis!(value::GENTPJ, val) = value.Kis = val
 """Set [`GENTPJ`](@ref) `saturation_coeffs`."""

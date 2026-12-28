@@ -198,10 +198,6 @@ set_Kf!(value::ESDC2A, val) = value.Kf = val
 set_Tf!(value::ESDC2A, val) = value.Tf = val
 """Set [`ESDC2A`](@ref) `switch`."""
 set_switch!(value::ESDC2A, val) = value.switch = val
-"""Set [`ESDC2A`](@ref) `E_sat`."""
-set_E_sat!(value::ESDC2A, val) = value.E_sat = val
-"""Set [`ESDC2A`](@ref) `Se`."""
-set_Se!(value::ESDC2A, val) = value.Se = val
 """Set [`ESDC2A`](@ref) `V_ref`."""
 set_V_ref!(value::ESDC2A, val) = value.V_ref = val
 """Set [`ESDC2A`](@ref) `saturation_coeffs`."""

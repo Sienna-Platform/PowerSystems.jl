@@ -1145,6 +1145,7 @@ include("models/RoundRotorExponential.jl")
 include("models/RoundRotorQuadratic.jl")
 include("models/SalientPoleExponential.jl")
 include("models/SalientPoleQuadratic.jl")
+include("models/dynamic_saturation_setters.jl")
 
 include("impedance_correction.jl")
 include("models/supplemental_constructors.jl")

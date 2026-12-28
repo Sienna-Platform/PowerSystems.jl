@@ -177,10 +177,6 @@ set_Kf!(value::IEEET1, val) = value.Kf = val
 set_Tf!(value::IEEET1, val) = value.Tf = val
 """Set [`IEEET1`](@ref) `switch`."""
 set_switch!(value::IEEET1, val) = value.switch = val
-"""Set [`IEEET1`](@ref) `E_sat`."""
-set_E_sat!(value::IEEET1, val) = value.E_sat = val
-"""Set [`IEEET1`](@ref) `Se`."""
-set_Se!(value::IEEET1, val) = value.Se = val
 """Set [`IEEET1`](@ref) `V_ref`."""
 set_V_ref!(value::IEEET1, val) = value.V_ref = val
 """Set [`IEEET1`](@ref) `saturation_coeffs`."""

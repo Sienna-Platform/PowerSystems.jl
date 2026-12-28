@@ -208,10 +208,6 @@ set_Kc!(value::EXAC1, val) = value.Kc = val
 set_Kd!(value::EXAC1, val) = value.Kd = val
 """Set [`EXAC1`](@ref) `Ke`."""
 set_Ke!(value::EXAC1, val) = value.Ke = val
-"""Set [`EXAC1`](@ref) `E_sat`."""
-set_E_sat!(value::EXAC1, val) = value.E_sat = val
-"""Set [`EXAC1`](@ref) `Se`."""
-set_Se!(value::EXAC1, val) = value.Se = val
 """Set [`EXAC1`](@ref) `V_ref`."""
 set_V_ref!(value::EXAC1, val) = value.V_ref = val
 """Set [`EXAC1`](@ref) `saturation_coeffs`."""

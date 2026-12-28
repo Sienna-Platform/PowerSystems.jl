@@ -14,7 +14,7 @@ mutable struct SalientPoleQuadratic <: SynchronousMachineDynamics
     base_machine::SalientPoleMachine
     saturation_coeffs::Tuple{Float64, Float64}
 end
-IS.@forward((SalientPoleQuadratic, :base_machine), SalientPoleMachine)
+IS.@forward((SalientPoleQuadratic, :base_machine), SalientPoleMachine, [:set_Se!])
 
 function SalientPoleQuadratic(
     R::Float64,
@@ -56,8 +56,6 @@ end
 
 get_base_machine(value::SalientPoleQuadratic) = value.base_machine
 get_saturation_coeffs(value::SalientPoleQuadratic) = value.saturation_coeffs
-set_base_machine!(value::SalientPoleQuadratic, val::SalientPoleMachine) =
-    value.base_machine = val
 set_saturation_coeffs!(value::SalientPoleQuadratic, val::Tuple{Float64, Float64}) =
     value.saturation_coeffs = val
 

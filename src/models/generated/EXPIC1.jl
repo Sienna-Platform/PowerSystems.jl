@@ -247,10 +247,6 @@ set_Efd_lim!(value::EXPIC1, val) = value.Efd_lim = val
 set_Ke!(value::EXPIC1, val) = value.Ke = val
 """Set [`EXPIC1`](@ref) `Te`."""
 set_Te!(value::EXPIC1, val) = value.Te = val
-"""Set [`EXPIC1`](@ref) `E_sat`."""
-set_E_sat!(value::EXPIC1, val) = value.E_sat = val
-"""Set [`EXPIC1`](@ref) `Se`."""
-set_Se!(value::EXPIC1, val) = value.Se = val
 """Set [`EXPIC1`](@ref) `Kp`."""
 set_Kp!(value::EXPIC1, val) = value.Kp = val
 """Set [`EXPIC1`](@ref) `Ki`."""

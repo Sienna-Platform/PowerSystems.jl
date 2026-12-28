@@ -7234,13 +7234,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -7422,13 +7424,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -7587,13 +7591,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -8211,13 +8217,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Vr_lim",
@@ -8414,13 +8422,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Vr_lim",
@@ -8617,13 +8627,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -8865,13 +8877,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -9112,13 +9126,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -9289,13 +9305,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "V_ref",
@@ -9723,13 +9741,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltage for saturation factor: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factor at exciter output voltage: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Kp",
@@ -22195,7 +22215,8 @@
                     "name": "Se",
                     "comment": "Saturation factors at 1.0 and 1.2 pu flux. A zero value means no saturation",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Kis",
@@ -22394,7 +22415,8 @@
                     "name": "Se",
                     "comment": "Saturation factors at 1.0 and 1.2 pu flux. A zero value means no saturation",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Kw",
@@ -22408,7 +22430,8 @@
                     "comment": "Saturation function: 0 exponential, 1 scaled quadratic, 2 quadratic",
                     "null_value": 0,
                     "data_type": "Int",
-                    "default": "1"
+                    "default": "1",
+                    "exclude_setter": true
                 },
                 {
                     "name": "saturation_coeffs",
@@ -22639,13 +22662,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltages for the saturation factors: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factors at these voltages: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "SW1_Flag",
@@ -23239,13 +23264,15 @@
                     "name": "E_sat",
                     "comment": "Exciter output voltages for the saturation factors: (E1, E2)",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "Se",
                     "comment": "Exciter saturation factors at these voltages: (Se(E1), Se(E2))",
                     "null_value": "(0.0, 0.0)",
-                    "data_type": "Tuple{Float64, Float64}"
+                    "data_type": "Tuple{Float64, Float64}",
+                    "exclude_setter": true
                 },
                 {
                     "name": "F_1imf",

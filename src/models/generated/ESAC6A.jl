@@ -252,10 +252,6 @@ set_Kc!(value::ESAC6A, val) = value.Kc = val
 set_Kd!(value::ESAC6A, val) = value.Kd = val
 """Set [`ESAC6A`](@ref) `Ke`."""
 set_Ke!(value::ESAC6A, val) = value.Ke = val
-"""Set [`ESAC6A`](@ref) `E_sat`."""
-set_E_sat!(value::ESAC6A, val) = value.E_sat = val
-"""Set [`ESAC6A`](@ref) `Se`."""
-set_Se!(value::ESAC6A, val) = value.Se = val
 """Set [`ESAC6A`](@ref) `V_ref`."""
 set_V_ref!(value::ESAC6A, val) = value.V_ref = val
 """Set [`ESAC6A`](@ref) `saturation_coeffs`."""

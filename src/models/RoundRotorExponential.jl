@@ -15,7 +15,7 @@ mutable struct RoundRotorExponential <: SynchronousMachineDynamics
     saturation_coeffs::Tuple{Float64, Float64}
 end
 
-IS.@forward((RoundRotorExponential, :base_machine), RoundRotorMachine)
+IS.@forward((RoundRotorExponential, :base_machine), RoundRotorMachine, [:set_Se!])
 
 function RoundRotorExponential(
     R::Float64,
@@ -100,8 +100,6 @@ end
 
 get_base_machine(value::RoundRotorExponential) = value.base_machine
 get_saturation_coeffs(value::RoundRotorExponential) = value.saturation_coeffs
-set_base_machine!(value::RoundRotorExponential, val::RoundRotorMachine) =
-    value.base_machine = val
 set_saturation_coeffs!(value::RoundRotorExponential, val::Tuple{Float64, Float64}) =
     value.saturation_coeffs = val
 

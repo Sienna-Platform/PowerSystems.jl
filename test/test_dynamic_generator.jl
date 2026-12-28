@@ -1002,6 +1002,64 @@ end
     end
 end
 
+@testset "The setters of the saturation data update the coefficients of $T" for T in (
+    ESDC1A,
+    ESDC2A,
+    IEEET1,
+    ESAC1A,
+    EXAC1A,
+    EXAC1,
+    EXAC2,
+    ESAC6A,
+    ESAC8B,
+    EXPIC1,
+    ESAC7C,
+    REXS,
+)
+    avr = T(nothing)
+    PSY.set_E_sat!(avr, (3, 4))
+    PSY.set_Se!(avr, (0.1, 0.4))
+    coeffs = PSY.get_avr_saturation((3.0, 4.0), (0.1, 0.4))
+    @test get_saturation_coeffs(avr) == coeffs
+    PSY.set_E_sat!(avr, (2.0, 4.0))
+    @test get_saturation_coeffs(avr) == PSY.get_avr_saturation((2.0, 4.0), (0.1, 0.4))
+    PSY.set_E_sat!(avr, (3.0, 4.0))
+    # Inconsistent data does not change the exciter
+    @test_throws IS.ConflictingInputsError PSY.set_Se!(avr, (0.4, 0.1))
+    @test get_Se(avr) == (0.1, 0.4)
+    @test get_saturation_coeffs(avr) == coeffs
+end
+
+@testset "The setters of the saturation data update the coefficients of $T" for (
+    T,
+    get_coeffs,
+) in (
+    (GENTPJ, PSY.get_quadratic_saturation),
+    (RoundRotorQuadratic, PSY.get_quadratic_saturation),
+    (RoundRotorExponential, PSY.get_exponential_saturation),
+    (SalientPoleQuadratic, PSY.get_quadratic_saturation),
+    (SalientPoleExponential, PSY.get_exponential_saturation),
+)
+    machine = T(nothing)
+    PSY.set_Se!(machine, (0.1, 0.4))
+    @test get_Se(machine) == (0.1, 0.4)
+    @test get_saturation_coeffs(machine) == get_coeffs((0.1, 0.4))
+end
+
+@testset "A new base machine or flag updates the saturation coefficients" begin
+    machine, other = RoundRotorQuadratic(nothing), RoundRotorQuadratic(nothing)
+    PSY.set_Se!(other, (0.1, 0.4))
+    PSY.set_base_machine!(machine, PSY.get_base_machine(other))
+    @test get_saturation_coeffs(machine) == get_saturation_coeffs(other)
+    machine = GENQEC(nothing)
+    PSY.set_Se!(machine, (0.1, 0.4))
+    for sat_flag in 0:2
+        PSY.set_sat_flag!(machine, sat_flag)
+        @test get_saturation_coeffs(machine) ==
+              PSY.get_genqec_saturation(sat_flag, (0.1, 0.4))
+    end
+end
+
 @testset "Saturation, transformer angle and droop" begin
     # As in PSS/E, a zero value of Se means no saturation
     for Se in ((0.0, 0.0), (0.0, 0.5))

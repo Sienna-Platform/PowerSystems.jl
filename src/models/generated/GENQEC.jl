@@ -206,12 +206,8 @@ set_Xd_pp!(value::GENQEC, val) = value.Xd_pp = val
 set_Xq_pp!(value::GENQEC, val) = value.Xq_pp = val
 """Set [`GENQEC`](@ref) `Xl`."""
 set_Xl!(value::GENQEC, val) = value.Xl = val
-"""Set [`GENQEC`](@ref) `Se`."""
-set_Se!(value::GENQEC, val) = value.Se = val
 """Set [`GENQEC`](@ref) `Kw`."""
 set_Kw!(value::GENQEC, val) = value.Kw = val
-"""Set [`GENQEC`](@ref) `sat_flag`."""
-set_sat_flag!(value::GENQEC, val) = value.sat_flag = val
 """Set [`GENQEC`](@ref) `saturation_coeffs`."""
 set_saturation_coeffs!(value::GENQEC, val) = value.saturation_coeffs = val
 """Set [`GENQEC`](@ref) `ext`."""
