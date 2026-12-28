@@ -1697,9 +1697,10 @@ function _psse2pm_dcline!(pm_data::Dict, pti_data::Dict, import_all::Bool)
             sub_data["vt"] = _get_bus_value(pop!(dcline, "IPI"), "vm", pm_data)
 
             sub_data["pminf"] = 0.0
-            sub_data["pmaxf"] = dcline["SETVL"] > 0 ? power_demand : -power_demand
-            sub_data["pmint"] = pop!(dcline, "SETVL") > 0 ? -power_demand : power_demand
+            sub_data["pmaxf"] = power_demand
+            sub_data["pmint"] = -power_demand
             sub_data["pmaxt"] = 0.0
+            pop!(dcline, "SETVL")
 
             anmn = []
             for key in ["ANMNR", "ANMNI"]
