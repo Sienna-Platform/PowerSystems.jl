@@ -22051,6 +22051,2472 @@
                     "exclude_setter": true
                 }
             ]
+        },
+        {
+            "struct_name": "GENTPJ",
+            "openapi_type": "GENTPJ",
+            "openapi_dynamic": true,
+            "docstring": "WECC Type J synchronous machine. The saturation of the two axes depends on the air-gap flux and on the stator current. With `Kis = 0` it is GENTPF. GENTPJ1 in PSS/E, and GENTPJ or GENTPF in PSLF.",
+            "supertype": "SynchronousMachineDynamics",
+            "fields": [
+                {
+                    "name": "R",
+                    "comment": "Armature resistance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td0_p",
+                    "comment": "Time constant of transient d-axis voltage, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td0_pp",
+                    "comment": "Time constant of sub-transient d-axis voltage (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tq0_p",
+                    "comment": "Time constant of transient q-axis voltage. Zero for a salient pole machine, which has `Xq_p = Xq` (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tq0_pp",
+                    "comment": "Time constant of sub-transient q-axis voltage (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd",
+                    "comment": "Unsaturated synchronous reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq",
+                    "comment": "Unsaturated synchronous reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd_p",
+                    "comment": "Unsaturated transient reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq_p",
+                    "comment": "Unsaturated transient reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd_pp",
+                    "comment": "Unsaturated sub-transient reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq_pp",
+                    "comment": "Unsaturated sub-transient reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xl",
+                    "comment": "Stator leakage reactance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Se",
+                    "comment": "Saturation factors at 1.0 and 1.2 pu flux. A zero value means no saturation",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "Kis",
+                    "comment": "Factor of the stator current in the saturation",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "saturation_coeffs",
+                    "comment": "(**Do not modify.**) Coefficients (A, B) of the saturation function",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "internal_default": "PowerSystems.get_quadratic_saturation(Se)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\teq_p: q-axis generator voltage behind the transient reactance,\n\ted_p: d-axis generator voltage behind the transient reactance,\n\teq_pp: q-axis generator voltage behind the sub-transient reactance,\n\ted_pp: d-axis generator voltage behind the sub-transient reactance,\n\tSat: Saturation, an algebraic state",
+                    "internal_default": "[:eq_p, :ed_p, :eq_pp, :ed_pp, :Sat]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) GENTPJ has 5 states",
+                    "internal_default": 5,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) GENTPJ has 5 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Algebraic]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "GENQEC",
+            "openapi_type": "GENQEC",
+            "openapi_dynamic": true,
+            "docstring": "WECC synchronous machine GENQEC, with the same saturation in the two axes and a compensation of the field current. GENQECU in PSS/E, and GENQEC in PSLF.",
+            "supertype": "SynchronousMachineDynamics",
+            "fields": [
+                {
+                    "name": "R",
+                    "comment": "Armature resistance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td0_p",
+                    "comment": "Time constant of transient d-axis voltage, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td0_pp",
+                    "comment": "Time constant of sub-transient d-axis voltage (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tq0_p",
+                    "comment": "Time constant of transient q-axis voltage. Zero for a salient pole machine, which has `Xq_p = Xq` (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tq0_pp",
+                    "comment": "Time constant of sub-transient q-axis voltage (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd",
+                    "comment": "Unsaturated synchronous reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq",
+                    "comment": "Unsaturated synchronous reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd_p",
+                    "comment": "Unsaturated transient reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq_p",
+                    "comment": "Unsaturated transient reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xd_pp",
+                    "comment": "Unsaturated sub-transient reactance in d-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xq_pp",
+                    "comment": "Unsaturated sub-transient reactance in q-axis (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xl",
+                    "comment": "Stator leakage reactance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Se",
+                    "comment": "Saturation factors at 1.0 and 1.2 pu flux. A zero value means no saturation",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "Kw",
+                    "comment": "Compensation factor of the field current",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "sat_flag",
+                    "comment": "Saturation function: 0 exponential, 1 scaled quadratic, 2 quadratic",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "default": "1"
+                },
+                {
+                    "name": "saturation_coeffs",
+                    "comment": "(**Do not modify.**) Coefficients (A, B) of the saturation function",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "internal_default": "PowerSystems.get_genqec_saturation(sat_flag, Se)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\teq_p: q-axis generator voltage behind the transient reactance,\n\ted_p: d-axis generator voltage behind the transient reactance,\n\tψ_kd: flux linkage in the first equivalent damping circuit in the d-axis,\n\tψ_kq: flux linkage in the first equivalent damping circuit in the q-axis,\n\tSat: Saturation, an algebraic state",
+                    "internal_default": "[:eq_p, :ed_p, :ψ_kd, :ψ_kq, :Sat]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) GENQEC has 5 states",
+                    "internal_default": 5,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) GENQEC has 5 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Algebraic]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ESAC7C",
+            "openapi_type": "ESAC7C",
+            "openapi_dynamic": true,
+            "docstring": "IEEE 421.5 (2016) type AC7C excitation system: an alternator with a rectifier, a voltage regulator and a field current regulator. The type AC7B has `SW1_Flag = 1`, `SW2_Flag = 1` and zero for `Ki`, `Kc1` and `VB_max`. AC7B or AC7C in PSS/E, and ESAC7B or ESAC7C in PSLF.",
+            "supertype": "ExcitationSystemDynamics",
+            "fields": [
+                {
+                    "name": "Tr",
+                    "comment": "Voltage measurement time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K_pr",
+                    "comment": "Voltage regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_ir",
+                    "comment": "Voltage regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_dr",
+                    "comment": "Voltage regulator derivative gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "T_dr",
+                    "comment": "Voltage regulator derivative time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vr_lim",
+                    "comment": "Limits of the voltage regulator output `(Vr_min, Vr_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "K_pa",
+                    "comment": "Field current regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_ia",
+                    "comment": "Field current regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Va_lim",
+                    "comment": "Limits of the field current regulator output `(Va_min, Va_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kp",
+                    "comment": "Potential gain of the power source. With zero the regulator output has no factor",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kl",
+                    "comment": "Factor of the exciter field current in the lower limit of the regulator voltage",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K_f1",
+                    "comment": "Feedback gain of the generator field voltage",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_f2",
+                    "comment": "Feedback gain of the exciter field current",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_f3",
+                    "comment": "Rate feedback gain of the exciter field current",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "T_f3",
+                    "comment": "Rate feedback time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kc",
+                    "comment": "Rectifier loading factor proportional to the commutating reactance",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kd",
+                    "comment": "Demagnetizing factor, function of the exciter reactances",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ke",
+                    "comment": "Exciter constant of the self-excited field",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Te",
+                    "comment": "Exciter time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VFE_max",
+                    "comment": "Maximum exciter field current, above zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VE_min",
+                    "comment": "Minimum exciter voltage (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "E_sat",
+                    "comment": "Exciter output voltages for the saturation factors: (E1, E2)",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "Se",
+                    "comment": "Exciter saturation factors at these voltages: (Se(E1), Se(E2))",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "SW1_Flag",
+                    "comment": "Power source: 1 from the terminal of the generator, 2 independent of it",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "default": "1"
+                },
+                {
+                    "name": "SW2_Flag",
+                    "comment": "Factor of the regulator output: 1 the power source, 2 `Kr` times the field voltage",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "default": "1"
+                },
+                {
+                    "name": "Ki",
+                    "comment": "Current gain of the power source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xl",
+                    "comment": "Reactance of the power source (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "thetap",
+                    "comment": "Phase angle of the potential gain `Kp` (degrees)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": -90,
+                        "max": 90
+                    },
+                    "validation_action": "error",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "Kc1",
+                    "comment": "Rectifier loading factor of the power source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VB_max",
+                    "comment": "Maximum voltage of the power source. Zero means no limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kr",
+                    "comment": "Gain of the field voltage in the regulator output",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Reference Voltage Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "thetap_rad",
+                    "comment": "(**Do not modify.**) Phase angle of the potential gain (radians)",
+                    "data_type": "Float64",
+                    "internal_default": "thetap*π*inv(180)"
+                },
+                {
+                    "name": "saturation_coeffs",
+                    "comment": "(**Do not modify.**) Coefficients (A, B) of the saturation function",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "internal_default": "PowerSystems.get_avr_saturation(E_sat, Se)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Measured terminal voltage,\n\tVr: Integral of the voltage regulator,\n\tVd: Derivative of the voltage regulator,\n\tVa: Integral of the field current regulator,\n\tVe: Exciter voltage,\n\tVf: Rate feedback",
+                    "internal_default": "[:Vt, :Vr, :Vd, :Va, :Ve, :Vf]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) ESAC7C has 6 states",
+                    "internal_default": 6,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) ESAC7C has 6 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ESST4C",
+            "openapi_type": "ESST4C",
+            "openapi_dynamic": true,
+            "docstring": "IEEE 421.5 (2016) type ST4C static excitation system: a voltage regulator, a field voltage regulator and a compound source. ST4C in PSS/E, and ESST4C in PSLF.",
+            "supertype": "ExcitationSystemDynamics",
+            "fields": [
+                {
+                    "name": "Tr",
+                    "comment": "Voltage measurement time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K_pr",
+                    "comment": "Voltage regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_ir",
+                    "comment": "Voltage regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Vr_lim",
+                    "comment": "Limits of the voltage regulator output `(Vr_min, Vr_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "K_pm",
+                    "comment": "Field voltage regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_im",
+                    "comment": "Field voltage regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Vm_lim",
+                    "comment": "Limits of the field voltage regulator output `(Vm_min, Vm_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Ta",
+                    "comment": "Time constant of the bridge (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Va_lim",
+                    "comment": "Limits of the bridge `(Va_min, Va_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kg",
+                    "comment": "Feedback gain of the field voltage regulator",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tg",
+                    "comment": "Feedback time constant of the field voltage regulator (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VG_max",
+                    "comment": "Maximum feedback of the field voltage regulator (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kp",
+                    "comment": "Potential gain of the power source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki",
+                    "comment": "Current gain of the power source",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Xl",
+                    "comment": "Reactance of the power source (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "thetap",
+                    "comment": "Phase angle of the potential gain `Kp` (degrees)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": -90,
+                        "max": 90
+                    },
+                    "validation_action": "error",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "Kc",
+                    "comment": "Rectifier loading factor proportional to the commutating reactance",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VB_max",
+                    "comment": "Maximum voltage of the power source (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "SW1_Flag",
+                    "comment": "Power source: 1 from the terminal of the generator, 2 independent of it",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "default": "1"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Reference Voltage Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "thetap_rad",
+                    "comment": "(**Do not modify.**) Phase angle of the potential gain (radians)",
+                    "data_type": "Float64",
+                    "internal_default": "thetap*π*inv(180)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Measured terminal voltage,\n\tVr: Integral of the voltage regulator,\n\tVm: Integral of the field voltage regulator,\n\tVa: Bridge output,\n\tVg: Feedback of the field voltage",
+                    "internal_default": "[:Vt, :Vr, :Vm, :Va, :Vg]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) ESST4C has 5 states",
+                    "internal_default": 5,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) ESST4C has 5 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "REXS",
+            "openapi_type": "REXS",
+            "openapi_dynamic": true,
+            "docstring": "General purpose rotating excitation system. REXSYS or REXSY1 in PSS/E, and REXS in PSLF.",
+            "supertype": "ExcitationSystemDynamics",
+            "fields": [
+                {
+                    "name": "Tr",
+                    "comment": "Voltage measurement time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K_vp",
+                    "comment": "Voltage regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_vi",
+                    "comment": "Voltage regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Vi_max",
+                    "comment": "Limit of the voltage regulator input. Zero means no limit (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ta",
+                    "comment": "Time constant of the regulator output (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tb1",
+                    "comment": "First lag time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tc1",
+                    "comment": "First lead time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tb2",
+                    "comment": "Second lag time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tc2",
+                    "comment": "Second lead time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vr_lim",
+                    "comment": "Limits of the regulator output `(Vr_min, Vr_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kf",
+                    "comment": "Rate feedback gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tf",
+                    "comment": "Rate feedback time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T_f1",
+                    "comment": "Lead time constant of the feedback (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T_f2",
+                    "comment": "Lag time constant of the feedback (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "feedback_flag",
+                    "comment": "Signal of the rate feedback: 0 regulator output, 1 exciter field current, 2 generator field voltage",
+                    "null_value": 0,
+                    "data_type": "Int"
+                },
+                {
+                    "name": "K_ip",
+                    "comment": "Field current regulator proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K_ii",
+                    "comment": "Field current regulator integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tp",
+                    "comment": "Time constant of the field current bridge (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Vf_lim",
+                    "comment": "Limits of the field current bridge `(Vf_min, Vf_max)` (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kh",
+                    "comment": "Feedback gain of the exciter field current",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Kc",
+                    "comment": "Rectifier loading factor proportional to the commutating reactance",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kd",
+                    "comment": "Demagnetizing factor, function of the exciter reactances",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ke",
+                    "comment": "Exciter constant of the self-excited field",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Te",
+                    "comment": "Exciter time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "E_sat",
+                    "comment": "Exciter output voltages for the saturation factors: (E1, E2)",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "Se",
+                    "comment": "Exciter saturation factors at these voltages: (Se(E1), Se(E2))",
+                    "null_value": "(0.0, 0.0)",
+                    "data_type": "Tuple{Float64, Float64}"
+                },
+                {
+                    "name": "F_1imf",
+                    "comment": "Dependence of the limits `Vr_lim` and `Vf_lim` on the terminal voltage: 0 constant, 1 in proportion",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "limit_flag",
+                    "comment": "Base of the limits `Vr_lim` and `Vf_lim`: 0 exciter field current, 1 exciter voltage, which multiplies them by `Ke + Kd + Se`",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "default": "0"
+                },
+                {
+                    "name": "Xc",
+                    "comment": "Compounding reactance of the terminal current (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "VC_max",
+                    "comment": "Maximum compounding voltage (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "speed_flag",
+                    "comment": "`true`: the field voltage is in proportion to the speed",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "default": "false"
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Reference Voltage Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "saturation_coeffs",
+                    "comment": "(**Do not modify.**) Coefficients (A, B) of the saturation function",
+                    "data_type": "Tuple{Float64, Float64}",
+                    "internal_default": "PowerSystems.get_avr_saturation(E_sat, Se)"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tVt: Measured terminal voltage,\n\tVi: Integral of the voltage regulator,\n\tVl1: First lead-lag block,\n\tVl2: Second lead-lag block,\n\tVr: Regulator output,\n\tIf: Integral of the field current regulator,\n\tVf: Field current bridge,\n\tVe: Exciter voltage,\n\tVl3: Lead-lag block of the feedback,\n\tVw: Rate feedback",
+                    "internal_default": "[:Vt, :Vi, :Vl1, :Vl2, :Vr, :If, :Vf, :Ve, :Vl3, :Vw]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) REXS has 10 states",
+                    "internal_default": 10,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) REXS has 10 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "GGOV3",
+            "openapi_type": "GGOV3",
+            "openapi_dynamic": true,
+            "docstring": "GE general governor and turbine model GGOV3 of PSLF. It is the [`GeneralGovModel`](@ref) (GGOV1) with a filter of the speed deviation and a lead-lag of the fuel system.",
+            "fields": [
+                {
+                    "name": "Rselect",
+                    "comment": "Feedback signal for governor droop",
+                    "null_value": 1,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": -2,
+                        "max": 1
+                    },
+                    "validation_action": "error"
+                },
+                {
+                    "name": "fuel_flag",
+                    "comment": "Flag Switch for fuel source characteristic",
+                    "null_value": 0,
+                    "data_type": "Int",
+                    "valid_range": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "validation_action": "error"
+                },
+                {
+                    "name": "R",
+                    "comment": "Speed droop parameter",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0.0001,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tpelec",
+                    "comment": "Electrical power transducer time constant, seconds",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0.0001,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "speed_error_signal",
+                    "comment": "Speed error signal limits",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kp_gov",
+                    "comment": "Governor proportional gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki_gov",
+                    "comment": "Governor integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kd_gov",
+                    "comment": "Governor derivative gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td_gov",
+                    "comment": "Governor derivative time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "valve_position_limits",
+                    "comment": "Valve position limits",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "T_act",
+                    "comment": "Actuator time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K_turb",
+                    "comment": "Turbine gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Wf_nl",
+                    "comment": "No load fuel flow, pu",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tb",
+                    "comment": "Turbine lag time constant, sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tc",
+                    "comment": "Turbine lead time constant, sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T_eng",
+                    "comment": "Transport lag time constant for diesel engine, sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tf_load",
+                    "comment": "Load limiter time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kp_load",
+                    "comment": "Load limiter proportional gain for PI controller",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki_load",
+                    "comment": "Load integral gain for PI controller",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ld_ref",
+                    "comment": "Load limiter integral gain for PI controller",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Dm",
+                    "comment": "Mechanical damping coefficient, pu",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "R_open",
+                    "comment": "Maximum valve opening rate, pu/sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "R_close",
+                    "comment": "Maximum valve closing rate, pu/sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": null,
+                        "max": 0
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki_mw",
+                    "comment": "Power controller (reset) gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "A_set",
+                    "comment": "Acceleration limiter setpoint, pu/sec",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ka",
+                    "comment": "Acceleration limiter gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ta",
+                    "comment": "Acceleration limiter time constant ",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0.0001,
+                        "max": null
+                    },
+                    "validation_action": "error"
+                },
+                {
+                    "name": "T_rate",
+                    "comment": "Turbine rating",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "db",
+                    "comment": "Speed governor deadband",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tsa",
+                    "comment": "Temperature detection lead time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tsb",
+                    "comment": "Temperature detection lag time constant",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "R_lim",
+                    "comment": "Maximum rate of load increase",
+                    "null_value": "(up = 0.0, down = 0.0)",
+                    "data_type": "UpDown"
+                },
+                {
+                    "name": "speed_lim",
+                    "comment": "Limits of the speed deviation that the governor sees. Zeros mean no limits (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=0.0, max=0.0)"
+                },
+                {
+                    "name": "speed_band",
+                    "comment": "Band of the speed deviation where the governor sees `band_gain` times the deviation (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax",
+                    "default": "(min=0.0, max=0.0)"
+                },
+                {
+                    "name": "band_gain",
+                    "comment": "Slope of the speed deviation in `speed_band`. Outside, the slope is one",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "Tcd",
+                    "comment": "Lead time constant of the fuel system (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tbd",
+                    "comment": "Lag time constant of the fuel system (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "P_mw_set",
+                    "comment": "Set-point of the supervisory load control, on the turbine rating (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference Power Set-point (pu)",
+                    "null_value": 0,
+                    "default": "1.0",
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tPe: Machine Electrical Power Measurement,\n\tx_g1: Governor differential control,\n\tx_g2: Governor integral control,\n\tx_g3: Turbine actuator,\n\tx_g4: Turbine Lead-Lag,\n\tx_g5: Turbine load limiter measurement,\n\tx_g6: Turbine Load Limiter Integral Control,\n\tx_g7: Supervisory Load Control,\n\tx_g8: Acceleration Control,\n\tx_g9: Temperature Detection Lead-Lag,\n\tx_g10: Fuel signal of the Acceleration Control,\n\tx_g11: Fuel system Lead-Lag",
+                    "internal_default": "[:Pe, :x_g1, :x_g2, :x_g3, :x_g4, :x_g5, :x_g6, :x_g7, :x_g8, :x_g9, :x_g10, :x_g11]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) GGOV3 has 12 states",
+                    "internal_default": 12,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) GGOV3 has 12 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ],
+            "supertype": "TurbineGovernorDynamics"
+        },
+        {
+            "struct_name": "HYG3",
+            "openapi_type": "HYG3",
+            "openapi_dynamic": true,
+            "docstring": "WECC hydro governor and turbine HYG3, with a PID control or a double derivative control. HYG3 in PSS/E and PSLF.",
+            "supertype": "TurbineGovernorDynamics",
+            "fields": [
+                {
+                    "name": "PID_Flag",
+                    "comment": "`true`: PID control. `false`: double derivative control",
+                    "null_value": "false",
+                    "data_type": "Bool",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "R_gate",
+                    "comment": "Droop of the gate command (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "R_elec",
+                    "comment": "Droop of the electrical power (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tt",
+                    "comment": "Time constant of the electrical power (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Td",
+                    "comment": "Time constant of the input (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "K1",
+                    "comment": "Derivative gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "K2",
+                    "comment": "Proportional gain of the PID control, or gain of the double derivative",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Ki",
+                    "comment": "Integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tf",
+                    "comment": "Time constant of the derivatives, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Kg",
+                    "comment": "Gate servo gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tp",
+                    "comment": "Gate servo time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "V_lim",
+                    "comment": "Rate limits of the gate `(closing, opening)`, in pu/s",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "G_lim",
+                    "comment": "Position limits of the gate (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Tw",
+                    "comment": "Water inertia time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "At",
+                    "comment": "Turbine gain, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "q_nl",
+                    "comment": "No-load flow of the turbine at the nominal head",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "D_turb",
+                    "comment": "Turbine damping factor",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "h0",
+                    "comment": "Nominal head of the turbine, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "gate_curve",
+                    "comment": "Power of the turbine by gate position, as increasing points `(x = gate, y = power)`. The points (0, 0) and (1, 1) are added if they are not there. Empty means a straight line",
+                    "null_value": "Vector{IS.XY_COORDS}()",
+                    "data_type": "Vector{IS.XY_COORDS}",
+                    "default": "Vector{IS.XY_COORDS}()"
+                },
+                {
+                    "name": "T_rate",
+                    "comment": "Turbine rating. Zero means the base power of the generator (MW)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "db",
+                    "comment": "Speed deviation without a response of the governor (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference Power Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the HYG3 depend on `PID_Flag`",
+                    "internal_default": "PowerSystems.get_HYG3_states(PID_Flag)[1]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) The number of states of the HYG3 depends on `PID_Flag`",
+                    "internal_default": "PowerSystems.get_HYG3_states(PID_Flag)[2]",
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "HYGOV4",
+            "openapi_type": "HYGOV4",
+            "openapi_dynamic": true,
+            "docstring": "WECC hydro governor and turbine HYGOV4 of PSLF, with a permanent and a temporary droop.",
+            "supertype": "TurbineGovernorDynamics",
+            "fields": [
+                {
+                    "name": "R_perm",
+                    "comment": "Permanent droop (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "R_temp",
+                    "comment": "Temporary droop (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Tr",
+                    "comment": "Time constant of the temporary droop, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tg",
+                    "comment": "Gate servo integral time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tp",
+                    "comment": "Gate servo time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "V_lim",
+                    "comment": "Rate limits of the gate `(closing, opening)`, in pu/s",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "G_lim",
+                    "comment": "Position limits of the gate (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Tw",
+                    "comment": "Water inertia time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "At",
+                    "comment": "Turbine gain, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "q_nl",
+                    "comment": "No-load flow of the turbine at the nominal head",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "D_turb",
+                    "comment": "Turbine damping factor",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "h0",
+                    "comment": "Nominal head of the turbine, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "gate_curve",
+                    "comment": "Power of the turbine by gate position, as increasing points `(x = gate, y = power)`. The points (0, 0) and (1, 1) are added if they are not there. Empty means a straight line",
+                    "null_value": "Vector{IS.XY_COORDS}()",
+                    "data_type": "Vector{IS.XY_COORDS}",
+                    "default": "Vector{IS.XY_COORDS}()"
+                },
+                {
+                    "name": "T_rate",
+                    "comment": "Turbine rating. Zero means the base power of the generator (MW)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "db",
+                    "comment": "Speed deviation without a response of the governor (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference Power Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tx_servo: Gate servo,\n\tx_gate: Gate position,\n\tx_flow: Turbine flow,\n\tx_temp: Temporary droop",
+                    "internal_default": "[:x_servo, :x_gate, :x_flow, :x_temp]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) HYGOV4 has 4 states",
+                    "internal_default": 4,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) HYGOV4 has 4 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "HYGOVR",
+            "openapi_type": "HYGOVR",
+            "openapi_dynamic": true,
+            "docstring": "WECC hydro governor and turbine HYGOVR, with four lead-lag blocks and an integral control. HYGOVR1 in PSS/E, and HYGOVR in PSLF.",
+            "supertype": "TurbineGovernorDynamics",
+            "fields": [
+                {
+                    "name": "R",
+                    "comment": "Droop of the electrical power, or of the gate command if `Tt` is zero (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "Td",
+                    "comment": "Time constant of the input (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tt",
+                    "comment": "Time constant of the electrical power (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T1",
+                    "comment": "Lead time constant of block 1 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T2",
+                    "comment": "Lag time constant of block 1 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T3",
+                    "comment": "Lead time constant of block 2 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T4",
+                    "comment": "Lag time constant of block 2 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T5",
+                    "comment": "Lead time constant of block 3 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T6",
+                    "comment": "Lag time constant of block 3 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T7",
+                    "comment": "Lead time constant of block 4 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "T8",
+                    "comment": "Lag time constant of block 4 (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Ki",
+                    "comment": "Integral gain",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "P_lim",
+                    "comment": "Limits of the gate command (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Kg",
+                    "comment": "Gate servo gain",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "Tp",
+                    "comment": "Gate servo time constant (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "V_lim",
+                    "comment": "Rate limits of the gate `(closing, opening)`, in pu/s",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "G_lim",
+                    "comment": "Position limits of the gate (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "Tw",
+                    "comment": "Water inertia time constant, above zero (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "At",
+                    "comment": "Turbine gain, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "q_nl",
+                    "comment": "No-load flow of the turbine at the nominal head",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "D_turb",
+                    "comment": "Turbine damping factor",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "h0",
+                    "comment": "Nominal head of the turbine, above zero",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "gate_curve",
+                    "comment": "Power of the turbine by gate position, as increasing points `(x = gate, y = power)`. The points (0, 0) and (1, 1) are added if they are not there. Empty means a straight line",
+                    "null_value": "Vector{IS.XY_COORDS}()",
+                    "data_type": "Vector{IS.XY_COORDS}",
+                    "default": "Vector{IS.XY_COORDS}()"
+                },
+                {
+                    "name": "T_rate",
+                    "comment": "Turbine rating. Zero means the base power of the generator (MW)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "db",
+                    "comment": "Speed deviation without a response of the governor (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    },
+                    "validation_action": "warn"
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Reference Power Set-point (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tx_servo: Gate servo,\n\tx_gate: Gate position,\n\tx_flow: Turbine flow,\n\tx_pe: Measured electrical power,\n\tx_in: Measured speed deviation,\n\tx_i: Gate command,\n\tx_ll1: First lead-lag block,\n\tx_ll2: Second lead-lag block,\n\tx_ll3: Third lead-lag block,\n\tx_ll4: Fourth lead-lag block",
+                    "internal_default": "[:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_ll1, :x_ll2, :x_ll3, :x_ll4]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) HYGOVR has 10 states",
+                    "internal_default": 10,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "states_types",
+                    "comment": "(**Do not modify.**) HYGOVR has 10 [states](@ref S)",
+                    "internal_default": "[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid]",
+                    "data_type": "Vector{StateTypes.Value}"
+                },
+                {
+                    "name": "internal",
+                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
+                    "data_type": "InfrastructureSystemsInternal",
+                    "internal_default": "InfrastructureSystemsInternal()",
+                    "exclude_setter": true
+                }
+            ]
         }
     ],
     "struct_validation_descriptors": [

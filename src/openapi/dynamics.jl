@@ -48,6 +48,8 @@ function from_openapi(po::PD.DynamicGenerator, refs::OpenAPIRefs)
             refs, po.power_system_stabilizer_dynamics, PowerSystemStabilizerDynamics,
         ),
         base_power = po.base_power,
+        R_comp = _or_default(po.r_comp, 0.0),
+        X_comp = _or_default(po.x_comp, 0.0),
     )
 end
 
@@ -115,6 +117,8 @@ function to_openapi(value::DynamicGenerator, refs::OpenAPIRefs)
             refs, get_power_system_stabilizer_dynamics(value),
         ),
         base_power = get_base_power(value),
+        r_comp = get_R_comp(value),
+        x_comp = get_X_comp(value),
     )
 end
 

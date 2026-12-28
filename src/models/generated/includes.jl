@@ -143,6 +143,15 @@ include("RECurrentControlD.jl")
 include("ESST3A.jl")
 include("ActiveOuterBESSController.jl")
 include("ReactiveOuterBESSController.jl")
+include("GENTPJ.jl")
+include("GENQEC.jl")
+include("ESAC7C.jl")
+include("ESST4C.jl")
+include("REXS.jl")
+include("GGOV3.jl")
+include("HYG3.jl")
+include("HYGOV4.jl")
+include("HYGOVR.jl")
 
 export get_A
 export get_A1
@@ -190,6 +199,7 @@ export get_FFlag
 export get_FL_P
 export get_FL_Q
 export get_FRT_pnts
+export get_F_1imf
 export get_Freq_Flag
 export get_Ftrip_Flag
 export get_G
@@ -233,8 +243,12 @@ export get_K_c2
 export get_K_ci
 export get_K_d
 export get_K_da
+export get_K_dr
 export get_K_ex
 export get_K_f
+export get_K_f1
+export get_K_f2
+export get_K_f3
 export get_K_ff
 export get_K_frequency
 export get_K_hp
@@ -272,6 +286,7 @@ export get_K_wd
 export get_Ka
 export get_Kb
 export get_Kc
+export get_Kc1
 export get_Kd
 export get_Kd_gov
 export get_Ke
@@ -288,6 +303,7 @@ export get_Ki_vr
 export get_Kig
 export get_Kip
 export get_Kiq
+export get_Kis
 export get_Kl
 export get_Km
 export get_Kp
@@ -299,12 +315,14 @@ export get_Kp_vr
 export get_Kpg
 export get_Kpp
 export get_Kpq
+export get_Kr
 export get_Ks
 export get_Ks1
 export get_Ks2
 export get_Ks3
 export get_Kt
 export get_Kv
+export get_Kw
 export get_L_1d
 export get_L_1q
 export get_L_ad
@@ -323,6 +341,7 @@ export get_N_rtf
 export get_OEL_Flag
 export get_Oel_lim
 export get_PF_Flag
+export get_PID_Flag
 export get_PQFlag
 export get_PQ_Flag
 export get_PSS_Hysteresis_param
@@ -330,6 +349,7 @@ export get_PSS_flags
 export get_P_Flag
 export get_P_lim
 export get_P_lim_inner
+export get_P_mw_set
 export get_P_ref
 export get_PerOp_Flag
 export get_Pf_Flag
@@ -349,12 +369,16 @@ export get_R_BIG
 export get_R_SMALL
 export get_R_c
 export get_R_close
+export get_R_elec
 export get_R_f
+export get_R_gate
 export get_R_lim
 export get_R_open
+export get_R_perm
 export get_R_r
 export get_R_s
 export get_R_source
+export get_R_temp
 export get_R_th
 export get_R_th_unitful
 export get_Rate_Flag
@@ -370,6 +394,7 @@ export get_SCL_Flag
 export get_SOC_ini
 export get_SOC_lim
 export get_SW1_Flag
+export get_SW2_Flag
 export get_Se
 export get_Spar
 export get_T
@@ -399,9 +424,13 @@ export get_T_a
 export get_T_act
 export get_T_blk
 export get_T_da
+export get_T_dr
 export get_T_e
 export get_T_eng
 export get_T_f
+export get_T_f1
+export get_T_f2
+export get_T_f3
 export get_T_fltr
 export get_T_freq
 export get_T_ft
@@ -432,8 +461,12 @@ export get_Ta_4
 export get_Ta_Tb
 export get_Tb
 export get_Tb1
+export get_Tb2
+export get_Tbd
 export get_Tc
 export get_Tc1
+export get_Tc2
+export get_Tcd
 export get_Tcomp
 export get_Td
 export get_Td0_p
@@ -460,6 +493,7 @@ export get_Trv
 export get_Ts
 export get_Tsa
 export get_Tsb
+export get_Tt
 export get_Tv
 export get_Tw
 export get_Tw1
@@ -474,11 +508,14 @@ export get_VB1_max
 export get_VB2_max
 export get_VB_max
 export get_VC_Flag
+export get_VC_max
 export get_VDL_p
 export get_VDL_q
 export get_VELM
 export get_VES_lim
+export get_VE_min
 export get_VFE_lim
+export get_VFE_max
 export get_VFlag
 export get_VG_max
 export get_VH_max
@@ -501,7 +538,9 @@ export get_Vdc_ref
 export get_Vdip_lim
 export get_VdrpFlag
 export get_Vf
+export get_Vf_lim
 export get_Vi_lim
+export get_Vi_max
 export get_Vm_lim
 export get_Vmax
 export get_Vmin
@@ -529,6 +568,7 @@ export get_X_source
 export get_X_ss
 export get_X_th
 export get_X_th_unitful
+export get_Xc
 export get_Xcomp
 export get_Xd
 export get_Xd_p
@@ -568,6 +608,7 @@ export get_area
 export get_available
 export get_b
 export get_b_unitful
+export get_band_gain
 export get_base_current
 export get_base_power
 export get_base_power_12
@@ -671,8 +712,10 @@ export get_fuel
 export get_fuel_flag
 export get_g
 export get_g_unitful
+export get_gate_curve
 export get_gate_openings
 export get_gate_position_limits
+export get_h0
 export get_head_to_volume_factor
 export get_hysteresis_binary_logic
 export get_impedance_active_power
@@ -742,6 +785,7 @@ export get_level_data_type
 export get_level_targets
 export get_lf
 export get_lg
+export get_limit_flag
 export get_linked_crr
 export get_load_balance_time_horizon
 export get_load_response
@@ -886,6 +930,7 @@ export get_rf
 export get_rg
 export get_rrpwr
 export get_rv
+export get_sat_flag
 export get_saturation_coeffs
 export get_scheduled_dc_voltage
 export get_scheduled_net_interchange
@@ -898,7 +943,10 @@ export get_services
 export get_settlement_point
 export get_shunt_control_type
 export get_shunt_location
+export get_speed_band
 export get_speed_error_signal
+export get_speed_flag
+export get_speed_lim
 export get_spillage_limits
 export get_spread_bid
 export get_standing_loss
@@ -1015,6 +1063,7 @@ export set_FFlag!
 export set_FL_P!
 export set_FL_Q!
 export set_FRT_pnts!
+export set_F_1imf!
 export set_Freq_Flag!
 export set_Ftrip_Flag!
 export set_G!
@@ -1058,8 +1107,12 @@ export set_K_c2!
 export set_K_ci!
 export set_K_d!
 export set_K_da!
+export set_K_dr!
 export set_K_ex!
 export set_K_f!
+export set_K_f1!
+export set_K_f2!
+export set_K_f3!
 export set_K_ff!
 export set_K_frequency!
 export set_K_hp!
@@ -1097,6 +1150,7 @@ export set_K_wd!
 export set_Ka!
 export set_Kb!
 export set_Kc!
+export set_Kc1!
 export set_Kd!
 export set_Kd_gov!
 export set_Ke!
@@ -1113,6 +1167,7 @@ export set_Ki_vr!
 export set_Kig!
 export set_Kip!
 export set_Kiq!
+export set_Kis!
 export set_Kl!
 export set_Km!
 export set_Kp!
@@ -1124,12 +1179,14 @@ export set_Kp_vr!
 export set_Kpg!
 export set_Kpp!
 export set_Kpq!
+export set_Kr!
 export set_Ks!
 export set_Ks1!
 export set_Ks2!
 export set_Ks3!
 export set_Kt!
 export set_Kv!
+export set_Kw!
 export set_L_1d!
 export set_L_1q!
 export set_L_ad!
@@ -1148,6 +1205,7 @@ export set_N_rtf!
 export set_OEL_Flag!
 export set_Oel_lim!
 export set_PF_Flag!
+export set_PID_Flag!
 export set_PQFlag!
 export set_PQ_Flag!
 export set_PSS_Hysteresis_param!
@@ -1155,6 +1213,7 @@ export set_PSS_flags!
 export set_P_Flag!
 export set_P_lim!
 export set_P_lim_inner!
+export set_P_mw_set!
 export set_P_ref!
 export set_PerOp_Flag!
 export set_Pf_Flag!
@@ -1174,12 +1233,16 @@ export set_R_BIG!
 export set_R_SMALL!
 export set_R_c!
 export set_R_close!
+export set_R_elec!
 export set_R_f!
+export set_R_gate!
 export set_R_lim!
 export set_R_open!
+export set_R_perm!
 export set_R_r!
 export set_R_s!
 export set_R_source!
+export set_R_temp!
 export set_R_th!
 export set_Rate_Flag!
 export set_Re!
@@ -1194,6 +1257,7 @@ export set_SCL_Flag!
 export set_SOC_ini!
 export set_SOC_lim!
 export set_SW1_Flag!
+export set_SW2_Flag!
 export set_Se!
 export set_Spar!
 export set_T!
@@ -1223,9 +1287,13 @@ export set_T_a!
 export set_T_act!
 export set_T_blk!
 export set_T_da!
+export set_T_dr!
 export set_T_e!
 export set_T_eng!
 export set_T_f!
+export set_T_f1!
+export set_T_f2!
+export set_T_f3!
 export set_T_fltr!
 export set_T_freq!
 export set_T_ft!
@@ -1256,8 +1324,12 @@ export set_Ta_4!
 export set_Ta_Tb!
 export set_Tb!
 export set_Tb1!
+export set_Tb2!
+export set_Tbd!
 export set_Tc!
 export set_Tc1!
+export set_Tc2!
+export set_Tcd!
 export set_Tcomp!
 export set_Td!
 export set_Td0_p!
@@ -1284,6 +1356,7 @@ export set_Trv!
 export set_Ts!
 export set_Tsa!
 export set_Tsb!
+export set_Tt!
 export set_Tv!
 export set_Tw!
 export set_Tw1!
@@ -1298,11 +1371,14 @@ export set_VB1_max!
 export set_VB2_max!
 export set_VB_max!
 export set_VC_Flag!
+export set_VC_max!
 export set_VDL_p!
 export set_VDL_q!
 export set_VELM!
 export set_VES_lim!
+export set_VE_min!
 export set_VFE_lim!
+export set_VFE_max!
 export set_VFlag!
 export set_VG_max!
 export set_VH_max!
@@ -1325,7 +1401,9 @@ export set_Vdc_ref!
 export set_Vdip_lim!
 export set_VdrpFlag!
 export set_Vf!
+export set_Vf_lim!
 export set_Vi_lim!
+export set_Vi_max!
 export set_Vm_lim!
 export set_Vmax!
 export set_Vmin!
@@ -1352,6 +1430,7 @@ export set_X_rr!
 export set_X_source!
 export set_X_ss!
 export set_X_th!
+export set_Xc!
 export set_Xcomp!
 export set_Xd!
 export set_Xd_p!
@@ -1383,6 +1462,7 @@ export set_arc!
 export set_area!
 export set_available!
 export set_b!
+export set_band_gain!
 export set_base_current!
 export set_base_power!
 export set_base_power_12!
@@ -1475,8 +1555,10 @@ export set_fs!
 export set_fuel!
 export set_fuel_flag!
 export set_g!
+export set_gate_curve!
 export set_gate_openings!
 export set_gate_position_limits!
+export set_h0!
 export set_head_to_volume_factor!
 export set_hysteresis_binary_logic!
 export set_impedance_active_power!
@@ -1542,6 +1624,7 @@ export set_level_data_type!
 export set_level_targets!
 export set_lf!
 export set_lg!
+export set_limit_flag!
 export set_linked_crr!
 export set_load_balance_time_horizon!
 export set_load_response!
@@ -1653,6 +1736,7 @@ export set_rf!
 export set_rg!
 export set_rrpwr!
 export set_rv!
+export set_sat_flag!
 export set_saturation_coeffs!
 export set_scheduled_dc_voltage!
 export set_scheduled_net_interchange!
@@ -1663,7 +1747,10 @@ export set_services!
 export set_settlement_point!
 export set_shunt_control_type!
 export set_shunt_location!
+export set_speed_band!
 export set_speed_error_signal!
+export set_speed_flag!
+export set_speed_lim!
 export set_spillage_limits!
 export set_spread_bid!
 export set_standing_loss!

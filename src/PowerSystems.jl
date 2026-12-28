@@ -226,6 +226,9 @@ export EXPIC1
 export ESST1A
 export ESST4B
 export ESST3A
+export ESAC7C
+export ESST4C
+export REXS
 export ST6B
 export SCRX
 export SEXS
@@ -248,6 +251,8 @@ export AndersonFouadMachine
 export SimpleAFMachine
 export FullMachine
 export SimpleFullMachine
+export GENTPJ
+export GENQEC
 
 #PowerSystemStabilizerDynamics Exports
 export PowerSystemStabilizerDynamics
@@ -280,6 +285,10 @@ export DEGOV1
 export PIDGOV
 export WPIDHY
 export TGSimple
+export GGOV3
+export HYG3
+export HYGOV4
+export HYGOVR
 
 # Converter Exports
 export Converter
@@ -668,6 +677,7 @@ export get_reference_frame_rotation
 export get_current_limitation
 export set_current_limitation!
 export set_frequency_ref!
+export get_R_comp, set_R_comp!, get_X_comp, set_X_comp!
 export get_filter
 export get_V_ref
 export get_P_ref

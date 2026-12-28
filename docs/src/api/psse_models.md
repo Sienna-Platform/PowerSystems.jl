@@ -13,6 +13,8 @@ PSS/e's dynamic model library is extensive. `PowerSystems.jl` currently supports
 | GENROE      | [`RoundRotorExponential`](@ref)  |
 | GENCLS      | [`BaseMachine`](@ref)            |
 | GENROU      | [`RoundRotorQuadratic`](@ref)    |
+| GENTPJ1     | [`GENTPJ`](@ref)                 |
+| GENQECU     | [`GENQEC`](@ref)                 |
 
 ### Automatic Voltage Regulator (AVR) Models
 
@@ -35,6 +37,10 @@ PSS/e's dynamic model library is extensive. `PowerSystems.jl` currently supports
 | EXST1       | [`EXST1`](@ref)        |
 | ST6B        | [`ST6B`](@ref)         |
 | ST8C        | [`ST8C`](@ref)         |
+| AC7B, AC7C  | [`ESAC7C`](@ref)       |
+| ST4C        | [`ESST4C`](@ref)       |
+| REXSYS      | [`REXS`](@ref)         |
+| REXSY1      | [`REXS`](@ref)         |
 
 ### Turbine Governor Models
 
@@ -49,6 +55,8 @@ PSS/e's dynamic model library is extensive. `PowerSystems.jl` currently supports
 | DEGOV1      | [`DEGOV1`](@ref)           |
 | PIDGOV      | [`PIDGOV`](@ref)           |
 | WPIDHY      | [`WPIDHY`](@ref)           |
+| HYG3        | [`HYG3`](@ref)             |
+| HYGOVR1     | [`HYGOVR`](@ref)           |
 
 ### Power System Stabilizer (PSS) Models
 

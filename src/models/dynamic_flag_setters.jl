@@ -2,6 +2,7 @@
 
 for (type, fields, get_new_states) in (
     (DEGOV1, (:droop_flag,), x -> get_degov1_states(x.droop_flag)),
+    (HYG3, (:PID_Flag,), x -> get_HYG3_states(x.PID_Flag)),
     (RECurrentControlB, (:Q_Flag,), x -> (get_REControlB_states(x.Q_Flag), 2)),
     (RECurrentControlD, (:Q_Flag,), x -> get_RECurrentControlD_states(x.Q_Flag)),
     (
@@ -56,8 +57,8 @@ for (type, fields, get_new_states) in (
     end
 end
 
-"""Set [`ESST3A`](@ref) or [`ESST4B`](@ref) `thetap` (degrees) and `thetap_rad`."""
-function set_thetap!(value::Union{ESST3A, ESST4B}, val)
+"""Set `thetap` (degrees) and `thetap_rad` of an exciter with a compound source."""
+function set_thetap!(value::Union{ESST3A, ESST4B, ESST4C, ESAC7C}, val)
     value.thetap = val
     value.thetap_rad = deg2rad(val)
     return val

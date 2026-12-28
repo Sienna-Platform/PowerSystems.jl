@@ -102,7 +102,7 @@ _distinct(::Type{T}) where {T} = _distinct(T, _constructor_fields(T))
 _gen(; machine, shaft, avr, tg, pss, name = "g") = DynamicGenerator(;
     name = name, frequency_ref = 60.0, synchronous_machine_dynamics = machine,
     shaft = shaft, excitation_system_dynamics = avr, turbine_governor_dynamics = tg,
-    power_system_stabilizer_dynamics = pss,
+    power_system_stabilizer_dynamics = pss, R_comp = 0.01, X_comp = -0.05,
 )
 
 _default_generator_blocks() = (

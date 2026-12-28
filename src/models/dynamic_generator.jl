@@ -14,6 +14,8 @@
         turbine_governor_dynamics::TG
         power_system_stabilizer_dynamics::P
         base_power::Float64
+        R_comp::Float64
+        X_comp::Float64
         n_states::Int
         states::Vector{Symbol}
         ext::Dict{String, Any}
@@ -43,6 +45,8 @@ response.
 - `turbine_governor_dynamics <: TurbineGovernorDynamics`: [`TurbineGovernorDynamics`](@ref) model for mechanical power.
 - `power_system_stabilizer_dynamics <: PowerSystemStabilizerDynamics`: [`PowerSystemStabilizerDynamics`](@ref) model.
 - `base_power::Float64`: (default: `100.0`) Base power of the unit (MVA) for [per unitization](@ref per_unit). Although this has a default, in almost all cases `base_power` should be updated to equal the `base_power` field of the [`StaticInjection`](@ref) device that this dynamic generator will be attached to.
+- `R_comp::Float64`: (default: `0.0`) Compensation resistance of the exciter (pu on `base_power`), which controls ``|V - (R_{comp} + jX_{comp}) I|``, with the current ``I`` out of the generator.
+- `X_comp::Float64`: (default: `0.0`) Compensation reactance of the exciter (pu on `base_power`). A negative value shares the reactive power of parallel units.
 - `n_states::Int`: (**Do not modify.**)  Number of states (will depend on the inputs above).
 - `states::Vector{Symbol}`: (**Do not modify.**) Vector of states (will depend on the inputs above).
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation
@@ -63,6 +67,8 @@ mutable struct DynamicGenerator{
     turbine_governor_dynamics::TG
     power_system_stabilizer_dynamics::P
     base_power::Float64
+    R_comp::Float64
+    X_comp::Float64
     n_states::Int
     states::Vector{Symbol}
     ext::Dict{String, Any}
@@ -79,6 +85,8 @@ function DynamicGenerator(
     power_system_stabilizer_dynamics::P,
     base_power::Float64 = 100.0,
     ext::Dict{String, Any} = Dict{String, Any}(),
+    R_comp::Float64 = 0.0,
+    X_comp::Float64 = 0.0,
 ) where {
     M <: SynchronousMachineDynamics,
     S <: Shaft,
@@ -110,6 +118,8 @@ function DynamicGenerator(
         turbine_governor_dynamics,
         power_system_stabilizer_dynamics,
         base_power,
+        R_comp,
+        X_comp,
         n_states,
         states,
         ext,
@@ -126,6 +136,8 @@ function DynamicGenerator(;
     turbine_governor_dynamics::TG,
     power_system_stabilizer_dynamics::P,
     base_power::Float64 = 100.0,
+    R_comp::Float64 = 0.0,
+    X_comp::Float64 = 0.0,
     n_states = _calc_n_states(
         synchronous_machine_dynamics,
         shaft,
@@ -158,6 +170,8 @@ function DynamicGenerator(;
         turbine_governor_dynamics,
         power_system_stabilizer_dynamics,
         base_power,
+        R_comp,
+        X_comp,
         n_states,
         states,
         ext,
@@ -198,6 +212,14 @@ get_turbine_governor_dynamics(device::DynamicGenerator) = device.turbine_governo
 get_power_system_stabilizer_dynamics(device::DynamicGenerator) =
     device.power_system_stabilizer_dynamics
 _get_base_power(device::DynamicGenerator) = device.base_power
+"""Get the compensation resistance of the exciter of a [`DynamicGenerator`](@ref) (pu, device base)."""
+get_R_comp(device::DynamicGenerator) = device.R_comp
+"""Set the compensation resistance of the exciter of a [`DynamicGenerator`](@ref) (pu, device base)."""
+set_R_comp!(device::DynamicGenerator, val) = device.R_comp = val
+"""Get the compensation reactance of the exciter of a [`DynamicGenerator`](@ref) (pu, device base)."""
+get_X_comp(device::DynamicGenerator) = device.X_comp
+"""Set the compensation reactance of the exciter of a [`DynamicGenerator`](@ref) (pu, device base)."""
+set_X_comp!(device::DynamicGenerator, val) = device.X_comp = val
 get_ext(device::DynamicGenerator) = device.ext
 get_internal(device::DynamicGenerator) = device.internal
 get_V_ref(value::DynamicGenerator) = get_V_ref(get_excitation_system_dynamics(value))
@@ -243,6 +265,14 @@ function get_degov1_states(droop_flag::Int)
     end
 end
 
+function get_HYG3_states(PID_Flag::Bool)
+    states = [:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_d]
+    if !PID_Flag
+        append!(states, (:x_dd1, :x_dd2))
+    end
+    return states, length(states)
+end
+
 """
 Get the frequency droop parameter from the turbine governor of a [`DynamicGenerator`](@ref).
 """
@@ -270,3 +300,7 @@ get_frequency_droop(pm::TGSimple) = 1 / get_d_t(pm)
 get_frequency_droop(pm::TGTypeI) = get_R(pm)
 get_frequency_droop(pm::TGTypeII) = get_R(pm)
 get_frequency_droop(pm::WPIDHY) = get_reg(pm)
+get_frequency_droop(pm::GGOV3) = get_R(pm)
+get_frequency_droop(pm::HYG3) = get_R_gate(pm) + get_R_elec(pm)
+get_frequency_droop(pm::HYGOV4) = get_R_perm(pm)
+get_frequency_droop(pm::HYGOVR) = get_R(pm)

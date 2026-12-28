@@ -955,6 +955,15 @@ end
     @test get_n_states(generator) == length(get_states(generator)) == before + 1
     set_frequency_ref!(generator, 50.0)
     @test get_frequency_ref(generator) == 50.0
+    @test get_R_comp(generator) == get_X_comp(generator) == 0.0
+    set_X_comp!(generator, -0.05)
+    @test get_X_comp(generator) == -0.05
+
+    hydro = HYG3(nothing)
+    PSY.set_PID_Flag!(hydro, true)
+    @test get_n_states(hydro) == 7
+    PSY.set_PID_Flag!(hydro, false)
+    @test get_n_states(hydro) == 9 && :x_dd2 in get_states(hydro)
 
     dera = AggregateDistributedGenerationA(nothing)
     PSY.set_Freq_Flag!(dera, true)
@@ -999,7 +1008,18 @@ end
         @test PSY.calculate_saturation_coefficients((1.0, 1.2), Se) == (0.0, 0.0)
     end
 
-    for T in (ESST3A, ESST4B)
+    for sat_flag in 0:2, (x, Se) in ((1.0, 0.1), (1.2, 0.4))
+        A, B = PSY.get_genqec_saturation(sat_flag, (0.1, 0.4))
+        @test (B * x^A, B * (x - A)^2 / x, B * (x - A)^2)[sat_flag + 1] ≈ Se
+        @test PSY.get_genqec_saturation(sat_flag, (0.0, 0.4)) == (0.0, 0.0)
+        @test_throws IS.ConflictingInputsError PSY.get_genqec_saturation(
+            sat_flag,
+            (0.4, 0.1),
+        )
+    end
+    @test_throws IS.ConflictingInputsError PSY.get_genqec_saturation(3, (0.1, 0.4))
+
+    for T in (ESST3A, ESST4B, ESST4C, ESAC7C)
         avr = T(nothing)
         PSY.set_thetap!(avr, 30.0)
         @test get_thetap_rad(avr) ≈ π / 6
@@ -1009,6 +1029,10 @@ end
         (PIDGOV, PSY.set_Rperm!, 0.04, 0.04),
         (WPIDHY, PSY.set_reg!, 0.05, 0.05),
         (TGSimple, PSY.set_d_t!, 20.0, 0.05),
+        (HYG3, PSY.set_R_elec!, 0.05, 0.05),
+        (HYGOV4, PSY.set_R_perm!, 0.05, 0.05),
+        (HYGOVR, PSY.set_R!, 0.05, 0.05),
+        (GGOV3, PSY.set_R!, 0.05, 0.05),
     )
         governor = T(nothing)
         set_value!(governor, value)
