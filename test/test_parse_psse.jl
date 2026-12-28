@@ -326,6 +326,65 @@ end
     @test get_power_mode(lcc)
 end
 
+@testset "PSSE two-terminal DC negative SETVL limits" begin
+    dcline = Dict{String, Any}(
+        "MDC" => 1,
+        "SETVL" => -685.86,
+        "VSCHD" => 500.0,
+        "EBASR" => 230.0,
+        "EBASI" => 230.0,
+        "IPR" => 1,
+        "IPI" => 2,
+        "NAME" => "48          ",
+        "NBR" => 1,
+        "NBI" => 1,
+        "RCR" => 0.0,
+        "XCR" => 0.0,
+        "RCI" => 0.0,
+        "XCI" => 0.0,
+        "VCMOD" => 0.0,
+        "RCOMP" => 0.0,
+        "DCVMIN" => 0.0,
+        "TRR" => 0.0,
+        "TAPR" => 0.0,
+        "TMNR" => 0.0,
+        "TMXR" => 0.0,
+        "STPR" => 0.0,
+        "TRI" => 0.0,
+        "TAPI" => 0.0,
+        "TMNI" => 0.0,
+        "TMXI" => 0.0,
+        "STPI" => 0.0,
+        "RDC" => 0.0,
+        "ANMNR" => 0.0,
+        "ANMNI" => 0.0,
+        "ANMXR" => 90.0,
+        "ANMXI" => 90.0,
+        "XCAPR" => 0.0,
+        "XCAPI" => 0.0,
+    )
+    pm_data = Dict{String, Any}(
+        "baseMVA" => 100.0,
+        "source_version" => "33",
+        "has_isolated_type_buses" => false,
+        "bus" => Dict(
+            1 => Dict("vm" => 1.0, "bus_type" => 1),
+            2 => Dict("vm" => 1.0, "bus_type" => 1),
+        ),
+    )
+    pti_data = Dict("TWO-TERMINAL DC" => [dcline])
+
+    PowerSystems._psse2pm_dcline!(pm_data, pti_data, false)
+
+    parsed_dcline = only(pm_data["dcline"])
+    limits_from = parsed_dcline["active_power_limits_from"]
+    limits_to = parsed_dcline["active_power_limits_to"]
+    @test limits_from == (min = 0.0, max = 685.86)
+    @test limits_to == (min = -685.86, max = 0.0)
+    @test limits_from.min <= limits_from.max
+    @test limits_to.min <= limits_to.max
+end
+
 @testset "PSSE Impedance Correction Table Parsing" begin
     base_dir = string(dirname(@__FILE__))
     file_dir = joinpath(base_dir, "test_data", "modified_14bus_system.raw")
