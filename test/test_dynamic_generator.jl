@@ -972,12 +972,6 @@ end
     der = GenericDER(nothing)
     PSY.set_Qref_Flag!(der, 2)
     @test get_n_states(der) == 8
-
-    droop = REGFMA1(nothing)
-    PSY.set_VFlag!(droop, false)
-    @test get_n_states(droop) == 8
-    PSY.set_VFlag!(droop, true)
-    @test get_n_states(droop) == 9 && :x_E in get_states(droop)
 end
 
 @testset "Positional constructors without ext" begin

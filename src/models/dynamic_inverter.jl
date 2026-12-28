@@ -341,6 +341,11 @@ function get_RenewableEnergyConverterTypeC_states(Rrpwr, Iqr_lims)
     return states, length(states)
 end
 
+function get_GridFormingVoltageControllerA_states(VFlag::Bool)
+    states = VFlag ? [:Vt_filt, :x_E] : [:Vt_filt]
+    return states, length(states)
+end
+
 function get_activeRETypeAD_states(dP_lim, Plant_Flag::Bool, Freq_Flag::Bool)
     states = Plant_Flag && Freq_Flag ? [:p_flt, :ξ_P, :p_ext] : Symbol[]
     push!(states, :P_ord)

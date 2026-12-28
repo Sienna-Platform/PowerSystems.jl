@@ -279,6 +279,15 @@ end
     end
 end
 
+@testset "The voltage control flag of a grid-forming control sets its states" begin
+    control = GridFormingVoltageControllerA(nothing)
+    for (flag, states) in ((true, [:Vt_filt, :x_E]), (false, [:Vt_filt]))
+        PSY.set_VFlag!(control, flag)
+        @test get_states(control) == states
+        @test get_n_states(control) == length(states)
+    end
+end
+
 @testset "An inverter follows a change of its components" begin
     active = ActiveRenewableControllerAB(nothing)
     PSY.set_Freq_Flag!(active, false)

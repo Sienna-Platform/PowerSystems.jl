@@ -30,7 +30,11 @@ for (type, fields, get_new_states) in (
         (:Rrpwr, :Iqr_lims),
         x -> get_RenewableEnergyConverterTypeC_states(x.Rrpwr, x.Iqr_lims),
     ),
-    (REGFMA1, (:VFlag,), x -> get_REGFMA1_states(x.VFlag)),
+    (
+        GridFormingVoltageControllerA,
+        (:VFlag,),
+        x -> get_GridFormingVoltageControllerA_states(x.VFlag),
+    ),
     (
         ActiveOuterBESSController,
         (:FL_P, :K_d, :dP_lim),

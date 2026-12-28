@@ -161,7 +161,7 @@ end
 
 @testset "OpenAPI dynamics: every injection leaf type round trips" begin
     leaves = IS.get_all_concrete_subtypes(PSY.DynamicInjection)
-    @test length(leaves) == 10
+    @test length(leaves) == 9
     injections = PSY.DynamicInjection[]
     for T in leaves
         dyn = _distinct(T)

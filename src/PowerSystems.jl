@@ -200,7 +200,6 @@ export HybridPowerPlant
 
 export GenericDER
 export AggregateDistributedGenerationA
-export REGFMA1
 export REGFMB1
 export SingleCageInductionMachine
 export SimplifiedSingleCageInductionMachine
@@ -294,6 +293,7 @@ export HYGOVR
 export Converter
 export AverageConverter
 export RenewableEnergyConverterTypeC
+export GridFormingConverter
 export RenewableEnergyConverterTypeA
 export RenewableEnergyVoltageConverterTypeA
 
@@ -330,6 +330,8 @@ export ActiveRenewableControllerAD
 export ReactiveRenewableControllerAD
 export ActiveOuterBESSController
 export ReactiveOuterBESSController
+export ActiveGridFormingControllerA
+export ReactiveGridFormingControllerA
 
 # InnerControl Export
 export InnerControl
@@ -337,6 +339,7 @@ export VoltageModeControl
 export CurrentModeControl
 export RECurrentControlB
 export RECurrentControlD
+export GridFormingVoltageControllerA
 
 # CurrentLimitation Export
 export CurrentLimitation
