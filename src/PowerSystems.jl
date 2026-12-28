@@ -200,7 +200,6 @@ export HybridPowerPlant
 
 export GenericDER
 export AggregateDistributedGenerationA
-export REGFMB1
 export SingleCageInductionMachine
 export SimplifiedSingleCageInductionMachine
 export ActiveConstantPowerLoad
@@ -312,6 +311,7 @@ export RLFilter
 export ReferenceFrameRotation
 export KauraPLL
 export ReducedOrderPLL
+export LimitedPLL
 export FixedFrequency
 
 # Outer Control Exports
@@ -331,7 +331,9 @@ export ReactiveRenewableControllerAD
 export ActiveOuterBESSController
 export ReactiveOuterBESSController
 export ActiveGridFormingControllerA
+export ActiveGridFormingControllerB
 export ReactiveGridFormingControllerA
+export ReactiveGridFormingControllerB
 
 # InnerControl Export
 export InnerControl
@@ -340,6 +342,7 @@ export CurrentModeControl
 export RECurrentControlB
 export RECurrentControlD
 export GridFormingVoltageControllerA
+export GridFormingVoltageControllerB
 
 # CurrentLimitation Export
 export CurrentLimitation

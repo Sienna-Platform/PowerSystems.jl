@@ -138,7 +138,10 @@ include("ActiveGridFormingControllerA.jl")
 include("ReactiveGridFormingControllerA.jl")
 include("GridFormingVoltageControllerA.jl")
 include("GridFormingConverter.jl")
-include("REGFMB1.jl")
+include("ActiveGridFormingControllerB.jl")
+include("ReactiveGridFormingControllerB.jl")
+include("GridFormingVoltageControllerB.jl")
+include("LimitedPLL.jl")
 include("RenewableEnergyConverterTypeC.jl")
 include("ActiveRenewableControllerAD.jl")
 include("ReactiveRenewableControllerAD.jl")
@@ -385,7 +388,6 @@ export get_R_temp
 export get_R_th
 export get_R_th_unitful
 export get_Rate_Flag
-export get_Re
 export get_Recon_Flag
 export get_Ref_Flag
 export get_Rmin
@@ -522,7 +524,6 @@ export get_VFE_max
 export get_VFlag
 export get_VG_max
 export get_VH_max
-export get_VPLLfrz
 export get_VRT_pnts
 export get_VV_pnts
 export get_V_Flag
@@ -557,7 +558,6 @@ export get_Vs2_lim
 export get_Vst_lim
 export get_Vtrip_Flag
 export get_Wf_nl
-export get_XL
 export get_X_ad
 export get_X_aq
 export get_X_c
@@ -688,7 +688,6 @@ export get_direction_mapping
 export get_discrete_branch_type
 export get_downstream_turbines
 export get_droop_flag
-export get_dwPLL_lim
 export get_dw_lim
 export get_dynamic_injector
 export get_e_lim
@@ -767,14 +766,12 @@ export get_kd
 export get_kf
 export get_kffi
 export get_kffv
-export get_kiPLL
 export get_ki_pll
 export get_kic
 export get_kii
 export get_kipmax
 export get_kiqmax
 export get_kiv
-export get_kpPLL
 export get_kp_pll
 export get_kpc
 export get_kpi
@@ -1248,7 +1245,6 @@ export set_R_source!
 export set_R_temp!
 export set_R_th!
 export set_Rate_Flag!
-export set_Re!
 export set_Recon_Flag!
 export set_Ref_Flag!
 export set_Rmin!
@@ -1385,7 +1381,6 @@ export set_VFE_max!
 export set_VFlag!
 export set_VG_max!
 export set_VH_max!
-export set_VPLLfrz!
 export set_VRT_pnts!
 export set_VV_pnts!
 export set_V_Flag!
@@ -1420,7 +1415,6 @@ export set_Vs2_lim!
 export set_Vst_lim!
 export set_Vtrip_Flag!
 export set_Wf_nl!
-export set_XL!
 export set_X_ad!
 export set_X_aq!
 export set_X_c!
@@ -1533,7 +1527,6 @@ export set_direction_mapping!
 export set_discrete_branch_type!
 export set_downstream_turbines!
 export set_droop_flag!
-export set_dwPLL_lim!
 export set_dw_lim!
 export set_dynamic_injector!
 export set_e_lim!
@@ -1606,14 +1599,12 @@ export set_kd!
 export set_kf!
 export set_kffi!
 export set_kffv!
-export set_kiPLL!
 export set_ki_pll!
 export set_kic!
 export set_kii!
 export set_kipmax!
 export set_kiqmax!
 export set_kiv!
-export set_kpPLL!
 export set_kp_pll!
 export set_kpc!
 export set_kpi!

@@ -20275,7 +20275,7 @@
             "struct_name": "GridFormingConverter",
             "openapi_type": "GridFormingConverter",
             "openapi_dynamic": true,
-            "docstring": "Converter of a grid-forming inverter: a voltage source behind the impedance of its `RLFilter`, with a transient limit of the current (WECC model REGFM_A1, PNNL-35110, Figure 4). Positive sequence only. <https://www.osti.gov/servlets/purl/2229442>",
+            "docstring": "Converter of a grid-forming inverter: a voltage source behind the impedance of its `RLFilter`, with a transient limit of the current (WECC models REGFM_A1, PNNL-35110, and REGFM_B1, UNIFI-2024-6-1). Positive sequence only. <https://www.osti.gov/servlets/purl/2229442>",
             "supertype": "Converter",
             "fields": [
                 {
@@ -20312,40 +20312,15 @@
             ]
         },
         {
-            "struct_name": "REGFMB1",
-            "openapi_type": "REGFMB1",
+            "struct_name": "ActiveGridFormingControllerB",
+            "openapi_type": "ActiveGridFormingControllerB",
             "openapi_dynamic": true,
-            "docstring": "WECC generic model of a grid-forming inverter with virtual synchronous machine control (REGFM_B1), UNIFI-2024-6-1: a voltage source behind an impedance, with a swing equation, a PLL as the reference of its angle, limits of the active and reactive current in steady state, and a transient current limit. Positive sequence only. <https://www.osti.gov/servlets/purl/2376832>",
-            "supertype": "DynamicInjection",
+            "docstring": "Active power control of a grid-forming inverter with virtual synchronous machine control (WECC model REGFM_B1, UNIFI-2024-6-1, Figure 2): a swing equation with damping, transient damping and a P-f droop. <https://www.osti.gov/servlets/purl/2376832>",
+            "supertype": "ActivePowerControl",
             "fields": [
-                {
-                    "name": "name",
-                    "comment": "Name of the component. Components of the same type (e.g., `PowerLoad`) must have unique names, but components of different types (e.g., `PowerLoad` and `ACBus`) can have the same name",
-                    "null_value": "init",
-                    "exclude_setter": true,
-                    "data_type": "String"
-                },
                 {
                     "name": "wFlag",
                     "comment": "Input of the P-f droop. `true`: frequency of the PLL. `false`: virtual speed",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "VdrpFlag",
-                    "comment": "Input of the Q-V droop. `true`: reactive current. `false`: reactive power",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "QVFlag",
-                    "comment": "`true`: the plant control moves `V_ref`, and `Q_ref` starts at zero. `false`: it moves `Q_ref`, which starts at the reactive power. No effect with `VdrpFlag = true`",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "PQFlag",
-                    "comment": "Priority in the steady-state current limit. `true`: active current. `false`: reactive current",
                     "null_value": "false",
                     "data_type": "Bool"
                 },
@@ -20356,58 +20331,6 @@
                     "data_type": "Bool"
                 },
                 {
-                    "name": "ESFlag",
-                    "comment": "`true`: energy storage, which can take active power from the network",
-                    "null_value": "false",
-                    "data_type": "Bool"
-                },
-                {
-                    "name": "Re",
-                    "comment": "Coupling resistance (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "XL",
-                    "comment": "Coupling reactance, above zero (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "mq",
-                    "comment": "Q-V droop gain. With `VdrpFlag = true` it is a virtual impedance (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64"
-                },
-                {
-                    "name": "kpv",
-                    "comment": "Proportional gain of the voltage controller (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "kiv",
-                    "comment": "Integral gain of the voltage controller, above zero (pu/s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
                     "name": "mp",
                     "comment": "P-f droop gain, above zero with `FFlag = true` (pu)",
                     "null_value": 0,
@@ -20416,38 +20339,6 @@
                         "min": 0,
                         "max": null
                     }
-                },
-                {
-                    "name": "dw_lim",
-                    "comment": "Limits of the deviation of the virtual speed, below and above zero (pu)",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
-                },
-                {
-                    "name": "kpPLL",
-                    "comment": "Proportional gain of the PLL, above zero (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "kiPLL",
-                    "comment": "Integral gain of the PLL (pu/s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "dwPLL_lim",
-                    "comment": "Limits of the frequency deviation of the PLL, below and above zero (pu)",
-                    "null_value": "(min=0.0, max=0.0)",
-                    "data_type": "MinMax"
                 },
                 {
                     "name": "Tp",
@@ -20500,8 +20391,169 @@
                     }
                 },
                 {
+                    "name": "dw_lim",
+                    "comment": "Limits of the deviation of the virtual speed, below and above zero (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "TPf",
+                    "comment": "Time constant of the active power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "P_ref",
+                    "comment": "Active power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ActiveGridFormingControllerB are:\n\tθ_oc: Phase angle displacement of the virtual synchronous machine,\n\tω_oc: Virtual speed,\n\tp_oc: Measured active power of the inverter model,\n\tΔP: Output of the P-f droop,\n\tx_D2: State of the transient damping",
+                    "internal_default": "[:θ_oc, :ω_oc, :p_oc, :ΔP, :x_D2]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) ActiveGridFormingControllerB has five states",
+                    "internal_default": 5,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "ReactiveGridFormingControllerB",
+            "openapi_type": "ReactiveGridFormingControllerB",
+            "openapi_dynamic": true,
+            "docstring": "Reactive power control of a grid-forming inverter with virtual synchronous machine control (WECC model REGFM_B1, UNIFI-2024-6-1, Figure 3): a droop of the voltage with the reactive power or with the reactive current. Its output is the voltage reference of the inner control. <https://www.osti.gov/servlets/purl/2376832>",
+            "supertype": "ReactivePowerControl",
+            "fields": [
+                {
+                    "name": "VdrpFlag",
+                    "comment": "Input of the Q-V droop. `true`: reactive current. `false`: reactive power",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "QVFlag",
+                    "comment": "`true`: the plant control moves `V_ref`, and `Q_ref` starts at zero. `false`: it moves `Q_ref`, which starts at the reactive power. No effect with `VdrpFlag = true`",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "mq",
+                    "comment": "Q-V droop gain. With `VdrpFlag = true` it is a virtual impedance (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64"
+                },
+                {
+                    "name": "TQf",
+                    "comment": "Time constant of the reactive power measurement filter (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "V_ref",
+                    "comment": "Voltage reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "1.0",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "Q_ref",
+                    "comment": "Reactive power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.0"
+                },
+                {
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the ReactiveGridFormingControllerB are:\n\tq_oc: Measured reactive power of the inverter model",
+                    "internal_default": "[:q_oc]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) ReactiveGridFormingControllerB has one state",
+                    "internal_default": 1,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "GridFormingVoltageControllerB",
+            "openapi_type": "GridFormingVoltageControllerB",
+            "openapi_dynamic": true,
+            "docstring": "Inner control of a grid-forming inverter with virtual synchronous machine control (WECC model REGFM_B1, UNIFI-2024-6-1, Figures 3, 5 and 6): a control of the terminal voltage that sets the magnitude of the internal voltage, with limits of the active and reactive current in steady state. <https://www.osti.gov/servlets/purl/2376832>",
+            "supertype": "InnerControl",
+            "fields": [
+                {
+                    "name": "PQFlag",
+                    "comment": "Priority in the steady-state current limit. `true`: active current. `false`: reactive current",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "ESFlag",
+                    "comment": "`true`: energy storage, which can take active power from the network",
+                    "null_value": "false",
+                    "data_type": "Bool"
+                },
+                {
+                    "name": "kpv",
+                    "comment": "Proportional gain of the voltage controller (pu)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "kiv",
+                    "comment": "Integral gain of the voltage controller, above zero (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
                     "name": "ImaxSS",
-                    "comment": "Current limit in steady state. Zero or less means `1/XL` (pu)",
+                    "comment": "Current limit in steady state. Zero or less means one divided by the reactance `lf` of the filter (pu)",
                     "null_value": 0,
                     "data_type": "Float64"
                 },
@@ -20526,33 +20578,13 @@
                     }
                 },
                 {
-                    "name": "ImaxF",
-                    "comment": "Transient current limit. Zero means no limit (pu)",
+                    "name": "Ke",
+                    "comment": "Factor of the limit of negative active current",
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "TPf",
-                    "comment": "Time constant of the active power measurement filter (s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "TQf",
-                    "comment": "Time constant of the reactive power measurement filter (s)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
+                        "max": 1
                     }
                 },
                 {
@@ -20576,65 +20608,66 @@
                     }
                 },
                 {
-                    "name": "Ke",
-                    "comment": "Factor of the limit of negative active current",
+                    "name": "ext",
+                    "comment": "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.",
+                    "data_type": "Dict{String, Any}",
+                    "null_value": "Dict{String, Any}()",
+                    "default": "Dict{String, Any}()"
+                },
+                {
+                    "name": "states",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the GridFormingVoltageControllerB are:\n\tVt_filt: Measured terminal voltage,\n\tx_E: Integrator of the voltage controller,\n\tId_filt: Measured active current,\n\tIq_filt: Measured reactive current,\n\tδ_max: Upper limit of the angle ahead of the frequency estimator,\n\tδ_min: Lower limit of the angle ahead of the frequency estimator",
+                    "internal_default": "[:Vt_filt, :x_E, :Id_filt, :Iq_filt, :δ_max, :δ_min]",
+                    "data_type": "Vector{Symbol}",
+                    "exclude_setter": true
+                },
+                {
+                    "name": "n_states",
+                    "comment": "(**Do not modify.**) GridFormingVoltageControllerB has six states",
+                    "internal_default": 6,
+                    "data_type": "Int",
+                    "exclude_setter": true
+                }
+            ]
+        },
+        {
+            "struct_name": "LimitedPLL",
+            "openapi_type": "LimitedPLL",
+            "openapi_dynamic": true,
+            "docstring": "Phase-Locked Loop (PLL) with limits of its frequency, which holds its angle at low voltage (WECC model REGFM_B1, UNIFI-2024-6-1, Figure 4). <https://www.osti.gov/servlets/purl/2376832>",
+            "supertype": "ReferenceFrameRotation",
+            "fields": [
+                {
+                    "name": "kp_pll",
+                    "comment": "Proportional gain, above zero (pu)",
                     "null_value": 0,
                     "data_type": "Float64",
                     "valid_range": {
                         "min": 0,
-                        "max": 1
+                        "max": null
                     }
                 },
                 {
-                    "name": "VPLLfrz",
-                    "comment": "Voltage below which the PLL holds its states. Zero or less means never (pu)",
+                    "name": "ki_pll",
+                    "comment": "Integral gain (pu/s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
+                    "name": "dw_lim",
+                    "comment": "Limits of the frequency deviation, below and above zero (pu)",
+                    "null_value": "(min=0.0, max=0.0)",
+                    "data_type": "MinMax"
+                },
+                {
+                    "name": "V_frz",
+                    "comment": "Voltage below which the input is zero and the angle stops. Zero or less means never (pu)",
                     "null_value": 0,
                     "data_type": "Float64"
-                },
-                {
-                    "name": "P_ref",
-                    "comment": "Active power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "default": "1.0"
-                },
-                {
-                    "name": "V_ref",
-                    "comment": "Voltage reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "default": "1.0",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "Q_ref",
-                    "comment": "Reactive power reference, set by the initialization of PowerSimulationsDynamics.jl (pu)",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "default": "0.0"
-                },
-                {
-                    "name": "frequency_ref",
-                    "comment": "Rated frequency (Hz). Must equal the system frequency",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "default": "DEFAULT_SYSTEM_FREQUENCY",
-                    "valid_range": {
-                        "min": 0,
-                        "max": null
-                    }
-                },
-                {
-                    "name": "base_power",
-                    "comment": "Base power (MVA) of all per unit values. It is that of the static injection device after they are attached",
-                    "null_value": 0,
-                    "data_type": "Float64",
-                    "default": "100.0",
-                    "exclude_getter": true,
-                    "exclude_setter": true
                 },
                 {
                     "name": "ext",
@@ -20645,23 +20678,16 @@
                 },
                 {
                     "name": "states",
-                    "comment": "(**Do not modify.**) The [states](@ref S) of REGFMB1 are:\n\tPinv,\n\tIdinv,\n\tIqinv,\n\tQinv,\n\tVinv,\n\tΔP,\n\tω_m,\n\tx_D2,\n\tδ_IT,\n\tx_E,\n\tx_PLL,\n\tδ_PLL,\n\tδ_ITmax,\n\tδ_ITmin",
-                    "internal_default": "[:Pinv, :Idinv, :Iqinv, :Qinv, :Vinv, :ΔP, :ω_m, :x_D2, :δ_IT, :x_E, :x_PLL, :δ_PLL, :δ_ITmax, :δ_ITmin]",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the LimitedPLL are:\n\tε_pll: Integrator state of the PI controller,\n\tθ_pll: Phase angle displacement in the PLL SRF",
+                    "internal_default": "[:ε_pll, :θ_pll]",
                     "data_type": "Vector{Symbol}",
                     "exclude_setter": true
                 },
                 {
                     "name": "n_states",
-                    "comment": "(**Do not modify.**) REGFMB1 has 14 states",
-                    "internal_default": "14",
+                    "comment": "(**Do not modify.**) LimitedPLL has two states",
+                    "internal_default": 2,
                     "data_type": "Int",
-                    "exclude_setter": true
-                },
-                {
-                    "name": "internal",
-                    "comment": "(**Do not modify.**) PowerSystems.jl internal reference",
-                    "data_type": "InfrastructureSystemsInternal",
-                    "internal_default": "InfrastructureSystemsInternal()",
                     "exclude_setter": true
                 }
             ]

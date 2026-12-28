@@ -12,7 +12,7 @@ This file is auto-generated. Do not edit.
         n_states::Int
     end
 
-Converter of a grid-forming inverter: a voltage source behind the impedance of its `RLFilter`, with a transient limit of the current (WECC model REGFM_A1, PNNL-35110, Figure 4). Positive sequence only. <https://www.osti.gov/servlets/purl/2229442>
+Converter of a grid-forming inverter: a voltage source behind the impedance of its `RLFilter`, with a transient limit of the current (WECC models REGFM_A1, PNNL-35110, and REGFM_B1, UNIFI-2024-6-1). Positive sequence only. <https://www.osti.gov/servlets/purl/2229442>
 
 # Arguments
 - `ImaxF::Float64`: Maximum transient output current. Zero means no limit (pu), validation range: `(0, nothing)`
