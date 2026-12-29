@@ -321,6 +321,18 @@ end
     lcc = only(lccs)
     @test get_transfer_setpoint(lcc) == 20.0
     @test get_active_power_flow(lcc) == 0.2
+    @test get_active_power_limits_from(lcc) == (min = 0.0, max = 0.2)
+    @test get_active_power_limits_to(lcc) == (min = -0.2, max = 0.0)
+    @test get_reactive_power_limits_from(lcc).max == 0.0
+    @test isapprox(
+        get_reactive_power_limits_from(lcc).min,
+        -0.2 * cos(get_rectifier_delay_angle(lcc)),
+    )
+    @test get_reactive_power_limits_to(lcc).max == 0.0
+    @test isapprox(
+        get_reactive_power_limits_to(lcc).min,
+        -0.2 * cos(get_inverter_extinction_angle(lcc)),
+    )
     @test isapprox(get_rectifier_delay_angle_limits(lcc).max, pi / 2)
     @test isapprox(get_inverter_extinction_angle_limits(lcc).max, pi / 2)
     @test get_power_mode(lcc)
