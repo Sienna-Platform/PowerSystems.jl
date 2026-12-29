@@ -1119,3 +1119,12 @@ end
     remove_component!(sys, bus1)
     @test_throws ArgumentError set_bus_number!(sys, bus1, new_number + 1)
 end
+
+@testset "Test list_time_series_metadata of the System" begin
+    sys = PSB.build_system(PSITestSystems, "c_sys5")
+    rows = list_time_series_metadata(sys; name = "max_active_power")
+    owners = Set(IS.get_owner_id(md) for md in rows)
+    loads = get_components(PowerLoad, sys)
+    @test all(IS.get_id(l) in owners for l in loads)
+    @test isempty(list_time_series_metadata(sys; name = "absent"))
+end

@@ -1646,6 +1646,19 @@ select which forecast group to query when multiple exist.
 get_forecast_interval(sys::System; kwargs...) =
     IS.get_forecast_interval(sys.data; kwargs...)
 
+derive_forecast_parameters(sys::System; kwargs...) =
+    IS.derive_forecast_parameters(sys.data; kwargs...)
+
+build_forecast_window_reader(sys::System; kwargs...) =
+    IS.build_forecast_window_reader(sys.data; kwargs...)
+
+"""
+Return a metadata row for each time series in the system that matches the keyword filters,
+from one catalog query.
+"""
+list_time_series_metadata(sys::System; kwargs...) =
+    IS.list_time_series_metadata(sys.data; kwargs...)
+
 """
 Build a `ForecastReader` over every forecast in the system of `time_series_type`.
 `resolution` is required and pins the reader to one forecast resolution; `name`,
@@ -2965,6 +2978,12 @@ Returns counts of time series including attachments to components and supplement
 attributes.
 """
 get_time_series_counts(sys::System) = IS.get_time_series_counts(sys.data)
+
+"""
+Return a vector of dictionaries, one for each time series type in the system, with the keys
+`"type"` and `"count"`.
+"""
+get_time_series_counts_by_type(sys::System) = IS.get_time_series_counts_by_type(sys.data)
 
 """
 Group the time series in the system by the array they are stored in. Returns a `Dict`
