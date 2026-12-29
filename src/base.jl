@@ -2980,8 +2980,8 @@ attributes.
 get_time_series_counts(sys::System) = IS.get_time_series_counts(sys.data)
 
 """
-Return a DataFrame with the number of time series of each type attached to each component
-type and supplemental attribute type.
+Return a vector of dictionaries, one for each time series type in the system, with the keys
+`"type"` and `"count"`.
 """
 get_time_series_counts_by_type(sys::System) = IS.get_time_series_counts_by_type(sys.data)
 
