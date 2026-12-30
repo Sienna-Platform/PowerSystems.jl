@@ -38,9 +38,9 @@ Parameters Woodward Diesel Governor Model. DEGOV in PowerWorld
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the DEGOV model are:
 	x_ecb1: Electric control box 1,
 	x_ecb2: Electric control box 2,
-	x_a1: Actuator 1,
-	x_a2: Actuator 2,
-	x_a3: Actuator 3,
+	x_act1: Actuator 1,
+	x_act2: Actuator 2,
+	x_act3: Actuator 3,
 - `n_states::Int`: (**Do not modify.**) DEGOV has 5 states
 - `states_types::Vector{StateTypes.Value}`: (**Do not modify.**) DEGOV has 5 [differential](@ref states_list) [states](@ref S)
 - `internal::InfrastructureSystemsInternal`: (**Do not modify.**) PowerSystems.jl internal reference
@@ -69,9 +69,9 @@ mutable struct DEGOV <: TurbineGovernorDynamics
     "(**Do not modify.**) The [states](@ref S) of the DEGOV model are:
 	x_ecb1: Electric control box 1,
 	x_ecb2: Electric control box 2,
-	x_a1: Actuator 1,
-	x_a2: Actuator 2,
-	x_a3: Actuator 3,"
+	x_act1: Actuator 1,
+	x_act2: Actuator 2,
+	x_act3: Actuator 3,"
     states::Vector{Symbol}
     "(**Do not modify.**) DEGOV has 5 states"
     n_states::Int
@@ -82,10 +82,10 @@ mutable struct DEGOV <: TurbineGovernorDynamics
 end
 
 function DEGOV(T1, T2, T3, K, T4, T5, T6, Td, P_ref=1.0, ext=Dict{String, Any}(), )
-    DEGOV(T1, T2, T3, K, T4, T5, T6, Td, P_ref, ext, [:x_ecb1, :x_ecb2, :x_a1, :x_a2, :x_a3], 5, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
+    DEGOV(T1, T2, T3, K, T4, T5, T6, Td, P_ref, ext, [:x_ecb1, :x_ecb2, :x_act1, :x_act2, :x_act3], 5, [StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], InfrastructureSystemsInternal(), )
 end
 
-function DEGOV(; T1, T2, T3, K, T4, T5, T6, Td, P_ref=1.0, ext=Dict{String, Any}(), states=[:x_ecb1, :x_ecb2, :x_a1, :x_a2, :x_a3], n_states=5, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
+function DEGOV(; T1, T2, T3, K, T4, T5, T6, Td, P_ref=1.0, ext=Dict{String, Any}(), states=[:x_ecb1, :x_ecb2, :x_act1, :x_act2, :x_act3], n_states=5, states_types=[StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential, StateTypes.Differential], internal=InfrastructureSystemsInternal(), )
     DEGOV(T1, T2, T3, K, T4, T5, T6, Td, P_ref, ext, states, n_states, states_types, internal, )
 end
 

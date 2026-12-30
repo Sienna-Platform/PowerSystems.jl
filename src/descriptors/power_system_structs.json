@@ -14553,8 +14553,8 @@
                 {
                     "name": "states",
                     "exclude_setter": true,
-                    "comment": "(**Do not modify.**) The [states](@ref S) of the DEGOV model are:\n\tx_ecb1: Electric control box 1,\n\tx_ecb2: Electric control box 2,\n\tx_a1: Actuator 1,\n\tx_a2: Actuator 2,\n\tx_a3: Actuator 3,",
-                    "internal_default": "[:x_ecb1, :x_ecb2, :x_a1, :x_a2, :x_a3]",
+                    "comment": "(**Do not modify.**) The [states](@ref S) of the DEGOV model are:\n\tx_ecb1: Electric control box 1,\n\tx_ecb2: Electric control box 2,\n\tx_act1: Actuator 1,\n\tx_act2: Actuator 2,\n\tx_act3: Actuator 3,",
+                    "internal_default": "[:x_ecb1, :x_ecb2, :x_act1, :x_act2, :x_act3]",
                     "data_type": "Vector{Symbol}"
                 },
                 {
@@ -24579,8 +24579,8 @@
                 },
                 {
                     "name": "states",
-                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tx_servo: Gate servo,\n\tx_gate: Gate position,\n\tx_flow: Turbine flow,\n\tx_pe: Measured electrical power,\n\tx_in: Measured speed deviation,\n\tx_i: Gate command,\n\tx_ll1: First lead-lag block,\n\tx_ll2: Second lead-lag block,\n\tx_ll3: Third lead-lag block,\n\tx_ll4: Fourth lead-lag block",
-                    "internal_default": "[:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_ll1, :x_ll2, :x_ll3, :x_ll4]",
+                    "comment": "(**Do not modify.**) The [states](@ref S) are:\n\tx_servo: Gate servo,\n\tx_gate: Gate position,\n\tx_flow: Turbine flow,\n\tx_pe: Measured electrical power,\n\tx_in: Measured speed deviation,\n\tx_int: Gate command,\n\tx_ll1: First lead-lag block,\n\tx_ll2: Second lead-lag block,\n\tx_ll3: Third lead-lag block,\n\tx_ll4: Fourth lead-lag block",
+                    "internal_default": "[:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_int, :x_ll1, :x_ll2, :x_ll3, :x_ll4]",
                     "data_type": "Vector{Symbol}",
                     "exclude_setter": true
                 },

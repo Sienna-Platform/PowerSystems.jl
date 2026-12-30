@@ -266,7 +266,7 @@ function get_degov1_states(droop_flag::Int)
 end
 
 function get_HYG3_states(PID_Flag::Bool)
-    states = [:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_d]
+    states = [:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_int, :x_der]
     if !PID_Flag
         append!(states, (:x_dd1, :x_dd2))
     end

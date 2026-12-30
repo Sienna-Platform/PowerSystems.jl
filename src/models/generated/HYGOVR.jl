@@ -75,7 +75,7 @@ WECC hydro governor and turbine HYGOVR, with four lead-lag blocks and an integra
 	x_flow: Turbine flow,
 	x_pe: Measured electrical power,
 	x_in: Measured speed deviation,
-	x_i: Gate command,
+	x_int: Gate command,
 	x_ll1: First lead-lag block,
 	x_ll2: Second lead-lag block,
 	x_ll3: Third lead-lag block,
@@ -145,7 +145,7 @@ mutable struct HYGOVR <: TurbineGovernorDynamics
 	x_flow: Turbine flow,
 	x_pe: Measured electrical power,
 	x_in: Measured speed deviation,
-	x_i: Gate command,
+	x_int: Gate command,
 	x_ll1: First lead-lag block,
 	x_ll2: Second lead-lag block,
 	x_ll3: Third lead-lag block,
@@ -160,10 +160,10 @@ mutable struct HYGOVR <: TurbineGovernorDynamics
 end
 
 function HYGOVR(R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0=1.0, gate_curve=Vector{IS.XY_COORDS}(), T_rate=0.0, db=0.0, P_ref=1.0, ext=Dict{String, Any}(), )
-    HYGOVR(R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0, gate_curve, T_rate, db, P_ref, ext, [:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_ll1, :x_ll2, :x_ll3, :x_ll4], 10, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
+    HYGOVR(R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0, gate_curve, T_rate, db, P_ref, ext, [:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_int, :x_ll1, :x_ll2, :x_ll3, :x_ll4], 10, [StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], InfrastructureSystemsInternal(), )
 end
 
-function HYGOVR(; R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0=1.0, gate_curve=Vector{IS.XY_COORDS}(), T_rate=0.0, db=0.0, P_ref=1.0, ext=Dict{String, Any}(), states=[:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_i, :x_ll1, :x_ll2, :x_ll3, :x_ll4], n_states=10, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], internal=InfrastructureSystemsInternal(), )
+function HYGOVR(; R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0=1.0, gate_curve=Vector{IS.XY_COORDS}(), T_rate=0.0, db=0.0, P_ref=1.0, ext=Dict{String, Any}(), states=[:x_servo, :x_gate, :x_flow, :x_pe, :x_in, :x_int, :x_ll1, :x_ll2, :x_ll3, :x_ll4], n_states=10, states_types=[StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid, StateTypes.Hybrid], internal=InfrastructureSystemsInternal(), )
     HYGOVR(R, Td, Tt, T1, T2, T3, T4, T5, T6, T7, T8, Ki, P_lim, Kg, Tp, V_lim, G_lim, Tw, At, q_nl, D_turb, h0, gate_curve, T_rate, db, P_ref, ext, states, n_states, states_types, internal, )
 end
 
