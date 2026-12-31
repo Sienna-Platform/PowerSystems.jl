@@ -467,7 +467,8 @@ end
     add_component!(sys, static_gen)
     @test isnothing(get_dynamic_injector(static_gen))
 
-    add_component!(sys, Gen1AVR, static_gen)
+    # The default base takes the one of the static device without a message.
+    @test_logs min_level = Logging.Warn add_component!(sys, Gen1AVR, static_gen)
     dynamics = collect(get_components(DynamicGenerator, sys))
     @test length(dynamics) == 1
     @test dynamics[1] == Gen1AVR
@@ -477,6 +478,18 @@ end
 
     remove_component!(sys, Gen1AVR)
     @test isnothing(get_dynamic_injector(static_gen))
+    # The parameters are in per unit of the base, so a change of a given base needs a message.
+    Gen1AVR.base_power = 2.5 * PSY._get_base_power(static_gen)
+    @test_logs (:warn, r"base_power.*2\.5.*1\.0") match_mode = :any add_component!(
+        sys,
+        Gen1AVR,
+        static_gen,
+    )
+    @test PSY._get_base_power(Gen1AVR) == PSY._get_base_power(static_gen)
+    remove_component!(sys, Gen1AVR)
+    # Without a change there is no message.
+    @test_logs min_level = Logging.Warn add_component!(sys, Gen1AVR, static_gen)
+    remove_component!(sys, Gen1AVR)
     add_component!(sys, Gen2AVR, static_gen)
     @test get_dynamic_injector(static_gen) === Gen2AVR
     @test PSY._get_base_power(static_gen) == PSY._get_base_power(Gen2AVR)

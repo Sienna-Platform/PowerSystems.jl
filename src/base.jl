@@ -550,6 +550,9 @@ A component cannot be added to more than one `System`.
 Throws ArgumentError if the name does not match the `static_injector` name.
 Throws ArgumentError if the `static_injector` is not attached to the system.
 
+The dynamic injector takes the `base_power` of the static injector. Its per-unit parameters do
+not change. A warning reports this change, unless `base_power` has its default value of 100 MVA.
+
 All rules for the generic `add_component!` method also apply.
 """
 function add_component!(
@@ -2626,9 +2629,22 @@ function handle_component_addition!(sys::System, component::Branch; kwargs...)
     return
 end
 
+# The parameters of the dynamic model keep their per-unit values, so another base changes the
+# model. A base equal to the default of the structs can't be told apart from no base at all.
+function _warn_base_power_change(dyn_injector::DynamicInjection, new_base_power::Float64)
+    base_power = _get_base_power(dyn_injector)
+    if base_power != DEFAULT_DYNAMIC_BASE_POWER && !isapprox(base_power, new_base_power)
+        @warn "The base_power of the dynamic model $(get_name(dyn_injector)) changes from " *
+              "$base_power MVA to $new_base_power MVA, the base of its static device. Its " *
+              "per-unit parameters do not change, so give them on the base of the static device."
+    end
+    return
+end
+
 function handle_component_addition!(sys::System, dyn_injector::DynamicInjection; kwargs...)
     static_injector = kwargs[:static_injector]
     static_base_power = _get_base_power(static_injector)
+    _warn_base_power_change(dyn_injector, static_base_power)
     _set_base_power!(dyn_injector, static_base_power)
     set_dynamic_injector!(static_injector, dyn_injector)
     return

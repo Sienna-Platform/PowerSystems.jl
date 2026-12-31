@@ -747,6 +747,8 @@ const POWER_SYSTEM_STRUCT_DESCRIPTOR_FILE =
     joinpath(dirname(pathof(PowerSystems)), "descriptors", "power_system_structs.json")
 
 const DEFAULT_SYSTEM_FREQUENCY = 60.0
+# Default `base_power` of the dynamic models, in MVA
+const DEFAULT_DYNAMIC_BASE_POWER = 100.0
 
 # Accumulator type for the MW-sum helpers in system_checks.jl.
 const MW_ACCUMULATOR_TYPE = Float64
