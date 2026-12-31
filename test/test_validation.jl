@@ -320,3 +320,13 @@ end
 # warning before throwing. `to_file` has no `runchecks` kwarg -- validation is the caller's
 # business -- and `check_components` throws on the first invalid field, so the second log never
 # fires. `check_components` itself is covered by the "Test check_components" testset above.
+
+# A missing field gives a warning for each component of the type.
+@testset "Validation descriptors have all the fields of their structs" begin
+    descriptors = JSON.parsefile(PSY.POWER_SYSTEM_STRUCT_DESCRIPTOR_FILE)
+    for descriptor in descriptors["struct_validation_descriptors"]
+        type = getproperty(PSY, Symbol(descriptor["struct_name"]))
+        names = [field["name"] for field in descriptor["fields"]]
+        @test sort(names) == sort!(collect(string.(fieldnames(type))))
+    end
+end

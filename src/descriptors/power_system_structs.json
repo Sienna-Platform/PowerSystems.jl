@@ -24616,25 +24616,31 @@
                     "name": "name"
                 },
                 {
-                    "name": "ω_ref"
+                    "name": "frequency_ref"
                 },
                 {
-                    "name": "machine"
+                    "name": "synchronous_machine_dynamics"
                 },
                 {
                     "name": "shaft"
                 },
                 {
-                    "name": "avr"
+                    "name": "excitation_system_dynamics"
                 },
                 {
-                    "name": "prime_mover"
+                    "name": "turbine_governor_dynamics"
                 },
                 {
-                    "name": "pss"
+                    "name": "power_system_stabilizer_dynamics"
                 },
                 {
                     "name": "base_power"
+                },
+                {
+                    "name": "R_comp"
+                },
+                {
+                    "name": "X_comp"
                 },
                 {
                     "name": "n_states"
@@ -24658,13 +24664,16 @@
                     "name": "name"
                 },
                 {
-                    "name": "ω_ref"
+                    "name": "frequency_ref"
                 },
                 {
                     "name": "converter"
                 },
                 {
-                    "name": "outer_control"
+                    "name": "active_power_control"
+                },
+                {
+                    "name": "reactive_power_control"
                 },
                 {
                     "name": "inner_control"
@@ -24673,13 +24682,13 @@
                     "name": "dc_source"
                 },
                 {
-                    "name": "freq_estimator"
+                    "name": "reference_frame_rotation"
                 },
                 {
                     "name": "filter"
                 },
                 {
-                    "name": "limiter"
+                    "name": "current_limitation"
                 },
                 {
                     "name": "base_power"
@@ -24879,6 +24888,9 @@
                         "max": null
                     },
                     "validation_action": "error"
+                },
+                {
+                    "name": "variable"
                 },
                 {
                     "name": "ext"
