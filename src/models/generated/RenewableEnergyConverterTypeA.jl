@@ -47,7 +47,7 @@ Parameters of a renewable energy generator/converter model, this model correspon
 - `Q_ref::Float64`: (default: `1.0`) Initial condition of reactive power from power flow
 - `R_source::Float64`: (default: `0.0`) Output resistor used for the Thevenin Equivalent, validation range: `(0, nothing)`
 - `X_source::Float64`: (default: `1.0e5`) Output reactance used for the Thevenin Equivalent, validation range: `(0, nothing)`
-- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, validation range: `(0, nothing)`
+- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults, validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) are:	Ip: Converter lag for Ipcmd,	Iq: Converter lag for Iqcmd,	Vmeas: Voltage filter for low voltage active current management
 - `n_states::Int`: (**Do not modify.**) RenewableEnergyConverterTypeA has 3 states
@@ -85,7 +85,7 @@ mutable struct RenewableEnergyConverterTypeA <: Converter
     R_source::Float64
     "Output reactance used for the Thevenin Equivalent"
     X_source::Float64
-    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model"
+    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults"
     T_vlag::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}

@@ -98,7 +98,7 @@ Parameters of the DERA1 model in PSS/E
 - `Q_ref::Float64`: (default: `0.0`) Reference reactive power, in pu
 - `P_ref::Float64`: (default: `1.0`) Reference active power, in pu
 - `base_power::Float64`: (default: `100.0`) Base power (MVA) for [per unitization](@ref per_unit)
-- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, validation range: `(0, nothing)`
+- `T_vlag::Float64`: (default: `0.001`) Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults, validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of AggregateDistributedGenerationA depends on the Flags
 - `n_states::Int`: (**Do not modify.**) The states of AggregateDistributedGenerationA depends on the Flags
@@ -187,7 +187,7 @@ mutable struct AggregateDistributedGenerationA <: DynamicInjection
     P_ref::Float64
     "Base power (MVA) for [per unitization](@ref per_unit)"
     base_power::Float64
-    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model"
+    "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults"
     T_vlag::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}

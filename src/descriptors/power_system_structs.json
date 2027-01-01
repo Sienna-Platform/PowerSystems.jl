@@ -16565,7 +16565,7 @@
                 },
                 {
                     "name": "T_vlag",
-                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model",
+                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults",
                     "null_value": 0,
                     "data_type": "Float64",
                     "default": "0.001",
@@ -19114,7 +19114,7 @@
                 },
                 {
                     "name": "T_vlag",
-                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model",
+                    "comment": "Time constant of the lag of the voltage that sets the direction of the current (s). 0.0 is the published model, which is unstable in many cases under faults",
                     "null_value": 0,
                     "data_type": "Float64",
                     "default": "0.001",
