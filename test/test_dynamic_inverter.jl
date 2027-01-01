@@ -279,6 +279,22 @@ end
     end
 end
 
+@testset "Ramp limits can be plain tuples" begin
+    for (T, field, state) in (
+        (RenewableEnergyConverterTypeC, :Iqr_lims, :Iq_rl),
+        (ActiveRenewableControllerAD, :dP_lim, :P_rl),
+        (ActiveOuterBESSController, :dP_lim, :P_rl),
+    )
+        base = T(nothing)
+        names = filter(x -> x ∉ (:states, :n_states), fieldnames(T))
+        values = (; (x => getfield(base, x) for x in names)...)
+        for (limits, has_state) in (((-1.0, 1.0), true), ((-99.0, 99.0), false))
+            plain = T(; merge(values, (; field => limits))...)
+            @test (state in get_states(plain)) == has_state
+        end
+    end
+end
+
 @testset "The voltage control flag of a grid-forming control sets its states" begin
     control = GridFormingVoltageControllerA(nothing)
     for (flag, states) in ((true, [:Vt_filt, :x_E]), (false, [:Vt_filt]))

@@ -351,5 +351,8 @@ end
     )
     add_component!(sys, dera, static)
     sys2 = _file_round_trip(sys)
-    @test get_P_ref(get_dynamic_injector(get_component(ThermalStandard, sys2, "der"))) < 0
+    dera2 = get_dynamic_injector(get_component(ThermalStandard, sys2, "der"))
+    @test get_P_ref(dera2) ≈ -0.3
+    @test get_Q_ref(dera2) ≈ -0.1
+    @test get_Pfa_ref(dera2) ≈ -0.2
 end

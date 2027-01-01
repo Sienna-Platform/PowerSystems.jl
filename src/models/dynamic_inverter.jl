@@ -332,7 +332,7 @@ function get_reactiveRETypeAB_states(
     return states, length(states)
 end
 
-_has_ramp_limit(limits) = limits.max < 99.0 || limits.min > -99.0
+_has_ramp_limit((lower, upper)) = upper < 99.0 || lower > -99.0
 
 function get_RenewableEnergyConverterTypeC_states(Rrpwr, Iqr_lims)
     states = [:Vmeas, :ξ_Ip, :ξ_Iq, :Ed, :Eq, :ξ_pll, :δ_pll, :Ip, :Iq]
