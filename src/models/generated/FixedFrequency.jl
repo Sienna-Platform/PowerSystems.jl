@@ -15,13 +15,13 @@ This file is auto-generated. Do not edit.
 Parameters of a Fixed Frequency Estimator (i.e. no PLL)
 
 # Arguments
-- `frequency::Float64`: (default: `1.0`) Reference Frequency (pu)
+- `frequency::Float64`: (default: `DEFAULT_SYSTEM_FREQUENCY`) Reference frequency, in natural units. Usually equal to the system frequency in Hz, validation range: `(0, nothing)`
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) FixedFrequency has no [states](@ref S)
 - `n_states::Int`: (**Do not modify.**) FixedFrequency has no states
 """
 mutable struct FixedFrequency <: ReferenceFrameRotation
-    "Reference Frequency (pu)"
+    "Reference frequency, in natural units. Usually equal to the system frequency in Hz"
     frequency::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
     ext::Dict{String, Any}
@@ -32,7 +32,7 @@ mutable struct FixedFrequency <: ReferenceFrameRotation
 end
 
 
-function FixedFrequency(; frequency=1.0, ext=Dict{String, Any}(), states=Vector{Symbol}(), n_states=0, )
+function FixedFrequency(; frequency=DEFAULT_SYSTEM_FREQUENCY, ext=Dict{String, Any}(), states=Vector{Symbol}(), n_states=0, )
     FixedFrequency(frequency, ext, states, n_states, )
 end
 
@@ -62,7 +62,7 @@ set_ext!(value::FixedFrequency, val) = value.ext = val
 
 function from_openapi(po::PD.FixedFrequency, refs::OpenAPIRefs)
     return FixedFrequency(;
-        frequency = _or_default(po.frequency, 1.0),
+        frequency = _or_default(po.frequency, DEFAULT_SYSTEM_FREQUENCY),
     )
 end
 

@@ -17273,10 +17273,14 @@
             "fields": [
                 {
                     "name": "frequency",
-                    "comment": "Reference Frequency (pu)",
+                    "comment": "Reference frequency, in natural units. Usually equal to the system frequency in Hz",
                     "null_value": 0,
                     "data_type": "Float64",
-                    "default": "1.0"
+                    "default": "DEFAULT_SYSTEM_FREQUENCY",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
                 },
                 {
                     "name": "ext",
