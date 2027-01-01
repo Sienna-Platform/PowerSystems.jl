@@ -21018,6 +21018,17 @@
                     "default": "0.0"
                 },
                 {
+                    "name": "T_freq",
+                    "comment": "Time constant of the measurement of the bus frequency (s)",
+                    "null_value": 0,
+                    "data_type": "Float64",
+                    "default": "0.02",
+                    "valid_range": {
+                        "min": 0,
+                        "max": null
+                    }
+                },
+                {
                     "name": "P_ref",
                     "comment": "Reference of the active power, set by the initialization of PowerSimulationsDynamics.jl (pu)",
                     "null_value": 0,

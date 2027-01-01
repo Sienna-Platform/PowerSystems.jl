@@ -25,6 +25,7 @@ This file is auto-generated. Do not edit.
         T_g::Float64
         D_dn::Float64
         D_up::Float64
+        T_freq::Float64
         P_ref::Float64
         ext::Dict{String, Any}
         states::Vector{Symbol}
@@ -53,6 +54,7 @@ Active power part of the WECC generic electrical control REEC_D, with the plant 
 - `T_g::Float64`: (default: `0.1`) Time constant of the active power output of the plant control (s)
 - `D_dn::Float64`: (default: `0.0`) Droop above the nominal frequency (pu), validation range: `(0, nothing)`
 - `D_up::Float64`: (default: `0.0`) Droop below the nominal frequency (pu), validation range: `(0, nothing)`
+- `T_freq::Float64`: (default: `0.02`) Time constant of the measurement of the bus frequency (s), validation range: `(0, nothing)`
 - `P_ref::Float64`: (default: `1.0`) Reference of the active power, set by the initialization of PowerSimulationsDynamics.jl (pu)
 - `ext::Dict{String, Any}`: (default: `Dict{String, Any}()`) An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation.
 - `states::Vector{Symbol}`: (**Do not modify.**) The [states](@ref S) of the ActiveRenewableControllerAD depend on `dP_lim`, `Plant_Flag` and `Freq_Flag`
@@ -97,6 +99,8 @@ mutable struct ActiveRenewableControllerAD <: ActivePowerControl
     D_dn::Float64
     "Droop below the nominal frequency (pu)"
     D_up::Float64
+    "Time constant of the measurement of the bus frequency (s)"
+    T_freq::Float64
     "Reference of the active power, set by the initialization of PowerSimulationsDynamics.jl (pu)"
     P_ref::Float64
     "An [*ext*ra dictionary](@ref additional_fields) for users to add metadata that are not used in simulation."
@@ -107,12 +111,12 @@ mutable struct ActiveRenewableControllerAD <: ActivePowerControl
     n_states::Int
 end
 
-function ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag=true, bus_control=0, from_branch_control=0, to_branch_control=0, branch_id_control="0", Freq_Flag=false, K_pg=0.0, K_ig=0.0, T_p=0.02, fdbd_pnts=(0.0, 0.0), fe_lim=(min=-99.0, max=99.0), P_lim=(min=-99.0, max=99.0), T_g=0.1, D_dn=0.0, D_up=0.0, P_ref=1.0, ext=Dict{String, Any}(), )
-    ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag, bus_control, from_branch_control, to_branch_control, branch_id_control, Freq_Flag, K_pg, K_ig, T_p, fdbd_pnts, fe_lim, P_lim, T_g, D_dn, D_up, P_ref, ext, PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[1], PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[2], )
+function ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag=true, bus_control=0, from_branch_control=0, to_branch_control=0, branch_id_control="0", Freq_Flag=false, K_pg=0.0, K_ig=0.0, T_p=0.02, fdbd_pnts=(0.0, 0.0), fe_lim=(min=-99.0, max=99.0), P_lim=(min=-99.0, max=99.0), T_g=0.1, D_dn=0.0, D_up=0.0, T_freq=0.02, P_ref=1.0, ext=Dict{String, Any}(), )
+    ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag, bus_control, from_branch_control, to_branch_control, branch_id_control, Freq_Flag, K_pg, K_ig, T_p, fdbd_pnts, fe_lim, P_lim, T_g, D_dn, D_up, T_freq, P_ref, ext, PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[1], PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[2], )
 end
 
-function ActiveRenewableControllerAD(; P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag=true, bus_control=0, from_branch_control=0, to_branch_control=0, branch_id_control="0", Freq_Flag=false, K_pg=0.0, K_ig=0.0, T_p=0.02, fdbd_pnts=(0.0, 0.0), fe_lim=(min=-99.0, max=99.0), P_lim=(min=-99.0, max=99.0), T_g=0.1, D_dn=0.0, D_up=0.0, P_ref=1.0, ext=Dict{String, Any}(), states=PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[1], n_states=PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[2], )
-    ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag, bus_control, from_branch_control, to_branch_control, branch_id_control, Freq_Flag, K_pg, K_ig, T_p, fdbd_pnts, fe_lim, P_lim, T_g, D_dn, D_up, P_ref, ext, states, n_states, )
+function ActiveRenewableControllerAD(; P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag=true, bus_control=0, from_branch_control=0, to_branch_control=0, branch_id_control="0", Freq_Flag=false, K_pg=0.0, K_ig=0.0, T_p=0.02, fdbd_pnts=(0.0, 0.0), fe_lim=(min=-99.0, max=99.0), P_lim=(min=-99.0, max=99.0), T_g=0.1, D_dn=0.0, D_up=0.0, T_freq=0.02, P_ref=1.0, ext=Dict{String, Any}(), states=PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[1], n_states=PowerSystems.get_activeRETypeAD_states(dP_lim, Plant_Flag, Freq_Flag)[2], )
+    ActiveRenewableControllerAD(P_Flag, dP_lim, P_lim_inner, T_pord, Plant_Flag, bus_control, from_branch_control, to_branch_control, branch_id_control, Freq_Flag, K_pg, K_ig, T_p, fdbd_pnts, fe_lim, P_lim, T_g, D_dn, D_up, T_freq, P_ref, ext, states, n_states, )
 end
 
 # Constructor for demo purposes; non-functional.
@@ -137,6 +141,7 @@ function ActiveRenewableControllerAD(::Nothing)
         T_g=0,
         D_dn=0,
         D_up=0,
+        T_freq=0,
         P_ref=0,
         ext=Dict{String, Any}(),
     )
@@ -180,6 +185,8 @@ get_T_g(value::ActiveRenewableControllerAD) = value.T_g
 get_D_dn(value::ActiveRenewableControllerAD) = value.D_dn
 """Get [`ActiveRenewableControllerAD`](@ref) `D_up`."""
 get_D_up(value::ActiveRenewableControllerAD) = value.D_up
+"""Get [`ActiveRenewableControllerAD`](@ref) `T_freq`."""
+get_T_freq(value::ActiveRenewableControllerAD) = value.T_freq
 """Get [`ActiveRenewableControllerAD`](@ref) `P_ref`."""
 get_P_ref(value::ActiveRenewableControllerAD) = value.P_ref
 """Get [`ActiveRenewableControllerAD`](@ref) `ext`."""
@@ -221,6 +228,8 @@ set_T_g!(value::ActiveRenewableControllerAD, val) = value.T_g = val
 set_D_dn!(value::ActiveRenewableControllerAD, val) = value.D_dn = val
 """Set [`ActiveRenewableControllerAD`](@ref) `D_up`."""
 set_D_up!(value::ActiveRenewableControllerAD, val) = value.D_up = val
+"""Set [`ActiveRenewableControllerAD`](@ref) `T_freq`."""
+set_T_freq!(value::ActiveRenewableControllerAD, val) = value.T_freq = val
 """Set [`ActiveRenewableControllerAD`](@ref) `P_ref`."""
 set_P_ref!(value::ActiveRenewableControllerAD, val) = value.P_ref = val
 """Set [`ActiveRenewableControllerAD`](@ref) `ext`."""
@@ -249,6 +258,7 @@ function from_openapi(po::PD.ActiveRenewableControllerAD, refs::OpenAPIRefs)
         T_g = _or_default(po.t_g, 0.1),
         D_dn = _or_default(po.d_dn, 0.0),
         D_up = _or_default(po.d_up, 0.0),
+        T_freq = _or_default(po.t_freq, 0.02),
         P_ref = _or_default(po.p_ref, 1.0),
     )
 end
@@ -275,6 +285,7 @@ function to_openapi(value::ActiveRenewableControllerAD, refs::OpenAPIRefs)
         t_g = get_T_g(value),
         d_dn = get_D_dn(value),
         d_up = get_D_up(value),
+        t_freq = get_T_freq(value),
         p_ref = get_P_ref(value),
     )
 end
